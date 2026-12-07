@@ -1,0 +1,287 @@
+/* Perseveo look, ported from confirm-pages/style.css (palette from
+   lib/core/theme/app_colors.dart). Keep the two in step. */
+:root {
+  --grape: #7c4dff;
+  --sunshine: #ffc93c;
+  --coral: #ff6b6b;
+  --coral-strong: #e04848;
+  --mint: #2ec4b6;
+  --sky: #4cc9f0;
+  --bg: #fff8f0;
+  --surface: #ffffff;
+  --field: #f6f2ff;
+  --border: #ddd5f5;
+  --text: #1b1b1f;
+  --muted: #5b5670;
+  --shadow: 0 12px 32px rgba(124, 77, 255, 0.18);
+  --font-heading: var(--font-fredoka), "Fredoka", "Nunito", system-ui, sans-serif;
+  --font-body: var(--font-nunito), "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17142b;
+    --surface: #221e3d;
+    --field: #2c2750;
+    --border: #463f73;
+    --text: #f4f1ff;
+    --muted: #b7b0d6;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* The backdrop is one fixed, viewport-sized layer (body::before), so long
+   pages never tile it. A fixed pseudo-element also works on iOS Safari,
+   which ignores background-attachment: fixed. */
+html { height: 100%; background: var(--bg); }
+
+body {
+  margin: 0;
+  min-height: 100%;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh; /* iOS: stay full height while the toolbars collapse */
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 201, 60, 0.25), transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(76, 201, 240, 0.22), transparent 45%),
+    var(--bg);
+}
+
+/* Short pages: the card is centred in the viewport. */
+.shell {
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+/* Long text pages (privacy): scroll from the top. */
+.shell.doc-page { display: block; overflow-wrap: anywhere; }
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 36px 28px 30px;
+  text-align: center;
+  box-shadow: var(--shadow);
+  border-top: 8px solid var(--accent, var(--mint));
+}
+
+.card.wide { max-width: 520px; }
+
+.mascot {
+  font-size: 72px;
+  line-height: 1;
+  display: inline-block;
+  animation: bounce 1.6s ease-in-out infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-10px) rotate(-6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot { animation: none; }
+}
+
+h1 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 18px 0 10px;
+  color: var(--accent, var(--mint));
+}
+
+h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 21px;
+  line-height: 1.3;
+  margin: 24px 0 8px;
+  color: var(--text);
+}
+
+p { margin: 0 0 12px; color: var(--muted); }
+
+p strong { color: var(--text); }
+
+.pill {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--grape);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(124, 77, 255, 0.35);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.pill:hover:not(:disabled), .pill:focus-visible { transform: translateY(-2px) scale(1.03); }
+
+.pill:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+.pill.danger {
+  background: var(--coral-strong);
+  box-shadow: 0 6px 16px rgba(224, 72, 72, 0.35);
+}
+
+.pill.quiet {
+  background: transparent;
+  color: var(--grape);
+  box-shadow: none;
+  border: 2px solid var(--grape);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.actions .pill { margin-top: 8px; }
+
+.fallback { margin-top: 22px; font-size: 15px; }
+
+.fallback a, .card a:not(.pill) { color: var(--grape); }
+
+.brand {
+  margin-top: 22px;
+  font-family: var(--font-heading);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.brand a { color: var(--muted); }
+
+.success { --accent: var(--mint); }
+.error { --accent: var(--coral); }
+.danger-card { --accent: var(--coral); }
+.grape { --accent: var(--grape); }
+
+/* Forms */
+form { margin: 18px 0 0; text-align: left; }
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+input[type="email"], input[type="text"] {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+
+input:focus-visible {
+  outline: none;
+  border-color: var(--grape);
+  box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.25);
+}
+
+form .pill { width: 100%; }
+
+.field-error, .alert {
+  margin: 10px 0 0;
+  color: var(--coral-strong);
+  font-weight: 700;
+}
+
+@media (prefers-color-scheme: dark) {
+  .field-error, .alert { color: var(--coral); }
+}
+
+.notice {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--field);
+  text-align: left;
+}
+
+.notice p:last-child { margin-bottom: 0; }
+
+.deletion-list {
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  color: var(--muted);
+}
+
+.deletion-list li {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.deletion-list li span[aria-hidden] { flex: none; }
+
+.signed-in { word-break: break-all; }
+
+.confirm-word { color: var(--coral-strong); font-weight: 800; }
+
+@media (prefers-color-scheme: dark) {
+  .confirm-word { color: var(--coral); }
+}
+
+/* Privacy policy */
+.card.doc {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: left;
+  --accent: var(--grape);
+}
+
+.doc .mascot { display: block; text-align: center; }
+.doc h1 { text-align: center; }
+.doc .updated { text-align: center; font-size: 15px; }
+.doc h2 { margin-top: 28px; }
+.doc ul { margin: 0 0 12px; padding-left: 22px; color: var(--muted); }
+.doc li { margin-bottom: 6px; }
+.doc li strong { color: var(--text); }
+.doc .brand { text-align: center; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

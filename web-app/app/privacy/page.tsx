@@ -1,0 +1,354 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Privacy policy",
+  description: "How the Perseveo app collects, uses and protects your data.",
+};
+
+const MAIL = "mailto:vvsoftware2022@gmail.com";
+const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20account%20deletion";
+
+/*
+  Ported from confirm-pages/privacy.html (live at csmf.ro/perseveo/privacy;
+  a copy lives in the csmf.ro repo: apps/web/public/perseveo/privacy.html).
+  Same text, except section 8, which adds the web deletion page, and the
+  effective date. Edit all copies together until csmf.ro redirects here.
+*/
+export default function PrivacyPage() {
+  return (
+    <div className="shell doc-page">
+      <main className="card doc">
+        <div className="mascot" aria-hidden="true">🦉</div>
+        <h1>Privacy policy</h1>
+        <p className="updated">Perseveo · effective 7 December 2026</p>
+
+        <p>
+          Perseveo (“the app”) helps you finish a goal: you plan it, book time
+          for it, get reminded, focus with a timer and keep the habits that
+          serve it. It runs on iOS, Android and the web and is made by{" "}
+          <strong>VV Software</strong> (“we”, “us”). This policy explains what
+          data the app handles, why, who else receives it, and the choices you
+          have. If you have a question, write to{" "}
+          <a href={MAIL}>vvsoftware2022@gmail.com</a>.
+        </p>
+
+        <h2>The short version</h2>
+        <ul>
+          <li>
+            You need an account. We keep your <strong>email, display name and
+            your plan</strong> (goals, tasks, time blocks, focus sessions,
+            habits and the answers you give in the guided setup) on our backend
+            so it syncs between your devices.
+          </li>
+          <li>
+            We <strong>do not sell</strong> your data and we do not share your
+            plan or your answers with anyone, advertisers included.
+          </li>
+          <li>
+            The free version of the iOS and Android apps shows{" "}
+            <strong>Google AdMob</strong> banners. Google may use device
+            identifiers for ads, <strong>only as your consent choices
+            allow</strong>. The web version has no ads.
+          </li>
+          <li>
+            Reminders, the focus timer&apos;s notification and home-screen
+            widgets work <strong>on your device only</strong>.
+          </li>
+          <li>
+            You can <strong>export your plan</strong> (Settings → Your data →
+            Export my plan) and <strong>delete your account and all its
+            data</strong> (Profile → Delete account) from the app at any time.
+          </li>
+        </ul>
+
+        <h2>1. Your account</h2>
+        <p>To use the app you sign in with one of:</p>
+        <ul>
+          <li>
+            <strong>Email and password.</strong> We store your email address,
+            your display name (if you give one) and a securely hashed password.
+            We send you an email to confirm your address.
+          </li>
+          <li>
+            <strong>Sign in with Google.</strong> Google tells us your email
+            address and name, and confirms your identity. We do not receive
+            your Google password or access your other Google data.
+          </li>
+          <li>
+            <strong>Sign in with Apple.</strong> Apple tells us your email
+            address (or a private relay address if you choose “Hide My Email”)
+            and, the first time, your name. We do not receive your Apple ID
+            password.
+          </li>
+        </ul>
+        <p>
+          We also keep the date you joined and which sign-in method you use.
+          The Profile screen shows this information, and you can change your
+          display name and (for email accounts) your password there.
+        </p>
+        <p>
+          Your sign-in session is stored on your device in the system&apos;s
+          secure storage (Keychain on iOS, Keystore-backed storage on Android).
+        </p>
+
+        <h2>2. Your plan, habits and progress</h2>
+        <p>
+          The app works offline first: everything is saved on your device.
+          When you are signed in and online, it also syncs to your account so
+          your data survives a reinstall or a new phone:
+        </p>
+        <ul>
+          <li>
+            <strong>Projects and goals</strong>: project names, goal titles,
+            deadlines and status, the plan&apos;s tasks (title, optional
+            delivery date, done or not), and older goals&apos; text notes
+            (“consistent actions”).
+          </li>
+          <li>
+            <strong>Time blocks</strong>: the times you book for a project
+            (label, days, start and end time, start and end date), and which
+            sessions you marked as attended.
+          </li>
+          <li>
+            <strong>Focus sessions</strong>: each time you run the focus timer
+            on a block, which block and day it was for, when it started, when
+            it was planned to end, its pauses, its work and break lengths (for
+            example 50 / 10 minutes), when you skipped a break, when it ended
+            and whether you finished it or stopped it. Your default work and
+            break lengths in Settings stay on your device.
+          </li>
+          <li>
+            <strong>Session changes</strong>: when a block passes without you
+            and you choose what to do with it, which session it was and your
+            choice (moved to another day and time, done as a short 10-minute
+            session, or let go).
+          </li>
+          <li>
+            <strong>Goal setup answers</strong> (personal): when you set up a
+            goal with the guided setup, the kind of goal, what you said usually
+            gets in the way and what would help (chosen from fixed lists), and
+            the optional note you typed. Only you can see them. We use them to
+            set up your plan (for example shorter sessions) and, later, to
+            tailor your reviews. They are deleted with the goal and with your
+            account. Your answers before you finish the setup stay on your
+            device.
+          </li>
+          <li>
+            <strong>Habits</strong>: name, emoji, colour, schedule, start date,
+            reminder time, whether a habit is archived, and the goal it serves
+            (if you linked one).
+          </li>
+          <li>
+            <strong>Check-ins</strong>: which habit you completed on which day.
+          </li>
+          <li>
+            <strong>Progress counters</strong>: the app keeps an internal tally
+            (points, streak stats and milestones) for your account. It is not
+            shown in this version.
+          </li>
+          <li>
+            <strong>Saved quotes</strong>: which quotes you marked with ♥, if
+            any.
+          </li>
+        </ul>
+        <p>
+          We use this data only to run the app for you (show, sync and restore
+          your plan and habits, schedule your reminders). We do not use it for
+          advertising and do not share it with advertisers.
+        </p>
+        <p>
+          <strong>Export my plan</strong> (Settings → Your data) builds a JSON
+          file and a Markdown file of your plan <strong>on your device</strong>{" "}
+          and hands them to your phone&apos;s share sheet (on the web, your
+          browser downloads them). Nothing is sent to us; where the files go is
+          up to you.
+        </p>
+
+        <h2>3. Where your data is stored</h2>
+        <p>
+          Our backend runs on <strong>Supabase</strong> (database,
+          authentication and server functions), which acts as our data
+          processor. All traffic between the app and the backend is encrypted
+          (HTTPS). Each account can only read and change its own data. Like
+          most online services, Supabase may keep short-lived technical logs
+          (such as IP addresses and request times) for security and to operate
+          the service.
+        </p>
+        <p>
+          Your data may be processed outside your country. Where the law
+          requires it, transfers rely on appropriate safeguards such as the
+          European Commission&apos;s Standard Contractual Clauses.
+        </p>
+
+        <h2>4. Ads (iOS and Android)</h2>
+        <p>
+          The free version of Perseveo shows a few small banner ads from{" "}
+          <strong>Google AdMob</strong>. Ads appear only between the habits on
+          the Today screen and on a habit&apos;s detail screen; never in the
+          guided setup, the focus timer, your goals or your week. To show and
+          measure ads, and to prevent ad fraud, the Google Mobile Ads SDK may
+          collect:
+        </p>
+        <ul>
+          <li>
+            your device&apos;s <strong>advertising identifier</strong> (Android
+            Advertising ID, or on iOS the IDFA if you allow tracking);
+          </li>
+          <li>
+            your <strong>IP address</strong>, from which an approximate
+            location (country / city level) may be derived;
+          </li>
+          <li>
+            information about the device and app (model, OS version, app
+            version) and your <strong>interactions with ads</strong>;
+          </li>
+          <li>diagnostics about ad loading and performance.</li>
+        </ul>
+        <p>Your choices:</p>
+        <ul>
+          <li>
+            <strong>Consent (EEA, UK, Switzerland and other regions that
+            require it).</strong> Before any ad is requested, the app shows
+            Google&apos;s consent form (Google User Messaging Platform). If you
+            do not consent to personalised ads, you get limited or
+            non-personalised ads. If the consent tool says no ads may be
+            requested, none are.
+          </li>
+          <li>
+            <strong>Tracking on iOS.</strong> After the consent step, iOS asks
+            whether Perseveo may track you (App Tracking Transparency). If you
+            decline, ads are non-personalised and the IDFA is not shared. You
+            can change this any time in iOS Settings → Privacy &amp; Security →
+            Tracking.
+          </li>
+          <li>
+            <strong>Android.</strong> You can reset or delete your advertising
+            ID in Android Settings → Privacy → Ads (or Google → Ads).
+          </li>
+        </ul>
+        <p>
+          Google&apos;s use of this data is governed by Google&apos;s own
+          policy:{" "}
+          <a href="https://policies.google.com/technologies/partner-sites">
+            How Google uses information from apps that use its services
+          </a>
+          . Ads are never shown with your plan&apos;s content, and we never
+          send your goals, habits, focus sessions or setup answers to Google.
+        </p>
+
+        <h2>5. Reminders and notifications</h2>
+        <p>
+          All reminders are <strong>local notifications</strong> scheduled on
+          your device: 15 minutes before a time block and at its start (with a
+          “Start focus” button), when a focus break starts or work picks up
+          again, when a focus session ends, before a goal&apos;s deadline, the
+          day before a plan task is due, and at your habits&apos; reminder
+          times. They are not sent through our servers or any push service. On
+          Android the app uses exact alarms (“Alarms &amp; reminders”, if you
+          allow it) so block reminders arrive on time. You can switch each kind
+          off in Settings, or turn notifications off in your device settings.
+        </p>
+
+        <h2>6. Home-screen widgets</h2>
+        <p>
+          The widgets show today&apos;s habits, your week&apos;s time blocks
+          and the focus timer (the running session or your next block). The
+          app shares this snapshot with the widgets through your device&apos;s
+          local storage only (an App Group on iOS, app preferences on Android).
+          Checking off a habit on a widget is applied by the app like any other
+          check-in. Nothing extra leaves your device because of the widgets.
+        </p>
+
+        <h2>7. What we don&apos;t do</h2>
+        <ul>
+          <li>We don&apos;t sell or rent your personal data.</li>
+          <li>We don&apos;t use analytics or crash-reporting SDKs of our own.</li>
+          <li>
+            We don&apos;t access your contacts, photos, microphone, camera or
+            precise location.
+          </li>
+        </ul>
+
+        <h2 id="delete-account">8. How long we keep data, and deleting your account</h2>
+        <p>
+          We keep your account and synced data for as long as you have an
+          account. You can delete your account at any time:
+        </p>
+        <ul>
+          <li>
+            <strong>In the app:</strong> <strong>Profile → Danger zone → Delete
+            account</strong> (you need to be online). This also wipes the
+            app&apos;s data and scheduled reminders from that device.
+          </li>
+          <li>
+            <strong>On the web:</strong>{" "}
+            <Link href="/delete-account">perseveo.csmf.ro/delete-account</Link>
+            . Enter your account&apos;s email, open the sign-in link we send
+            you, and type DELETE to confirm. Afterwards, uninstall the app from
+            your devices to remove the copy saved on them.
+          </li>
+        </ul>
+        <p>
+          Either way, this permanently deletes your projects, goals, plan
+          tasks, time blocks, attended marks, focus sessions, session changes,
+          goal setup answers, habits, check-ins, progress counters, saved
+          quotes, profile and login from our backend. Deleting a single goal in
+          the app also deletes its setup answers.
+        </p>
+        <p>
+          If you can&apos;t use the app or the web page (for example, the
+          sign-in link doesn&apos;t reach a “Hide My Email” address), email{" "}
+          <a href={DELETION_MAIL}>vvsoftware2022@gmail.com</a> from the address
+          of your account and ask us to delete it; we will do so within 30
+          days. Backups of the backend roll over and are gone within a short
+          period after deletion.
+        </p>
+
+        <h2>9. Your rights</h2>
+        <p>
+          Depending on where you live (for example under the GDPR in the EU/UK
+          or US state laws such as the CCPA), you may have the right to access,
+          correct, export or delete your personal data, and to object to or
+          restrict some processing. Most of this you can do in the app (edit
+          your name or your plan, export your plan, delete your account). For
+          anything else, write to{" "}
+          <a href={MAIL}>vvsoftware2022@gmail.com</a>. You may also complain to
+          your local data protection authority.
+        </p>
+        <p>
+          Legal bases (GDPR): running the app and syncing your account is
+          necessary to provide the service you asked for (contract);
+          personalised ads rely on your consent, which you can withdraw;
+          security logs rely on our legitimate interest in keeping the service
+          safe.
+        </p>
+
+        <h2>10. Children</h2>
+        <p>
+          Perseveo is not directed at children under 13 (or the minimum age in
+          your country), and we do not knowingly collect their data. If you
+          believe a child has created an account, contact us and we will delete
+          it.
+        </p>
+
+        <h2>11. Changes to this policy</h2>
+        <p>
+          If we change this policy, we will update this page and its effective
+          date. For significant changes we will also tell you in the app.
+        </p>
+
+        <h2>12. Who we are</h2>
+        <p>
+          VV Software, Romania.
+          <br />
+          Contact: <a href={MAIL}>vvsoftware2022@gmail.com</a>
+        </p>
+
+        <div className="brand">
+          <Link href="/">Perseveo</Link>
+        </div>
+      </main>
+    </div>
+  );
+}
