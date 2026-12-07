@@ -18,8 +18,9 @@ SDK changes.
 | Does your app collect or share any of the required user data types? | **Yes** | Account data synced to Supabase; AdMob SDK |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | Supabase Edge Functions over HTTPS only; the AdMob SDK uses HTTPS |
 | Which account creation methods does your app support? | **Username and password**, **OAuth** (Sign in with Google, Sign in with Apple) | Login screen |
-| Do you provide a way for users to request that their data is deleted? | **Yes** | Profile → Delete account (in-app), plus email request |
-| Delete account URL (required with account creation) | The published privacy policy, section 8: `https://csmf.ro/perseveo/privacy#delete-account` | Play requires a **web** link where users can request deletion without reinstalling the app. Section 8 of the policy describes the email path |
+| Do you provide a way for users to request that their data is deleted? | **Yes** | Profile → Delete account (in-app), the web page below, plus email request |
+| Delete account URL (required with account creation) | **`https://perseveo.csmf.ro/delete-account`** (*live after the deploy task*). Until then: the privacy policy, section 8: `https://csmf.ro/perseveo/privacy#delete-account` (live) | Play requires a **web** link where users can request deletion without reinstalling the app. The new page (`web-app/`) signs the user in with an email link, asks them to type DELETE and deletes the account and **all** its data (same `account-delete` function as the app), with the email fallback for "Hide My Email" addresses |
+| Can users request that some data is deleted without deleting the account? | **Yes** (optional answer) | In the app: deleting a goal, habit or task deletes it (and a goal's setup answers) from the server too |
 | Has your app been independently validated against a global security standard? | **No** | |
 
 ## Data types

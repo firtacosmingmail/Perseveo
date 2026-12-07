@@ -98,7 +98,9 @@ Everything that's user-visible here already says Perseveo:
   `https://firtacosmingmail.github.io/Perseveo/` (moved with the repo rename).
 
 No other template files were added: the live recovery, magic link, email
-change and invite templates don't mention HabitQuest.
+change and invite templates don't mention HabitQuest. (Later, for the web
+delete-account page: `supabase/templates/magic_link.html` and its PATCH body
+`docs/magic_link_patch.json`, optional; see `web-app/README.md` "The email".)
 
 ## Apply (later task, after go-ahead)
 

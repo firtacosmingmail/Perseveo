@@ -169,6 +169,12 @@ additional_redirect_urls = [
   # New scheme after the Perseveo rename: NOT yet on the live project; add it
   # in the dashboard (Authentication > URL Configuration). Never config push.
   "perseveo://auth-callback",
+  # The web delete-account page (web-app/). NOT yet live: the deploy task adds
+  # it with the PATCH body in docs/delete_account_allow_list_patch.json.
+  "https://perseveo.csmf.ro/delete-account/callback",
+  # Local runs of web-app against `supabase start` (pnpm dev on port 3000).
+  "http://localhost:3000/delete-account/callback",
+  "http://127.0.0.1:3000/delete-account/callback",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -264,6 +270,16 @@ otp_expiry = 3600
 # [auth.email.template.confirmation]
 # subject = "Confirm your Perseveo account"
 # content_path = "./supabase/templates/confirmation.html"
+
+# Perseveo: the sign-in link the web delete-account page sends (web-app/).
+# Live today: subject "Your sign-in link" with a generic body that already
+# uses {{ .ConfirmationURL }}, so the PKCE redirect works without a change.
+# This branded version is optional and blocked like the confirmation one
+# above (custom SMTP first). Apply it with the PATCH body in
+# docs/magic_link_patch.json, never with `supabase config push`.
+# [auth.email.template.magic_link]
+# subject = "Your Perseveo sign-in link"
+# content_path = "./supabase/templates/magic_link.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]

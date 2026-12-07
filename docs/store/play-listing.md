@@ -92,8 +92,13 @@ One goal, one block at a time. 🌱
 - Email: `vvsoftware2022@gmail.com` (required, shown publicly)
 - Website: the developer site (must match where `app-ads.txt` will live; see
   the app-ads.txt task)
-- Privacy policy: `https://csmf.ro/perseveo/privacy` (live once the csmf.ro
-  change is deployed)
+- Privacy policy: `https://csmf.ro/perseveo/privacy` (live). After the
+  deploy task, the policy is also served by the new web app at
+  `https://perseveo.csmf.ro/privacy` (same text, section 8 names the web
+  deletion page); switch the listing to it then.
+- Data deletion (App content → Data safety → Delete account URL):
+  `https://perseveo.csmf.ro/delete-account` (*live after the deploy task*;
+  see [play-data-safety.md](play-data-safety.md)).
 
 ## Graphics (to prepare)
 

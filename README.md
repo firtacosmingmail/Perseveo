@@ -852,6 +852,29 @@ supabase functions deploy profile auth-change-password account-delete \
 In code, the app talks to them through `AccountApi` (`HttpAccountApi`;
 `FakeAccountApi` in tests), and `LocalDataWiper` does the local cleanup.
 
+### Delete account on the web (`web-app/`)
+
+The stores need a web address for account deletion, so
+[`web-app/`](web-app/README.md) is a small Next.js site (its own
+`package.json`, pnpm, tests; separate from the Flutter app), planned at
+**https://perseveo.csmf.ro** (not live yet: a later task deploys it as its own
+Vercel project with Root Directory `web-app`):
+
+- `/delete-account`: the user enters their email and gets a sign-in link
+  (`signInWithOtp`, `shouldCreateUser: false`, PKCE; the page always shows the
+  same neutral message). The link opens `/delete-account/callback`, which
+  shows the account's email and what gets deleted, requires typing `DELETE`,
+  then calls the same `account-delete` function as the app and signs out.
+  Fallback for "Hide My Email" addresses: email vvsoftware2022@gmail.com.
+- `/privacy`: the privacy policy (same text as `confirm-pages/privacy.html`;
+  section 8 also names the web page).
+- Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon key
+  only, never the service-role key).
+- Going live needs `https://perseveo.csmf.ro/delete-account/callback` in the
+  auth redirect allow list (`docs/delete_account_allow_list_patch.json`) and
+  the Vercel project; the exact steps are in
+  [web-app/README.md](web-app/README.md#deploy-vercel).
+
 ## Quotes
 
 Code: `lib/features/quotes/`, model `lib/data/models/quote.dart`, client
