@@ -1,0 +1,188 @@
+# Perseveo web (delete account + privacy)
+
+A small Next.js site, separate from the Flutter app, that gives the store
+listings a web address for account deletion. Planned address:
+**https://perseveo.csmf.ro** (its own Vercel project; not live yet, see
+[Deploy](#deploy-vercel)).
+
+| Route | What it is |
+|---|---|
+| `/` | Short landing: app name, links to Privacy and Delete account |
+| `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
+| `/delete-account` | Step 1: enter the account's email, get a sign-in link |
+| `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
+
+Stack: Next.js 16 (App Router, TypeScript strict, ESLint), pnpm,
+`@supabase/supabase-js`, Vitest + Testing Library. Styles come from
+`confirm-pages/style.css` (palette, Fredoka/Nunito via `next/font`, the
+rounded card, the fixed backdrop, light and dark).
+
+## How deletion works
+
+It does exactly what **Profile → Delete account** does in the app.
+
+1. **Link.** `supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: <site>/delete-account/callback } })`
+   with `flowType: "pkce"` (`lib/supabase.ts`). It never creates an account.
+   The page **always** shows the same neutral message ("If an account exists
+   for …, we sent a sign-in link"), whatever Supabase answers (unknown user,
+   rate limit, …), so it doesn't reveal which emails have accounts. Only
+   "couldn't reach the server" is shown, because that says nothing about
+   the email.
+2. **Callback.** The page exchanges `?code=` with
+   `exchangeCodeForSession` (once, even under React StrictMode) and removes
+   it from the address bar. It shows the signed-in email, the list of what
+   gets deleted (the app's dialog and privacy section 8), and a field that
+   must contain exactly `DELETE` (trimmed, case-sensitive, like the app)
+   before the button is enabled.
+3. **Delete.** `POST {SUPABASE_URL}/functions/v1/account-delete` with
+   `apikey: <anon key>`, `Authorization: Bearer <access token>` and
+   `{"confirm":"DELETE"}`, the same request as
+   `lib/data/remote/http_account_api.dart` (contract: `supabase/API.md`).
+   On 204 it signs out locally and shows "Your account is deleted".
+
+Errors handled: expired link, used or invalid link, link opened in another
+browser (PKCE needs the verifier stored by the browser that asked), network
+errors (link request, code exchange and delete, all retryable), server
+errors, an expired sign-in, and an account that is already deleted (a 401
+from `account-delete`, then `auth.getUser` answers `user_not_found`). Every
+error page offers a new link and the email fallback:
+**vvsoftware2022@gmail.com**, from the account's address (people using
+Apple's "Hide My Email" may not get the link).
+
+The backend is unchanged. There is no server code here and no service-role
+key: the browser only has the public anon key; `account-delete` uses its
+own server-side key.
+
+## Run locally
+
+```bash
+cd web-app
+pnpm install
+cp .env.example .env.local      # then fill in the two values
+pnpm dev                        # http://localhost:3000
+```
+
+The values are the ones the Flutter app uses (`lib/core/config/env.dart`,
+or `env/local.json` for a local Supabase). From the repo root, this writes
+`.env.local` from `env.dart` without printing the key:
+
+```bash
+node -e "const fs=require('fs');const s=fs.readFileSync('lib/core/config/env.dart','utf8');const u=s.match(/_liveUrl = '([^']+)'/)[1];const k=s.match(/_liveAnonKey =\s*'([^']+)'/)[1];fs.writeFileSync('web-app/.env.local','NEXT_PUBLIC_SUPABASE_URL='+u+'\nNEXT_PUBLIC_SUPABASE_ANON_KEY='+k+'\n',{mode:0o600})"
+```
+
+Careful: with the live values, the link request **sends real email** from
+the live project, and the callback can **really delete** an account. For
+local testing use `supabase start` (Docker) and its URL/anon key: the
+emails land in the local inbox (Mailpit, http://127.0.0.1:54324), and
+`supabase/config.toml` allows `http://localhost:3000/delete-account/callback`.
+Locally the `account-delete` function needs `supabase functions serve`.
+
+A link only works on an allowed redirect URL. Anything else (for example
+another port) falls back to `site_url`, the email-confirmed page.
+
+### Environment
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://fwikodmrfoorbstmkedx.supabase.co` (or the local stack) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The public anon key (same as the app) |
+
+Both are inlined into the browser bundle at **build** time (rebuild after
+changing them). Without them the pages still build and say "not
+configured" with the email fallback. Only `.env.example` (names only) is
+committed; `.env*.local` is ignored. **Never** put the service-role key in
+this app.
+
+## Checks
+
+```bash
+pnpm typecheck   # next typegen && tsc --noEmit
+pnpm lint
+pnpm test        # Vitest: tests/*.test.ts(x), Supabase and fetch mocked
+pnpm build
+pnpm start -p 4317   # then curl /, /privacy, /delete-account
+```
+
+## Deploy (Vercel)
+
+A **new** Vercel project; don't touch the existing csmf.ro project.
+
+| Setting | Value |
+|---|---|
+| Git repository | `firtacosmingmail/Perseveo` |
+| Root Directory | `web-app` |
+| Framework preset | Next.js |
+| Install / build command | defaults (`pnpm install`, `next build`; pnpm is picked from `pnpm-lock.yaml` / `packageManager`) |
+| Production branch | `main` |
+| Environment variables (Production; Preview optional) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| Domain | `perseveo.csmf.ro` (if csmf.ro's DNS isn't on Vercel: CNAME `perseveo` → `cname.vercel-dns.com`) |
+
+Optionally set "Ignored Build Step" to `git diff --quiet HEAD^ HEAD -- .` so
+Flutter-only commits don't rebuild the site.
+
+### Supabase: allow the callback URL
+
+The link's `redirect_to` must be in the project's redirect allow list,
+otherwise Supabase sends people to `site_url` instead. `uri_allow_list` is
+**replaced as a whole**, so GET it first and keep every entry. On
+2026-12-07 (read-only GET) it was:
+
+```
+https://firtacosmingmail.github.io/Perseveo/,https://firtacosmingmail.github.io/Perseveo/error.html,https://fwikodmrfoorbstmkedx.supabase.co/functions/v1/auth-confirm,habitquest://auth-callback
+```
+
+The PATCH body, [`docs/delete_account_allow_list_patch.json`](../docs/delete_account_allow_list_patch.json),
+is that list plus the callback:
+
+```json
+{ "uri_allow_list": "https://firtacosmingmail.github.io/Perseveo/,https://firtacosmingmail.github.io/Perseveo/error.html,https://fwikodmrfoorbstmkedx.supabase.co/functions/v1/auth-confirm,habitquest://auth-callback,https://perseveo.csmf.ro/delete-account/callback" }
+```
+
+If the GET shows a different list, rebuild the body from it. Apply with the
+Keychain token (README "Config push caveat"), never with
+`supabase config push`:
+
+```bash
+curl -sS -X PATCH https://api.supabase.com/v1/projects/fwikodmrfoorbstmkedx/config/auth \
+  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  --data-binary @docs/delete_account_allow_list_patch.json -o /dev/null -w "%{http_code}\n"
+```
+
+Rollback: the same PATCH with the old list.
+
+### The email
+
+The live magic-link template (checked 2026-12-07) has subject "Your sign-in
+link" and a generic body whose button is `{{ .ConfirmationURL }}`. That
+works with PKCE as is: it goes through `/auth/v1/verify` and redirects to
+`…/delete-account/callback?code=…`. It doesn't say "Perseveo", and the
+sender is "Supabase Auth".
+
+A branded version is ready but **optional**:
+`supabase/templates/magic_link.html`, PATCH body
+[`docs/magic_link_patch.json`](../docs/magic_link_patch.json)
+(`mailer_subjects_magic_link` + `mailer_templates_magic_link_content`
+only). On the free tier with Supabase's built-in email, template changes
+have been rejected before (HTTP 400; see `docs/EMAIL_REBRAND.md`), so this
+probably needs custom SMTP first.
+
+Things to know:
+
+- **Email rate limit.** The live project allows **2 auth emails per hour
+  for the whole project** (`rate_limit_email_sent`, built-in email). Sign-up
+  confirmations and these links share it. When it's used up the page still
+  shows the neutral message (by design) but no email goes out; the fallback
+  covers it. Custom SMTP raises the limit.
+- **Unconfirmed accounts.** For an account that never confirmed its email,
+  Supabase sends the *confirmation* email instead of the magic link. With the
+  current stock confirmation template that link also lands on the callback
+  and works. If the custom `auth-confirm` confirmation template
+  (`docs/EMAIL_REBRAND.md`) is applied, those people land on the
+  "email confirmed" page instead and must request a second link.
+
+### After deploying, check
+
+- `/`, `/privacy`, `/delete-account` return 200 over HTTPS.
+- End to end with a **throwaway** account only: sign up and confirm, ask for
+  the link, open it in the same browser, type DELETE, then confirm the account
+  can no longer sign in.

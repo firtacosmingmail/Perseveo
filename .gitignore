@@ -55,3 +55,11 @@ client_secret_*.json
 # Local dart-define files (see README "Environment config")
 /env/*.json
 !/env/example.json
+
+# Delete-account web app (web-app/README.md): build output, deps, local env
+/web-app/.next/
+/web-app/out/
+/web-app/node_modules/
+/web-app/.vercel/
+/web-app/*.tsbuildinfo
+/web-app/.env*.local

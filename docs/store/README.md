@@ -24,7 +24,13 @@ mention is the setup's "Coming with Pro" card (no price).
 
 The privacy policy is [`confirm-pages/privacy.html`](../../confirm-pages/privacy.html),
 served at **<https://csmf.ro/perseveo/privacy>** from the csmf.ro web app
-(`apps/web/public/perseveo/privacy.html` in that repo, CSS inlined; live once
-that change is deployed).
+(`apps/web/public/perseveo/privacy.html` in that repo, CSS inlined). That
+URL is **live and stays the listing URL for now.**
+
+**Web app (live after the deploy task):** [`web-app/`](../../web-app/README.md)
+serves the same policy at `https://perseveo.csmf.ro/privacy` (section 8 adds
+the web deletion page) and the deletion page
+**`https://perseveo.csmf.ro/delete-account`**: the Play *Data safety →
+Delete account URL*. Switch the listings to these once they answer 200.
 Keep these files in step with it when the app's data use changes (new SDK,
 new synced field, analytics, etc.).
