@@ -1,16 +1,30 @@
-# Perseveo web (delete account + privacy)
+# Perseveo web (marketing, support, privacy, delete account)
 
 A small Next.js site, separate from the Flutter app, that gives the store
-listings a web address for account deletion. Planned address:
-**https://perseveo.csmf.ro** (its own Vercel project; not live yet, see
-[Deploy](#deploy-vercel)).
+listings their web addresses: **https://perseveo.csmf.ro** (its own Vercel
+project, deployed from `main`; see [Deploy](#deploy-vercel)).
 
 | Route | What it is |
 |---|---|
-| `/` | Short landing: app name, links to Privacy and Delete account |
+| `/` | Marketing page (App Store **Marketing URL**): the mountain-and-flag mark, "Perseveo", the tagline "Finish one goal, one block at a time.", five feature points (from `docs/store/play-listing.md`), "free with a few small ads", links to Support, Privacy and Delete account. Store badges are a commented placeholder until the listings are live. |
+| `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
 | `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
+
+Every page has the shared footer (`components/SiteFooter.tsx`, rendered by
+`app/layout.tsx`): Support · Privacy · Delete account · © 2026 VV Software.
+`/` and `/support` set their own title, description and Open Graph tags
+(`lib/site.ts`); the share image is `public/og-image.png`, a copy of
+`docs/store/feature-graphic.png`.
+
+Store URLs (App Store Connect → App Information / version page):
+
+| Field | URL |
+|---|---|
+| Support URL | `https://perseveo.csmf.ro/support` (*live after the deploy task*) |
+| Marketing URL | `https://perseveo.csmf.ro/` (*live after the deploy task*) |
+| Privacy policy URL | `https://perseveo.csmf.ro/privacy` |
 
 Stack: Next.js 16 (App Router, TypeScript strict, ESLint), pnpm,
 `@supabase/supabase-js`, Vitest + Testing Library. Styles come from
@@ -100,7 +114,7 @@ pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint
 pnpm test        # Vitest: tests/*.test.ts(x), Supabase and fetch mocked
 pnpm build
-pnpm start -p 4317   # then curl /, /privacy, /delete-account
+pnpm start -p 4317   # then curl /, /support, /privacy, /delete-account
 ```
 
 ## Deploy (Vercel)
@@ -182,7 +196,8 @@ Things to know:
 
 ### After deploying, check
 
-- `/`, `/privacy`, `/delete-account` return 200 over HTTPS.
+- `/`, `/support`, `/privacy`, `/delete-account` return 200 over HTTPS,
+  with the right titles and the footer links.
 - End to end with a **throwaway** account only: sign up and confirm, ask for
   the link, open it in the same browser, type DELETE, then confirm the account
   can no longer sign in.
