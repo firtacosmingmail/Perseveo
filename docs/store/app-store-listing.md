@@ -54,14 +54,18 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   *Health & Fitness*: the app is a planner.
 - Age rating: answer *None* everywhere → **4+** (see
   [`content-rating.md`](content-rating.md)). Ads don't change it.
-- Support URL: the developer site or the GitHub Pages site (required)
+- Support URL (required): `https://perseveo.csmf.ro/support` (*live after
+  the deploy task*): contact email, reply time and a short FAQ.
+- Marketing URL: `https://perseveo.csmf.ro/` (*live after the deploy
+  task*): the short landing page, with links to Support, Privacy and Delete
+  account.
 - Privacy policy URL: `https://csmf.ro/perseveo/privacy` (live). New
   address after the deploy task: `https://perseveo.csmf.ro/privacy`.
 - Account deletion (App Review Guideline 5.1.1(v)): the in-app path
   (Profile → Delete account) is what Apple requires. The web page
   `https://perseveo.csmf.ro/delete-account` (*live after the deploy task*)
-  is an extra: mention it in the review notes and, if you like, in the
-  Support URL page. App Store Connect has no separate deletion-URL field.
+  is an extra: mention it in the review notes; the Support URL page links
+  to it. App Store Connect has no separate deletion-URL field.
   People who use Sign in with Apple with "Hide My Email" may not receive
   the web page's sign-in link; the page and policy section 8 point them to
   the email fallback (vvsoftware2022@gmail.com).
