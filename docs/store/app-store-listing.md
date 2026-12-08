@@ -80,6 +80,32 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   web at https://perseveo.csmf.ro/delete-account.` (drop the web part until
   the deploy task has made it live)
 
+## Product page header and search results assets
+
+Optional creative assets, shown on iOS / iPadOS 27 and later. Sources and
+PNGs: [`ios/`](ios/). Upload copies:
+`~/Documents/perseveo-screenshots/store/ios/app-store-header/`. Specs from
+[Creative assets specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/creative-assets-specifications)
+and [Asset best practices](https://developer.apple.com/app-store/asset-best-practices/):
+
+| Asset | File | Apple spec |
+|---|---|---|
+| Product Page Header | `product-page-header-3840x1646.png` | 21:9, exactly 3840 × 1646, **PNG only**, art safe area 1646 × 661 at x 1097, y 493 |
+| Search Results | `search-results-3840x2560.png` (`search-results-1920x1280.png` is a spare) | 3:2, 1920 × 1280 to 3840 × 2560, JPEG or PNG, art safe area (max size) 2168 × 1030 at x 836, y 765 |
+
+All images: no alpha channel or transparency (these files are RGB, no alpha).
+The mark, the name and the tagline sit inside the safe area; outside it there
+is only sky. The text is in English only; Apple asks to localise any text
+for every language the app supports, and the app has English only.
+
+Where: App Store Connect → Apps → Perseveo → the iOS version (sidebar) →
+*Product Page Information* → **Header and Search Results** tab → *Header* /
+*Search Results* → drag the PNG into the well → submit with the version.
+They can also be sent on their own later through *Asset Library*. Apple's
+alternative is one *Universal* asset (16:9, 5244 × 2950, PNG) for both
+places; not made. If no search asset is set, the search result shows the
+screenshots.
+
 ## TestFlight "What to Test" (internal)
 
 ```
