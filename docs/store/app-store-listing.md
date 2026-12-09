@@ -59,13 +59,13 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
 - Marketing URL: `https://perseveo.csmf.ro/` (*live after the deploy
   task*): the short landing page, with links to Support, Privacy and Delete
   account.
-- Privacy policy URL: `https://csmf.ro/perseveo/privacy` (live). New
-  address after the deploy task: `https://perseveo.csmf.ro/privacy`.
+- Privacy policy URL: `https://perseveo.csmf.ro/privacy` (live;
+  `https://csmf.ro/perseveo/privacy` still works too).
 - Account deletion (App Review Guideline 5.1.1(v)): the in-app path
   (Profile → Delete account) is what Apple requires. The web page
-  `https://perseveo.csmf.ro/delete-account` (*live after the deploy task*)
-  is an extra: mention it in the review notes; the Support URL page links
-  to it. App Store Connect has no separate deletion-URL field.
+  `https://perseveo.csmf.ro/delete-account` (live) is an extra: mention it
+  in the review notes; the Support URL page links to it. App Store Connect
+  has no separate deletion-URL field.
   People who use Sign in with Apple with "Hide My Email" may not receive
   the web page's sign-in link; the page and policy section 8 point them to
   the email fallback (vvsoftware2022@gmail.com).
@@ -81,8 +81,7 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   form. The "Coming with Pro" card at the end of the setup only announces
   future features: there is no purchase in this version. Account deletion:
   Profile (the person icon at the top of Today) → Delete account, or on the
-  web at https://perseveo.csmf.ro/delete-account.` (drop the web part until
-  the deploy task has made it live)
+  web at https://perseveo.csmf.ro/delete-account.`
 
 ## Product page header and search results assets
 

@@ -856,9 +856,13 @@ In code, the app talks to them through `AccountApi` (`HttpAccountApi`;
 
 The stores need a web address for account deletion, so
 [`web-app/`](web-app/README.md) is a small Next.js site (its own
-`package.json`, pnpm, tests; separate from the Flutter app), planned at
-**https://perseveo.csmf.ro** (not live yet: a later task deploys it as its own
-Vercel project with Root Directory `web-app`):
+`package.json`, pnpm, tests; separate from the Flutter app), **live at
+https://perseveo.csmf.ro** since 2026-12-07. It is its own Vercel project
+(`perseveo`, also at `perseveo.vercel.app`; Root Directory `web-app`,
+Next.js, production branch `main`, so every merge to `main` redeploys it),
+separate from the csmf.ro project. DNS: a `CNAME perseveo` record at the
+csmf.ro DNS host (myhost.ro) pointing to Vercel; the certificate is
+Vercel's (Let's Encrypt, renewed automatically).
 
 - `/delete-account`: the user enters their email and gets a sign-in link
   (`signInWithOtp`, `shouldCreateUser: false`, PKCE; the page always shows the
@@ -868,12 +872,20 @@ Vercel project with Root Directory `web-app`):
   Fallback for "Hide My Email" addresses: email vvsoftware2022@gmail.com.
 - `/privacy`: the privacy policy (same text as `confirm-pages/privacy.html`;
   section 8 also names the web page).
-- Env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon key
-  only, never the service-role key).
-- Going live needs `https://perseveo.csmf.ro/delete-account/callback` in the
-  auth redirect allow list (`docs/delete_account_allow_list_patch.json`) and
-  the Vercel project; the exact steps are in
+- Env (Vercel → Production): `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon key only, never the service-role key).
+- **Done on the live project on 2026-12-07:**
+  `https://perseveo.csmf.ro/delete-account/callback` was added to the auth
+  redirect allow list (`uri_allow_list` only, body
+  `docs/delete_account_allow_list_patch.json`; the four existing entries
+  are kept). Checked: `/`, `/privacy`, `/delete-account` and
+  `/delete-account/callback` return 200 over HTTPS, and the callback page
+  is `noindex, nofollow`. The deploy steps are in
   [web-app/README.md](web-app/README.md#deploy-vercel).
+- Store URLs: Play *Data safety → Delete account URL*
+  `https://perseveo.csmf.ro/delete-account`; privacy policy
+  `https://perseveo.csmf.ro/privacy` (`https://csmf.ro/perseveo/privacy`
+  still works too).
 
 ## Quotes
 
