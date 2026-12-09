@@ -306,9 +306,9 @@ once, ever. Creating, editing or archiving a habit never grants XP.
 
 ## Running the app
 
-Requirements: Flutter 3.38+ (Dart 3.10+). For iOS you also need Xcode
-(macOS only); for Android, the Android SDK (Android Studio or command-line
-tools).
+Requirements: Flutter 3.44+ (Dart 3.12+). For iOS you also need Xcode
+(macOS only), but not CocoaPods; for Android, the Android SDK (Android Studio
+or command-line tools).
 
 ```sh
 flutter pub get
@@ -331,6 +331,30 @@ flutter test
 ```
 
 `flutter devices` lists the available targets.
+
+### iOS dependencies (Swift Package Manager)
+
+iOS plugins are built with Swift Package Manager; there is no Podfile and
+`pod` is never run. Flutter generates
+`ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage` from
+`pubspec.lock` on every build, and both the `Runner` and `HabitQuestWidgets`
+targets link it. Xcode fetches the native SDKs (Google Mobile Ads, UMP,
+Google Sign-In and their dependencies) itself; their versions are pinned in
+`ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved` (and the copy
+under `Runner.xcodeproj/project.xcworkspace`), so commit those when they
+change.
+
+Every iOS plugin must ship a `Package.swift` (`ios/<plugin>/` or
+`darwin/<plugin>/` in its pub package). If a new plugin does not, Flutter
+prints "The following plugins do not support Swift Package Manager" and tries
+to fall back to CocoaPods, which this project no longer has: pick a version
+with SwiftPM support or another plugin.
+
+If `flutter build ios` says "Application not configured for iOS" or a native
+assets hook fails on `xcrun --show-sdk-path`, `xcode-select -p` points at
+the Command Line Tools: run
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (build
+hooks do not see a `DEVELOPER_DIR` set only in the shell).
 
 ### Environment config
 
@@ -653,10 +677,11 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
   <https://developers.google.com/admob/ios/3p-skadnetworks>; refresh it when
   Google updates the list).
 - Android needs `minSdk` 24 (set in `android/app/build.gradle.kts`).
-- iOS builds with CocoaPods. `ios/Flutter/{Debug,Release}.xcconfig` and the
-  `Podfile` set `CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES`,
-  because the plugin's headers include the Google Mobile Ads SDK's
-  non-modular private headers, which current Xcode otherwise rejects.
+- iOS builds with Swift Package Manager (see [iOS dependencies](#ios-dependencies-swift-package-manager)).
+  `ios/Flutter/{Debug,Release}.xcconfig` set
+  `CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES`, because the
+  plugin's headers include the Google Mobile Ads SDK's non-modular private
+  headers, which current Xcode otherwise rejects.
 
 ### Code
 
@@ -1118,11 +1143,11 @@ dates, timeline) and `WorkSplitWidget.swift` (configuration and views).
   done); the app reloads both kinds whenever it rewrites the snapshot.
 - **Appearance:** system colours, so light and dark both work; habit colours
   come from the snapshot.
-- **CocoaPods:** the Podfile adds a `HabitQuestWidgets` target with the
-  `home_widget` pod (needed by the shared intent). `flutter build ios` runs
-  `pod install`; run it once after pulling this change if you build from
-  Xcode. The extension's xcconfigs (`ios/HabitQuestWidgets/Config/`) include
-  the Pods and Flutter settings, so its version matches the app's.
+- **Plugins in the extension:** the `HabitQuestWidgets` target links the
+  `FlutterGeneratedPluginSwiftPackage` Swift package (as Runner does), which
+  provides the `home_widget` module the shared intent imports. The extension's
+  xcconfigs (`ios/HabitQuestWidgets/Config/`) include Flutter's settings, so
+  its version matches the app's.
 
 To try them: run the app on an iOS 17+ simulator, sign in, go to the Home
 Screen, long-press → Edit → Add Widget → Perseveo, and add the widgets. For
