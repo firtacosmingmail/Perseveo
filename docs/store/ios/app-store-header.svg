@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Perseveo - App Store "Product Page Header" creative asset (image).
+  Apple spec (App Store Connect Help > Creative assets specifications):
+  21:9, 3840 x 1646 px, PNG only, no alpha channel or transparency,
+  art safe area 1646 x 661 px at x 1097, y 493 (centred).
+  Everything that matters (mark, name, tagline) sits inside that safe area;
+  outside it there is only background (sky, stars, a faint mountain range)
+  that devices may crop.
+  Same style as docs/store/feature-graphic.svg: night-sky gradient, stars,
+  the mountain-and-flag mark from assets/icon/icon_foreground.svg,
+  "Perseveo" in Fredoka 600, the tagline in Nunito 600.
+  Render: docs/store/ios/README.md.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="3840" height="1646" viewBox="0 0 3840 1646">
+<defs>
+  <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1646"><stop offset="0" stop-color="#2A2456"/><stop offset="1" stop-color="#1A1730"/></linearGradient>
+  <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#6A55E0" stop-opacity="0.28"/><stop offset="1" stop-color="#6A55E0" stop-opacity="0"/></radialGradient>
+  <linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="316" x2="0" y2="1024"><stop offset="0" stop-color="#6A55E0"/><stop offset="1" stop-color="#332A7A"/></linearGradient>
+  <clipPath id="mc"><path d="M56 1024 L478 368 Q512 316 546 368 L968 1024 Z"/></clipPath>
+</defs>
+
+<rect width="3840" height="1646" fill="url(#bg)"/>
+
+<!-- Background only (outside the safe area): a faint distant range. -->
+<path d="M0 1646 L0 1460 L360 1250 L620 1400 L980 1210 L1280 1420 L1600 1300 L1900 1460 L2240 1290 L2560 1430 L2860 1240 L3180 1400 L3480 1220 L3840 1420 L3840 1646 Z" fill="#332A7A" fill-opacity="0.22"/>
+<path d="M0 1646 L0 1560 L420 1420 L780 1540 L1180 1400 L1560 1540 L1960 1440 L2380 1560 L2780 1420 L3200 1550 L3560 1440 L3840 1520 L3840 1646 Z" fill="#1A1730" fill-opacity="0.4"/>
+
+<!-- Stars, mostly outside the safe area and away from the text. -->
+<g fill="#FFFFFF">
+  <circle cx="180" cy="210" r="9" fill-opacity="0.5"/>
+  <circle cx="460" cy="110" r="6.5" fill-opacity="0.35"/>
+  <circle cx="300" cy="640" r="6.5" fill-opacity="0.3"/>
+  <circle cx="720" cy="380" r="8" fill-opacity="0.4"/>
+  <circle cx="560" cy="960" r="6" fill-opacity="0.3"/>
+  <circle cx="900" cy="150" r="7" fill-opacity="0.4"/>
+  <circle cx="1000" cy="760" r="6" fill-opacity="0.25"/>
+  <circle cx="1380" cy="250" r="9" fill-opacity="0.45"/>
+  <circle cx="1820" cy="120" r="6.5" fill-opacity="0.35"/>
+  <circle cx="2260" cy="300" r="8" fill-opacity="0.4"/>
+  <circle cx="2620" cy="140" r="9" fill-opacity="0.5"/>
+  <circle cx="2960" cy="330" r="6.5" fill-opacity="0.35"/>
+  <circle cx="3240" cy="120" r="8" fill-opacity="0.45"/>
+  <circle cx="3580" cy="260" r="9" fill-opacity="0.5"/>
+  <circle cx="3420" cy="620" r="6" fill-opacity="0.3"/>
+  <circle cx="3700" cy="880" r="7" fill-opacity="0.35"/>
+  <circle cx="2980" cy="900" r="6" fill-opacity="0.25"/>
+  <circle cx="160" cy="1080" r="7" fill-opacity="0.3"/>
+  <circle cx="3720" cy="1150" r="6" fill-opacity="0.3"/>
+</g>
+
+<!-- Safe-area content, horizontally centred in x 1097..2743, y 493..1154. -->
+<!-- Mark: icon geometry (box x 56..968, y 179..1024) scaled to 0.56. -->
+<g transform="translate(1218 590) scale(0.56) translate(-56 -179)">
+  <ellipse cx="512" cy="640" rx="640" ry="560" fill="url(#glow)"/>
+  <path d="M56 1024 L478 368 Q512 316 546 368 L968 1024 Z" fill="url(#m)"/>
+  <rect x="0" y="0" width="512" height="1024" fill="#FFFFFF" fill-opacity="0.07" clip-path="url(#mc)"/>
+  <path d="M525.0 980.6 L325.0 869.4" stroke="#2EC4B6" stroke-width="62" stroke-linecap="round"/>
+  <path d="M327.7 836.7 L662.3 718.3" stroke="#4CC9F0" stroke-width="62" stroke-linecap="round"/>
+  <path d="M662.9 690.0 L452.1 605.0" stroke="#A57BFF" stroke-width="62" stroke-linecap="round"/>
+  <path d="M449.2 569.3 L545.8 510.7" stroke="#F15BB5" stroke-width="62" stroke-linecap="round"/>
+  <path d="M554.1 459.5 L537.9 440.5" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="62" stroke-linecap="round"/>
+  <rect x="501" y="186" width="22" height="170" rx="11" fill="#FFFFFF"/>
+  <path d="M518 194 L636 234 Q650 240 636 248 L518 292 Z" fill="#FFC93C" stroke="#FFC93C" stroke-width="14" stroke-linejoin="round"/>
+</g>
+
+<!-- Wordmark and tagline. -->
+<text x="1799" y="795" font-family="Fredoka, sans-serif" font-weight="600" font-size="200" fill="#FFFFFF">Perseveo</text>
+<text font-family="Nunito, sans-serif" font-weight="600" font-size="66" fill="#DCD3FF">
+  <tspan x="1803" y="895">Finish one goal,</tspan>
+  <tspan x="1803" y="983">one block at a time.</tspan>
+</text>
+</svg>
