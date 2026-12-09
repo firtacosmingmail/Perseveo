@@ -110,6 +110,12 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
     App integrity → App signing* (shown after the first upload in 2.8). Builds
     installed from Play are signed with this key, so **without this client
     Google sign-in fails in every Play build**.
+  - [ ] only if you use Play *Internal app sharing*: its certificate's SHA-1
+    (same page) too.
+
+  All of them in the same Google Cloud project as the web client
+  (`900722726819`). Symptoms and diagnosis: README *Troubleshooting: Google
+  sign-in fails only in release / store builds*.
 
   (The shared debug key's client already exists; see README *Sign in with
   Google & Apple*.)
