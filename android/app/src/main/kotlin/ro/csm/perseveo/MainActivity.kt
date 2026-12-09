@@ -2,7 +2,11 @@ package ro.csm.perseveo
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import ro.csm.perseveo.focus.FocusDnd
 
 /**
  * Home-screen widget links (`perseveo://open`, `perseveo://quotes`,
@@ -17,8 +21,45 @@ import io.flutter.embedding.android.FlutterActivity
  * replay would open the Quotes screen (or repeat a check-off) again. In those
  * cases the link is replaced by a plain launcher intent before Flutter sees
  * it. Fresh taps (cold start, or `onNewIntent` while running) pass through.
+ *
+ * Also hosts the "Silence my phone during focus" channel
+ * (`ro.csm.perseveo/focus_dnd`, lib/features/focus/silence/focus_dnd.dart).
  */
 class MainActivity : FlutterActivity() {
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOCUS_DND_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val dnd = FocusDnd(applicationContext)
+                when (call.method) {
+                    "hasAccess" -> {
+                        val granted = dnd.hasAccess()
+                        // The focus channel may bypass Do Not Disturb only once granted.
+                        if (granted) dnd.ensureFocusChannel()
+                        result.success(granted)
+                    }
+                    "openAccessSettings" -> {
+                        try {
+                            startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                        } catch (e: RuntimeException) {
+                            startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                        result.success(null)
+                    }
+                    "enable" -> {
+                        val end = call.argument<Number>("endAtMs")?.toLong()
+                        if (end == null) {
+                            result.error("bad_args", "endAtMs is required", null)
+                        } else {
+                            result.success(dnd.enable(end))
+                        }
+                    }
+                    "disable" -> result.success(dnd.disable())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val launched = intent
         if (launched != null && isWidgetLink(launched) &&
@@ -49,6 +90,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private companion object {
+        const val FOCUS_DND_CHANNEL = "ro.csm.perseveo/focus_dnd"
         val WIDGET_HOSTS = setOf("open", "quotes", "widget", "calendar", "projects", "focus")
     }
 }

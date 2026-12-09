@@ -8,6 +8,8 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../../projects/projects_providers.dart';
+import '../../today/today.dart';
 import '../domain/focus_events.dart';
 import '../domain/focus_phases.dart';
 import '../domain/focus_rules.dart';
@@ -19,6 +21,9 @@ import '../models/focus_session.dart';
 /// active). Shows the block label, the current phase (Work / Break, with
 /// its countdown and the cycle, e.g. "Cycle 2 of 3"), the time left in the
 /// block, pause / resume, "Skip break" during a break and finish early.
+/// `/focus/start` without a block (the iOS "Start focus" App Intent) starts
+/// the current or next block of today; `/focus/end` ("End focus") finishes
+/// the running session.
 /// Everything is derived from the stored timestamps and the session's phase
 /// plan, so the screen can be closed and reopened at any time.
 class FocusScreen extends ConsumerStatefulWidget {
@@ -27,7 +32,20 @@ class FocusScreen extends ConsumerStatefulWidget {
   final String? startBlockId;
   final DateTime? startDate;
 
-  const FocusScreen({super.key, this.startBlockId, this.startDate});
+  /// `/focus/start` without a block: start today's current or next block
+  /// (the one the Today tab shows), unless a session is already active.
+  final bool startNext;
+
+  /// `/focus/end`: finish the active session (if any) on open.
+  final bool finishOnOpen;
+
+  const FocusScreen({
+    super.key,
+    this.startBlockId,
+    this.startDate,
+    this.startNext = false,
+    this.finishOnOpen = false,
+  });
 
   @override
   ConsumerState<FocusScreen> createState() => _FocusScreenState();
@@ -74,9 +92,15 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   }
 
   Future<void> _startIfAsked() async {
-    final blockId = widget.startBlockId;
-    if (blockId == null || !mounted) return;
+    if (!mounted) return;
     final service = ref.read(focusServiceProvider);
+    if (widget.finishOnOpen) {
+      if (service.active != null) await _run(service.finish);
+      return;
+    }
+    if (widget.startNext) return _startNext();
+    final blockId = widget.startBlockId;
+    if (blockId == null) return;
     final active = service.active;
     if (active != null) {
       final sameSession =
@@ -96,6 +120,27 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         timeBlockId: blockId,
         date: widget.startDate ?? ref.read(todayProvider),
       ),
+    );
+  }
+
+  /// Starts today's current or next block (nothing when a session is
+  /// active: it is shown as is).
+  Future<void> _startNext() async {
+    final service = ref.read(focusServiceProvider);
+    if (service.active != null) return;
+    final now = ref.read(clockProvider)();
+    final next = nextBlockSession(
+      ref.read(projectServiceProvider).data,
+      now: now,
+      hasFocusSession: service.hasFocusSession,
+    );
+    if (next == null || next.date != ref.read(todayProvider)) {
+      setState(() => _note = 'No block left today.');
+      return;
+    }
+    await _run(
+      () =>
+          service.start(timeBlockId: next.timeBlockId, date: next.originalDate),
     );
   }
 
@@ -179,7 +224,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         key: const ValueKey('focus-empty'),
         emoji: '🌿',
         title: 'Nothing running',
-        message: widget.startBlockId != null && _busy
+        message: (widget.startBlockId != null || widget.startNext) && _busy
             ? 'Starting…'
             : 'Start focus from one of today’s sessions on a project.',
         action: OutlinedButton(

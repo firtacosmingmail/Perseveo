@@ -23,7 +23,29 @@ import home_widget
         GeneratedPluginRegistrant.register(with: registry)
       }
     }
+    registerFocusDndChannel()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// "Silence my phone during focus" (lib/features/focus/silence/focus_dnd.dart):
+  /// iOS cannot change Focus, so the channel only opens the Shortcuts app for
+  /// the "Set up with Shortcuts" guide. Android implements the rest.
+  private func registerFocusDndChannel() {
+    guard let registrar = self.registrar(forPlugin: "PerseveoFocusDnd") else { return }
+    let channel = FlutterMethodChannel(
+      name: "ro.csm.perseveo/focus_dnd", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "openShortcuts":
+        guard let url = URL(string: "shortcuts://") else {
+          result(false)
+          return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }
 

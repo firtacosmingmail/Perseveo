@@ -64,6 +64,10 @@ abstract final class AppRoutes {
   /// Starts a focus session on a block session, then shows [focus].
   static const focusStartPath = '/focus/start';
 
+  /// Finishes the running focus session, then shows [focus] (the iOS
+  /// "End focus" App Intent, `perseveo://focus/end`).
+  static const focusEndPath = '/focus/end';
+
   /// Query parameters of [focusStartPath]: the time block id and the day
   /// (`yyyy-MM-dd`, today when missing).
   static const focusBlockParam = 'block';

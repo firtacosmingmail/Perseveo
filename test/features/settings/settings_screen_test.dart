@@ -5,6 +5,7 @@ import 'package:habit_quest/data/sync/string_store.dart';
 import 'package:habit_quest/features/focus/data/focus_local_store.dart';
 import 'package:habit_quest/features/focus/domain/focus_phases.dart';
 import 'package:habit_quest/features/focus/focus_providers.dart';
+import 'package:habit_quest/features/focus/silence/focus_dnd.dart';
 import 'package:habit_quest/features/notifications/notifications_providers.dart';
 import 'package:habit_quest/features/notifications/scheduler/fake_notification_scheduler.dart';
 import 'package:habit_quest/features/projects/notifications/project_notification_settings.dart';
@@ -207,6 +208,141 @@ void main() {
     testWidgets('hidden with the focus timer flag off', (tester) async {
       await pump(tester, flags: FeatureFlags.off);
       expect(key('settings-focus-work'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('Silence my phone during focus', () {
+    Future<FocusLocalStore> pump(
+      WidgetTester tester, {
+      required FocusSilencePlatform platform,
+      required FakeFocusDnd dnd,
+    }) async {
+      tester.view.physicalSize = const Size(420, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final store = FocusLocalStore(MemoryStringStore());
+      await pumpHabitQuestApp(
+        tester,
+        initialLocation: '/profile/settings',
+        overrides: [
+          featureFlagsProvider.overrideWithValue(FeatureFlags.all),
+          focusLocalStoreProvider.overrideWithValue(store),
+          focusSilencePlatformProvider.overrideWithValue(platform),
+          focusDndProvider.overrideWithValue(dnd),
+        ],
+      );
+      return store;
+    }
+
+    bool switchValue(WidgetTester tester) =>
+        tester.widget<SwitchListTile>(key('settings-focus-silence')).value;
+
+    testWidgets('Android with access: off by default, turns on, stored '
+        'locally, no warning', (tester) async {
+      final dnd = FakeFocusDnd(access: true);
+      final store = await pump(
+        tester,
+        platform: FocusSilencePlatform.android,
+        dnd: dnd,
+      );
+      expect(switchValue(tester), isFalse);
+      expect(find.text('Silence my phone during focus'), findsOneWidget);
+      await tester.tap(key('settings-focus-silence'));
+      await tester.pumpAndSettle();
+      expect(switchValue(tester), isTrue);
+      expect(store.silencePhone, isTrue);
+      expect(key('focus-silence-access-dialog'), findsNothing);
+      expect(key('settings-focus-silence-warning'), findsNothing);
+
+      await tester.tap(key('settings-focus-silence'));
+      await tester.pumpAndSettle();
+      expect(store.silencePhone, isFalse);
+    });
+
+    testWidgets('Android without access: one dialog, then the system screen; '
+        'a warning row while access is missing', (tester) async {
+      final dnd = FakeFocusDnd(access: false);
+      final store = await pump(
+        tester,
+        platform: FocusSilencePlatform.android,
+        dnd: dnd,
+      );
+      await tester.tap(key('settings-focus-silence'));
+      await tester.pumpAndSettle();
+      expect(key('focus-silence-access-dialog'), findsOneWidget);
+      await tester.tap(key('focus-silence-open-settings'));
+      await tester.pumpAndSettle();
+      expect(dnd.calls, contains('openAccessSettings'));
+      expect(store.silencePhone, isTrue);
+      expect(key('settings-focus-silence-warning'), findsOneWidget);
+
+      // The row opens the system screen again; once granted it goes away.
+      dnd.access = true;
+      await tester.tap(key('settings-focus-silence-allow'));
+      await tester.pumpAndSettle();
+      expect(dnd.calls.where((c) => c == 'openAccessSettings'), hasLength(2));
+      expect(key('settings-focus-silence-warning'), findsNothing);
+    });
+
+    testWidgets('Android without access, "Not now": stays off', (tester) async {
+      final dnd = FakeFocusDnd(access: false);
+      final store = await pump(
+        tester,
+        platform: FocusSilencePlatform.android,
+        dnd: dnd,
+      );
+      await tester.tap(key('settings-focus-silence'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Not now'));
+      await tester.pumpAndSettle();
+      expect(store.silencePhone, isFalse);
+      expect(switchValue(tester), isFalse);
+      expect(dnd.calls, isNot(contains('openAccessSettings')));
+      expect(key('settings-focus-silence-warning'), findsNothing);
+    });
+
+    testWidgets('iOS: turning it on shows the Shortcuts guide, honest about '
+        'the limit, with "Open Shortcuts"', (tester) async {
+      final dnd = FakeFocusDnd(access: null);
+      final store = await pump(
+        tester,
+        platform: FocusSilencePlatform.ios,
+        dnd: dnd,
+      );
+      expect(key('settings-focus-silence-guide'), findsNothing);
+      await tester.tap(key('settings-focus-silence'));
+      await tester.pumpAndSettle();
+      expect(store.silencePhone, isTrue);
+      expect(key('focus-shortcuts-guide'), findsOneWidget);
+      expect(
+        find.textContaining('Perseveo can’t do it by itself'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('“Start focus”'), findsOneWidget);
+      expect(find.textContaining('“End focus”'), findsOneWidget);
+      await tester.tap(key('focus-shortcuts-open'));
+      await tester.pumpAndSettle();
+      expect(dnd.calls, contains('openShortcuts'));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(key('focus-shortcuts-guide'), findsNothing);
+
+      // No Android warning on iOS; a row reopens the guide.
+      expect(key('settings-focus-silence-warning'), findsNothing);
+      await tester.tap(key('settings-focus-silence-guide'));
+      await tester.pumpAndSettle();
+      expect(key('focus-shortcuts-guide'), findsOneWidget);
+    });
+
+    testWidgets('web: hidden', (tester) async {
+      await pump(
+        tester,
+        platform: FocusSilencePlatform.unsupported,
+        dnd: FakeFocusDnd(),
+      );
+      expect(key('settings-focus-work'), findsOneWidget);
+      expect(key('settings-focus-silence'), findsNothing);
       await tester.pump(const Duration(seconds: 1));
     });
   });

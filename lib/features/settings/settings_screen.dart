@@ -7,6 +7,7 @@ import '../ads/ad_privacy_settings.dart';
 import '../export/ui/export_plan_section.dart';
 import '../focus/domain/focus_phases.dart';
 import '../focus/focus_providers.dart';
+import '../focus/ui/focus_silence_settings.dart';
 import '../notifications/notifications_providers.dart';
 import '../notifications/scheduler/notification_scheduler.dart';
 import '../projects/notifications/project_notification_settings.dart';
@@ -21,7 +22,8 @@ import '../projects/notifications/project_notifications_providers.dart';
 /// With `FeatureFlags.focusTimer`: the "15 minutes before" toggle, the
 /// "Focus timer" work / break lengths (docs/FOCUS.md, default 50 / 10,
 /// break 0 = no breaks) and, on Android when "Alarms & reminders" is off, a
-/// warning row that opens it (re-checked when the app comes back).
+/// warning row that opens it (re-checked when the app comes back), and
+/// "Silence my phone during focus" (Android / iOS, `FocusSilenceTiles`).
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -36,8 +38,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      // Back from the system "Alarms & reminders" screen.
-      onResume: () => ref.invalidate(exactAlarmsAllowedProvider),
+      // Back from the system "Alarms & reminders" or Do Not Disturb access
+      // screen (a granted access silences a block that is already running).
+      onResume: () {
+        ref.invalidate(exactAlarmsAllowedProvider);
+        ref.invalidate(focusDndAccessProvider);
+        if (ref.read(featureFlagsProvider).focusTimer) {
+          ref.read(focusSilencerProvider)?.sync();
+        }
+      },
     );
   }
 
@@ -261,6 +270,7 @@ class FocusTimerSettingsSection extends ConsumerWidget {
                         )
                       : null,
                 ),
+                const FocusSilenceTiles(),
               ],
             ),
           ),

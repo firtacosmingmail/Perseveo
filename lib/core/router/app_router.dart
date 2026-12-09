@@ -178,12 +178,29 @@ GoRouter createRouter({
             path: 'start',
             builder: (_, state) {
               final q = state.uri.queryParameters;
+              final block = q[AppRoutes.focusBlockParam];
+              // Without a block (the iOS "Start focus" App Intent): the
+              // current or next block of today.
+              if (block == null || block.isEmpty) {
+                return FocusScreen(
+                  key: ValueKey('focus-start-next-${state.uri.query}'),
+                  startNext: true,
+                );
+              }
               return FocusScreen(
                 key: ValueKey('focus-start-${state.uri.query}'),
-                startBlockId: q[AppRoutes.focusBlockParam],
+                startBlockId: block,
                 startDate: parseWidgetDate(q[AppRoutes.focusDateParam]),
               );
             },
+          ),
+          // The iOS "End focus" App Intent: finishes the running session.
+          GoRoute(
+            path: 'end',
+            builder: (_, state) => FocusScreen(
+              key: ValueKey('focus-end-${state.uri.query}'),
+              finishOnOpen: true,
+            ),
           ),
         ],
       ),

@@ -44,6 +44,9 @@ class _NotificationsBootstrapState
         ? ref.read(focusServiceProvider)
         : null;
     final focusTimer = ref.read(featureFlagsProvider).focusTimer;
+    // "Silence my phone during focus" (Android): follows the focus events;
+    // its first sync turns Do Not Disturb off when no session is running.
+    final silencer = focusTimer ? ref.read(focusSilencerProvider) : null;
     if (focusTimer) {
       // Set before the scheduler's init, which reports the launching tap.
       final taps = ref.read(notificationTapsProvider);
@@ -57,12 +60,14 @@ class _NotificationsBootstrapState
     controller
         .start()
         .then((_) => projects.start())
-        .then((_) => focus?.init());
+        .then((_) => focus?.init())
+        .then((_) => silencer?.start());
     _lifecycle = AppLifecycleListener(
       onResume: () {
         controller.resync();
         projects.resync();
         focus?.refresh();
+        silencer?.sync();
       },
     );
     ref.listenManual<bool>(

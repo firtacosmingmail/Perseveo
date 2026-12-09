@@ -65,6 +65,17 @@ Today opens Profile.
   before the plan synced fall back to the device-local plan; older app
   builds keep syncing (they see a plain timer). Phases are derived from
   the session's timestamps, never a counter.
+  **Silence my phone during focus** (Settings › Focus timer, off by
+  default, per device): on **Android** the app turns Do Not Disturb on
+  while a session runs and off at a pause, finish, stop or the planned end
+  (an `AutomaticZenRule` "Perseveo focus" on Android 15+, the interruption
+  filter before, never over a DND the user set; needs the Do Not Disturb
+  access, `ACCESS_NOTIFICATION_POLICY`; the end is a native alarm, so it
+  works with the app killed; Perseveo's focus alerts use the `focus_timer`
+  channel, allowed through). On **iOS** apps cannot change Focus: the
+  **Start focus** / **End focus** App Intents (Shortcuts, iOS 16+) and an
+  in-app "Set up with Shortcuts" guide let the user chain them with "Set
+  Focus". Hidden on the web. Details: [docs/FOCUS.md](docs/FOCUS.md#silence-my-phone-2026-12-09).
 - **Plans change** (the missed-block sheet): when a block's session ended
   with no attended mark and no focus session, the next app open shows "Plans
   change. What would help with this block now?" with **Move it** (up to
@@ -525,6 +536,13 @@ otherwise. When it is off and one of those two toggles is on, Settings shows
 a warning row whose **Allow** button opens the system screen (re-checked on
 resume). `USE_EXACT_ALARM` is not declared: Play only allows it for
 alarm-clock and calendar apps.
+
+**Do Not Disturb access (Android).** `ACCESS_NOTIFICATION_POLICY` is
+declared for the optional "Silence my phone during focus". It is a special
+access the user grants in the system list (Settings opens it after a short
+explanation); without it the app never touches Do Not Disturb. Not a Play
+"sensitive permission" with its own declaration form today, but say what it
+is for in the listing / review notes (see docs/store/play-data-safety.md).
 
 **Rolling window and cap.** iOS keeps at most **64 pending notifications per
 app, shared with the habit reminders**. Projects therefore schedule only the

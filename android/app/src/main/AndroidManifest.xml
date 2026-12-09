@@ -10,6 +10,10 @@
          not declared: Google Play only allows it for alarm-clock and calendar
          apps, and it cannot be revoked by the user. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+    <!-- Optional: "Silence my phone during focus" (docs/FOCUS.md "Silence my
+         phone"). Do Not Disturb access, granted by the user in the system
+         list; without it the app never changes Do Not Disturb. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <application
         android:label="Perseveo"
         android:name="${applicationName}"
@@ -70,6 +74,17 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+        <!-- "Silence my phone during focus": turns the focus Do Not Disturb off
+             at the session's planned end without Flutter, and re-arms that
+             alarm after a reboot / app update (ro.csm.perseveo.focus). -->
+        <receiver
+            android:name=".focus.FocusDndReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
         <!-- Home-screen widgets (home_widget): runs the Dart interactive
