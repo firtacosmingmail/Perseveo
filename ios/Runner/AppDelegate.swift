@@ -5,7 +5,7 @@ import UserNotifications
 import home_widget
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -13,7 +13,6 @@ import home_widget
     // flutter_local_notifications: deliver reminders while the app is in the
     // foreground and route taps back to Flutter.
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
-    GeneratedPluginRegistrant.register(with: self)
     // Home-screen widget check-offs (iOS 17+, HabitToggleIntent): the headless
     // engine home_widget starts for the background callback needs the plugins
     // too, or the Dart callback cannot reach the shared storage
@@ -23,15 +22,22 @@ import home_widget
         GeneratedPluginRegistrant.register(with: registry)
       }
     }
-    registerFocusDndChannel()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // UIScene lifecycle (required by the iOS 27 SDK): the implicit engine is
+  // created by FlutterSceneDelegate, so plugins and the app's own channels
+  // are registered here rather than in didFinishLaunching.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    registerFocusDndChannel(engineBridge.pluginRegistry)
   }
 
   /// "Silence my phone during focus" (lib/features/focus/silence/focus_dnd.dart):
   /// iOS cannot change Focus, so the channel only opens the Shortcuts app for
   /// the "Set up with Shortcuts" guide. Android implements the rest.
-  private func registerFocusDndChannel() {
-    guard let registrar = self.registrar(forPlugin: "PerseveoFocusDnd") else { return }
+  private func registerFocusDndChannel(_ registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "PerseveoFocusDnd") else { return }
     let channel = FlutterMethodChannel(
       name: "ro.csm.perseveo/focus_dnd", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in

@@ -1400,6 +1400,31 @@ app (canceled: [16] Account reauth failed.)", `[10] Developer error`,
 same. Note: a local release build without `key.properties` silently falls
 back to the debug key; such an AAB cannot be uploaded to Play.
 
+**R8 / minification was checked and is not the cause** (Dec 2026, google_sign_in_android
+7.2.11, androidx.credentials 1.6.0, googleid 1.2.0), so no app-level
+`proguard-rules.pro` is needed:
+
+- credentials-play-services-auth ships its own consumer rule
+  (`-if class androidx.credentials.CredentialManager` /
+  `-keep class androidx.credentials.playservices.CredentialProviderPlayServicesImpl { *; }`).
+  In `build/app/outputs/mapping/release/mapping.txt` that class keeps its name
+  and its `<init>(Context)`. `HiddenActivity` and
+  `IdentityCredentialApiHiddenActivity` keep their names, and the merged
+  manifest has `CredentialProviderMetadataHolder` →
+  `CREDENTIAL_PROVIDER_KEY` pointing at the kept class (the only by-name
+  lookup, `Class.forName` in `CredentialProviderFactory`).
+- On Android 14+ (API 34+) Google ID requests use the framework
+  `CredentialProviderFrameworkImpl`, which does no reflection.
+- The plugin and the Play Services provider use googleid classes through
+  compile-time references (`instanceof GetSignInWithGoogleOption`,
+  `GoogleIdTokenCredential.createFrom`, the `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`
+  string constant), so renaming them is safe.
+- `INTERNET` is declared only in the debug manifest, but the plugins merge it
+  into release (`aapt2 dump permissions <apk>`).
+
+If the app shows an error code for a Play build, the code is GMS's verdict on
+*package + signing SHA-1 + client project*, not on the build's code.
+
 ## Sync
 
 Perseveo is **offline-first**: hive_ce on the device is the source of
