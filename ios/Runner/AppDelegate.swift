@@ -5,7 +5,7 @@ import UserNotifications
 import home_widget
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -13,7 +13,6 @@ import home_widget
     // flutter_local_notifications: deliver reminders while the app is in the
     // foreground and route taps back to Flutter.
     UNUserNotificationCenter.current().delegate = self as? UNUserNotificationCenterDelegate
-    GeneratedPluginRegistrant.register(with: self)
     // Home-screen widget check-offs (iOS 17+, HabitToggleIntent): the headless
     // engine home_widget starts for the background callback needs the plugins
     // too, or the Dart callback cannot reach the shared storage
@@ -24,6 +23,13 @@ import home_widget
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  // UIScene lifecycle (required by the iOS 27 SDK): the implicit engine is
+  // created by FlutterSceneDelegate, so plugins are registered here rather
+  // than in didFinishLaunching.
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 }
 
