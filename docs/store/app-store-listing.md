@@ -81,7 +81,10 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   form. The "Coming with Pro" card at the end of the setup only announces
   future features: there is no purchase in this version. Account deletion:
   Profile (the person icon at the top of Today) → Delete account, or on the
-  web at https://perseveo.csmf.ro/delete-account.`
+  web at https://perseveo.csmf.ro/delete-account. Shortcuts: the app adds
+  "Start focus" and "End focus" actions (App Intents) so users can pair a
+  focus session with their own "Set Focus" shortcut; the app itself never
+  changes Focus.`
 
 ## Product page header and search results assets
 

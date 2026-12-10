@@ -36,7 +36,9 @@ permissions:
 
 env:
   # Keep in step with the Flutter used for development (.metadata / README).
-  FLUTTER_VERSION: '3.38.10'
+  # 3.44+ is required: iOS plugins are built with Swift Package Manager (no
+  # CocoaPods) and pubspec.yaml requires flutter >=3.44.0.
+  FLUTTER_VERSION: '3.47.0'
   VERSION_COMMIT_PREFIX: 'chore(release): set version to'
   BASE_BRANCH: main
 
@@ -258,6 +260,18 @@ jobs:
 
       - name: flutter pub get
         run: flutter pub get
+
+      # iOS plugins come from Swift Package Manager (no CocoaPods). Xcode
+      # resolves the native SDKs (Google Mobile Ads, UMP, Google Sign-In) into
+      # build/ios/SourcePackages during `flutter build ipa`; caching it only
+      # saves the download, a cache miss resolves them again.
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/ios/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'pubspec.lock') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
 
       - name: Import distribution certificate into a temporary keychain
         env:

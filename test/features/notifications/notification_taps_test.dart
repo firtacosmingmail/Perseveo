@@ -96,9 +96,16 @@ void main() {
       );
     });
 
+    test('the iOS App Intents: start without a block (current or next '
+        'block) and end', () {
+      expect(loc('perseveo://focus/start'), AppRoutes.focusStartPath);
+      expect(loc('perseveo://focus/start?block='), AppRoutes.focusStartPath);
+      expect(loc('perseveo://focus/end'), AppRoutes.focusEndPath);
+    });
+
     test('anything else under focus opens /focus', () {
       expect(loc('perseveo://focus'), AppRoutes.focus);
-      expect(loc('perseveo://focus/start'), AppRoutes.focus);
+      expect(loc('perseveo://focus/other'), AppRoutes.focus);
     });
   });
 

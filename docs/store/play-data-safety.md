@@ -70,6 +70,28 @@ Notes:
 - *Shared* for the AdMob rows: Google's guidance says ads data is shared with
   Google. If the current guidance page says otherwise, follow it.
 
+## Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`)
+
+Declared for the optional **"Silence my phone during focus"** (Settings ›
+Focus timer, off by default). It is not a runtime permission: the user grants
+"Do Not Disturb access" in the system list. With it the app turns Do Not
+Disturb on while a focus session runs (an automatic rule "Perseveo focus" on
+Android 15+, the interruption filter before) and back off at pause / finish /
+the planned end, and lets its own focus notifications through.
+
+* **Data safety:** nothing to declare. No data is read, collected or sent;
+  the state (whether the current DND is ours, the previous filter, the end
+  time) stays in the app's preferences on the device.
+* **Permissions declaration form:** Play has no dedicated form for it today
+  (it is not in the sensitive / restricted permissions list), so nothing to
+  fill in. If review asks, the answer is: "Optional focus feature. When the
+  user turns on 'Silence my phone during focus', the app enables Do Not
+  Disturb for the length of the user's focus session and restores the
+  previous state afterwards. The user grants access in system settings; the
+  app never changes Do Not Disturb without it."
+* **Listing:** mention it among the focus features (draft line in
+  play-listing.md) so the access is expected.
+
 ## Advertising ID declaration
 
 *App content → Advertising ID*: **Yes**, the app uses an advertising ID;

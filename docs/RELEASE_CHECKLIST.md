@@ -135,10 +135,9 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   Tools* → tick *Android SDK Command-line Tools (latest)*), then run
   `flutter doctor --android-licenses`. Without them `flutter build appbundle`
   writes the bundle but exits with *"Release app bundle failed to strip debug
-  symbols from native libraries"* (seen in the dry run on 2026-11-14). Also,
-  this Mac has Flutter 3.47 while CI pins **3.38.10**; building with 3.47
-  rewrites `pubspec.lock` and `ios/Flutter/AppFrameworkInfo.plist`: don't
-  commit those changes (`git checkout -- pubspec.lock ios/`).
+  symbols from native libraries"* (seen in the dry run on 2026-11-14). The app
+  needs Flutter **3.44+** (iOS uses Swift Package Manager, no CocoaPods; see
+  README "iOS dependencies"), so release CI must pin 3.44 or later too.
 
   `ANDROID_REQUIRE_RELEASE_SIGNING=true` makes the build fail instead of
   silently falling back to the debug key. The version is the one in

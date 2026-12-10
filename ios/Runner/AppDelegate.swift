@@ -26,10 +26,32 @@ import home_widget
   }
 
   // UIScene lifecycle (required by the iOS 27 SDK): the implicit engine is
-  // created by FlutterSceneDelegate, so plugins are registered here rather
-  // than in didFinishLaunching.
+  // created by FlutterSceneDelegate, so plugins and the app's own channels
+  // are registered here rather than in didFinishLaunching.
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    registerFocusDndChannel(engineBridge.pluginRegistry)
+  }
+
+  /// "Silence my phone during focus" (lib/features/focus/silence/focus_dnd.dart):
+  /// iOS cannot change Focus, so the channel only opens the Shortcuts app for
+  /// the "Set up with Shortcuts" guide. Android implements the rest.
+  private func registerFocusDndChannel(_ registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "PerseveoFocusDnd") else { return }
+    let channel = FlutterMethodChannel(
+      name: "ro.csm.perseveo/focus_dnd", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "openShortcuts":
+        guard let url = URL(string: "shortcuts://") else {
+          result(false)
+          return
+        }
+        UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }
 

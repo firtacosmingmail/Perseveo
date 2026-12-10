@@ -43,6 +43,7 @@ Perseveo helps you finish one goal. Not a hundred habits, not a to-do list that 
 
 ⏱️ A FOCUS TIMER FOR EACH BLOCK
 • Start, pause, finish early or stop: the timer keeps going even if the app is closed
+• Optional: your phone goes on Do Not Disturb while a session runs, and comes back after
 • A notification when the block is done
 • Focus for at least half the block (and at least 10 minutes) and the block counts as attended
 • A home-screen widget shows the countdown, or your next block

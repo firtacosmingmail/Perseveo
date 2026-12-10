@@ -1,7 +1,8 @@
 /// Widget URIs (`perseveo://widget/toggle?habitId=`, `perseveo://quotes`,
 /// `perseveo://open`, `perseveo://calendar/work-split?date=`,
 /// `perseveo://projects/<id>`, `perseveo://focus`,
-/// `perseveo://focus/start?block=&date=`) → in-app behaviour.
+/// `perseveo://focus/start?block=&date=`, `perseveo://focus/start` (the
+/// current or next block), `perseveo://focus/end`) → in-app behaviour.
 library;
 
 import '../../core/router/app_routes.dart';
@@ -66,11 +67,13 @@ String? widgetDeepLinkLocation(Uri uri) {
     case kFocusLinkHost:
       // `perseveo://focus` (the Focus widget, or any other path) opens the
       // timer screen; `perseveo://focus/start?block=&date=` starts a session
-      // on that block session.
+      // on that block session; `perseveo://focus/start` alone (the iOS
+      // "Start focus" App Intent) starts the current or next block of today;
+      // `perseveo://focus/end` ("End focus") finishes the running one.
+      if (uri.path == '/end') return AppRoutes.focusEndPath;
+      if (uri.path != '/start') return AppRoutes.focus;
       final block = uri.queryParameters[AppRoutes.focusBlockParam];
-      if (uri.path != '/start' || block == null || block.isEmpty) {
-        return AppRoutes.focus;
-      }
+      if (block == null || block.isEmpty) return AppRoutes.focusStartPath;
       final date = parseWidgetDate(
         uri.queryParameters[AppRoutes.focusDateParam],
       );

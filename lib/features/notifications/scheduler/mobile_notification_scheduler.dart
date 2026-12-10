@@ -5,6 +5,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../focus/domain/focus_service.dart' show kFocusPayloadPrefix;
 import '../notification_taps.dart';
 import '../reminder_request.dart';
 import 'notification_scheduler.dart';
@@ -21,6 +22,11 @@ import 'notification_scheduler.dart';
 /// * A request with `category == kStartFocusCategory` shows the "Start
 ///   focus" action (an `AndroidNotificationAction`, the iOS
 ///   `DarwinNotificationCategory` registered at init).
+/// * Focus timer notifications (payload `focus:…`: the phase changes and
+///   "Block done") use their own Android channel [focusChannelId]. With
+///   "Silence my phone during focus" the native side marks that channel as
+///   allowed through Do Not Disturb (docs/FOCUS.md "Silence my phone"), so
+///   they still arrive while every other notification is held back.
 /// * Taps and action taps (also the one that launched the app) go to
 ///   [onTap] (`NotificationTapHub`), routed by `notificationTapLocation`.
 class MobileNotificationScheduler
@@ -29,6 +35,13 @@ class MobileNotificationScheduler
   static const channelName = 'Habit reminders';
   static const channelDescription = 'Reminders to check in on your habits';
   static const androidIcon = 'ic_stat_habit_quest';
+
+  /// Keep in step with `FocusDnd.CHANNEL_ID` in
+  /// android/app/src/main/kotlin/ro/csm/perseveo/focus/FocusDnd.kt.
+  static const focusChannelId = 'focus_timer';
+  static const focusChannelName = 'Focus timer';
+  static const focusChannelDescription =
+      'Phase changes and "Block done" during a focus session';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final void Function(NotificationTap tap)? onTap;
@@ -86,8 +99,24 @@ class MobileNotificationScheduler
     ),
   ];
 
-  static NotificationDetails _detailsFor(ReminderRequest r) =>
-      r.category == kStartFocusCategory ? _startFocusDetails : _details;
+  static const _focusDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      focusChannelId,
+      focusChannelName,
+      channelDescription: focusChannelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+      icon: androidIcon,
+      category: AndroidNotificationCategory.reminder,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  static NotificationDetails _detailsFor(ReminderRequest r) {
+    if (r.category == kStartFocusCategory) return _startFocusDetails;
+    if (r.habitId.startsWith(kFocusPayloadPrefix)) return _focusDetails;
+    return _details;
+  }
 
   static const _details = NotificationDetails(
     android: _androidDetails,

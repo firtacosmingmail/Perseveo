@@ -65,6 +65,17 @@ Today opens Profile.
   before the plan synced fall back to the device-local plan; older app
   builds keep syncing (they see a plain timer). Phases are derived from
   the session's timestamps, never a counter.
+  **Silence my phone during focus** (Settings › Focus timer, off by
+  default, per device): on **Android** the app turns Do Not Disturb on
+  while a session runs and off at a pause, finish, stop or the planned end
+  (an `AutomaticZenRule` "Perseveo focus" on Android 15+, the interruption
+  filter before, never over a DND the user set; needs the Do Not Disturb
+  access, `ACCESS_NOTIFICATION_POLICY`; the end is a native alarm, so it
+  works with the app killed; Perseveo's focus alerts use the `focus_timer`
+  channel, allowed through). On **iOS** apps cannot change Focus: the
+  **Start focus** / **End focus** App Intents (Shortcuts, iOS 16+) and an
+  in-app "Set up with Shortcuts" guide let the user chain them with "Set
+  Focus". Hidden on the web. Details: [docs/FOCUS.md](docs/FOCUS.md#silence-my-phone-2026-12-09).
 - **Plans change** (the missed-block sheet): when a block's session ended
   with no attended mark and no focus session, the next app open shows "Plans
   change. What would help with this block now?" with **Move it** (up to
@@ -306,9 +317,9 @@ once, ever. Creating, editing or archiving a habit never grants XP.
 
 ## Running the app
 
-Requirements: Flutter 3.38+ (Dart 3.10+). For iOS you also need Xcode
-(macOS only); for Android, the Android SDK (Android Studio or command-line
-tools).
+Requirements: Flutter 3.44+ (Dart 3.12+). For iOS you also need Xcode
+(macOS only), but not CocoaPods; for Android, the Android SDK (Android Studio
+or command-line tools).
 
 ```sh
 flutter pub get
@@ -331,6 +342,30 @@ flutter test
 ```
 
 `flutter devices` lists the available targets.
+
+### iOS dependencies (Swift Package Manager)
+
+iOS plugins are built with Swift Package Manager; there is no Podfile and
+`pod` is never run. Flutter generates
+`ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage` from
+`pubspec.lock` on every build, and both the `Runner` and `HabitQuestWidgets`
+targets link it. Xcode fetches the native SDKs (Google Mobile Ads, UMP,
+Google Sign-In and their dependencies) itself; their versions are pinned in
+`ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved` (and the copy
+under `Runner.xcodeproj/project.xcworkspace`), so commit those when they
+change.
+
+Every iOS plugin must ship a `Package.swift` (`ios/<plugin>/` or
+`darwin/<plugin>/` in its pub package). If a new plugin does not, Flutter
+prints "The following plugins do not support Swift Package Manager" and tries
+to fall back to CocoaPods, which this project no longer has: pick a version
+with SwiftPM support or another plugin.
+
+If `flutter build ios` says "Application not configured for iOS" or a native
+assets hook fails on `xcrun --show-sdk-path`, `xcode-select -p` points at
+the Command Line Tools: run
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (build
+hooks do not see a `DEVELOPER_DIR` set only in the shell).
 
 ### Environment config
 
@@ -502,6 +537,13 @@ a warning row whose **Allow** button opens the system screen (re-checked on
 resume). `USE_EXACT_ALARM` is not declared: Play only allows it for
 alarm-clock and calendar apps.
 
+**Do Not Disturb access (Android).** `ACCESS_NOTIFICATION_POLICY` is
+declared for the optional "Silence my phone during focus". It is a special
+access the user grants in the system list (Settings opens it after a short
+explanation); without it the app never touches Do Not Disturb. Not a Play
+"sensitive permission" with its own declaration form today, but say what it
+is for in the listing / review notes (see docs/store/play-data-safety.md).
+
 **Rolling window and cap.** iOS keeps at most **64 pending notifications per
 app, shared with the habit reminders**. Projects therefore schedule only the
 next **14 days** (`kProjectNotificationWindow`), nearest first, capped at
@@ -653,10 +695,11 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
   <https://developers.google.com/admob/ios/3p-skadnetworks>; refresh it when
   Google updates the list).
 - Android needs `minSdk` 24 (set in `android/app/build.gradle.kts`).
-- iOS builds with CocoaPods. `ios/Flutter/{Debug,Release}.xcconfig` and the
-  `Podfile` set `CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES`,
-  because the plugin's headers include the Google Mobile Ads SDK's
-  non-modular private headers, which current Xcode otherwise rejects.
+- iOS builds with Swift Package Manager (see [iOS dependencies](#ios-dependencies-swift-package-manager)).
+  `ios/Flutter/{Debug,Release}.xcconfig` set
+  `CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES = YES`, because the
+  plugin's headers include the Google Mobile Ads SDK's non-modular private
+  headers, which current Xcode otherwise rejects.
 
 ### Code
 
@@ -1118,11 +1161,11 @@ dates, timeline) and `WorkSplitWidget.swift` (configuration and views).
   done); the app reloads both kinds whenever it rewrites the snapshot.
 - **Appearance:** system colours, so light and dark both work; habit colours
   come from the snapshot.
-- **CocoaPods:** the Podfile adds a `HabitQuestWidgets` target with the
-  `home_widget` pod (needed by the shared intent). `flutter build ios` runs
-  `pod install`; run it once after pulling this change if you build from
-  Xcode. The extension's xcconfigs (`ios/HabitQuestWidgets/Config/`) include
-  the Pods and Flutter settings, so its version matches the app's.
+- **Plugins in the extension:** the `HabitQuestWidgets` target links the
+  `FlutterGeneratedPluginSwiftPackage` Swift package (as Runner does), which
+  provides the `home_widget` module the shared intent imports. The extension's
+  xcconfigs (`ios/HabitQuestWidgets/Config/`) include Flutter's settings, so
+  its version matches the app's.
 
 To try them: run the app on an iOS 17+ simulator, sign in, go to the Home
 Screen, long-press → Edit → Add Widget → Perseveo, and add the widgets. For
@@ -1749,8 +1792,8 @@ branch and run it: it sets a new build number and publishes again.
 | **Set version** | ubuntu-latest | Runs [`.github/scripts/bump_version.sh`](.github/scripts/bump_version.sh): reads `X.Y.Z` from the branch name and rewrites `version:` in `pubspec.yaml` to `X.Y.Z+BUILD`, where `BUILD = max(current build + 1, github.run_number)`, so it always goes up. Commits `chore(release): set version to X.Y.Z+BUILD` as `github-actions[bot]` on the release branch and pushes it. The push uses `GITHUB_TOKEN`, which never triggers workflows, and the job also skips bot and version commits, so it doesn't loop. |
 | **Open PR into main** | ubuntu-latest | `gh pr create` from the release branch into `main`, unless a PR for that branch is already open. |
 | **Analyze and test** | ubuntu-latest | `flutter pub get`, `flutter analyze`, `flutter test`. Both builds wait for this job and don't run if it fails. |
-| **Android → Play alpha** | ubuntu-latest | Java 17, Flutter 3.38.10. Writes the upload keystore and `android/key.properties` from secrets, then runs `flutter build appbundle --release` with `ANDROID_REQUIRE_RELEASE_SIGNING=true` (no debug-key fallback in CI). Checks that the bundle is not debug-signed, keeps it as a run artifact, and uploads it with `r0adkll/upload-google-play` to the **alpha** (closed testing) track of `ro.csm.perseveo`. |
-| **iOS → TestFlight** | macos-26, Xcode 26.6 | Imports the distribution `.p12` into a temporary keychain. Installs the two App Store profiles, after checking each one's bundle ID, that it's an App Store profile, and its entitlements (app: Sign in with Apple + App Group; widget: App Group). Switches the `Runner` and `HabitQuestWidgets` Release configurations to manual signing with [`ios/scripts/ci_manual_signing.sh`](ios/scripts/ci_manual_signing.sh) (on the CI checkout only, never committed), fills the profile names into [`ios/ExportOptions.plist`](ios/ExportOptions.plist), and runs `flutter build ipa --release`. Uploads the IPA to TestFlight with `xcrun altool` and the App Store Connect API key. The keychain, profiles and key are always deleted at the end. |
+| **Android → Play alpha** | ubuntu-latest | Java 17, Flutter 3.47.0. Writes the upload keystore and `android/key.properties` from secrets, then runs `flutter build appbundle --release` with `ANDROID_REQUIRE_RELEASE_SIGNING=true` (no debug-key fallback in CI). Checks that the bundle is not debug-signed, keeps it as a run artifact, and uploads it with `r0adkll/upload-google-play` to the **alpha** (closed testing) track of `ro.csm.perseveo`. |
+| **iOS → TestFlight** | macos-26, Xcode 26.6, Flutter 3.47.0 | Plugins come from Swift Package Manager (no CocoaPods; the resolved packages are cached). Imports the distribution `.p12` into a temporary keychain. Installs the two App Store profiles, after checking each one's bundle ID, that it's an App Store profile, and its entitlements (app: Sign in with Apple + App Group; widget: App Group). Switches the `Runner` and `HabitQuestWidgets` Release configurations to manual signing with [`ios/scripts/ci_manual_signing.sh`](ios/scripts/ci_manual_signing.sh) (on the CI checkout only, never committed), fills the profile names into [`ios/ExportOptions.plist`](ios/ExportOptions.plist), and runs `flutter build ipa --release`. Uploads the IPA to TestFlight with `xcrun altool` and the App Store Connect API key. The keychain, profiles and key are always deleted at the end. |
 
 Both platforms get the same version: `X.Y.Z` becomes Android `versionName` and
 iOS `CFBundleShortVersionString` (the widget extension too). `BUILD` becomes

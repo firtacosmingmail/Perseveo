@@ -20,12 +20,20 @@ class FocusLocalStore {
   static const boxName = 'focus_local';
   static const _settingsKey = 'settings';
   static const _planPrefix = 'plan:';
+  static const _silenceKey = 'silencePhone';
 
   final StringStore _store;
   final _changes = StreamController<FocusTimerSettings>.broadcast();
   FocusTimerSettings _settings;
 
   FocusLocalStore(this._store) : _settings = _readSettings(_store);
+
+  /// "Silence my phone during focus" (Settings › Focus timer). Off by
+  /// default; device-local like the other focus settings (never synced).
+  bool get silencePhone => _store.get(_silenceKey) == 'true';
+
+  Future<void> setSilencePhone(bool value) =>
+      _store.put(_silenceKey, value ? 'true' : 'false');
 
   static FocusTimerSettings _readSettings(StringStore store) {
     final raw = store.get(_settingsKey);

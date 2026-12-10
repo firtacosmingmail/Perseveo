@@ -21,8 +21,14 @@ lib/features/focus/
   domain/focus_events.dart    FocusEvent, FocusEventType, FocusSessionActiveException
   domain/focus_service.dart   FocusService, kFocusNotificationId, kFocusPayloadPrefix
   focus_providers.dart        focusServiceProvider, focusLocalStoreProvider, focusTimerSettingsProvider, activeFocusSessionProvider, focusEventsProvider
-  ui/focus_screen.dart        FocusScreen (/focus, /focus/start)
+  ui/focus_screen.dart        FocusScreen (/focus, /focus/start, /focus/end)
+  ui/focus_silence_settings.dart FocusSilenceTiles, ShortcutsGuide (Settings › Focus timer)
+  silence/focus_dnd.dart      FocusDnd (MethodChannel ro.csm.perseveo/focus_dnd), FocusSilencePlatform, FakeFocusDnd
+  silence/focus_silencer.dart FocusSilencer (FocusService events → Do Not Disturb on / off)
 ```
+
+Native: `android/app/src/main/kotlin/ro/csm/perseveo/focus/` (`FocusDnd`,
+`FocusDndReceiver`, pure `FocusDndLogic`) and `ios/Runner/FocusIntents.swift`.
 
 ## FocusSession (stored as timestamps)
 
@@ -222,16 +228,102 @@ notifications"). Uses the shared `NotificationScheduler`
 on pause, finish and abandon; rescheduled on resume, on `init()` / resume
 of the app and when a synced change arrives.
 
+## Silence my phone (2026-12-09)
+
+**Settings › Focus timer › "Silence my phone during focus"**: a switch,
+**off by default**, stored on the device (`FocusLocalStore.silencePhone`,
+box `focus_local`, key `silencePhone`), like the other focus settings. Not
+synced, no backend. Hidden on the web (`FocusSilencePlatform.unsupported`).
+
+### Android: Do Not Disturb, natively
+
+`FocusSilencer` (started by `NotificationsBootstrap` after
+`FocusService.init`, Android only) listens to every `FocusService` event and
+syncs once at start:
+
+| Situation | Call |
+|---|---|
+| A **running** session (`started`, `resumed`, `breakSkipped`, a `synced` start) and the switch on | `enable(until: plannedEnd)` |
+| Paused, finished, abandoned, reached its end, no active session at app start, switch turned off | `disable()` |
+
+Calls are serialised. Over the MethodChannel `ro.csm.perseveo/focus_dnd`
+(`MainActivity`): `hasAccess`, `openAccessSettings`, `enable {endAtMs}`
+→ `on` / `off` / `userDnd` / `noAccess` / `unsupported`, `disable`.
+Native (`FocusDnd.kt`):
+
+* **Android 15+ (API 35):** an `AutomaticZenRule` **"Perseveo focus"**
+  (created once, id in SharedPreferences `perseveo_focus_dnd`), turned on and
+  off with `setAutomaticZenRuleState` (condition summary "Until 14:30").
+  Interruption filter priority; `ZenPolicy`: no sounds except alarms, media,
+  repeat callers and **priority channels**. The user's own Do Not Disturb is
+  another mode and is never touched.
+* **Older:** `setInterruptionFilter(PRIORITY)` only when the filter is
+  **"all"** (a Do Not Disturb the user turned on is never overridden: the
+  result is `userDnd` and nothing is turned off later). The previous filter
+  is saved and restored **exactly**, and only if the filter is still the
+  priority one the app set (the user changing it meanwhile wins).
+* **Perseveo's own alerts get through:** the focus notifications (phase
+  changes and "Block done", payload `focus:`) use their own channel
+  **`focus_timer`** ("Focus timer", `MobileNotificationScheduler`), which
+  the native side marks `setBypassDnd(true)` once the access is granted
+  (Android keeps that flag only for apps with Do Not Disturb access, and only
+  while the user has not edited the channel). Habit and block reminders stay
+  silenced.
+* **Access:** `ACCESS_NOTIFICATION_POLICY` (manifest). Nothing changes
+  without `isNotificationPolicyAccessGranted`. Turning the switch on without
+  it shows one short dialog ("Allow Do Not Disturb") and then opens
+  `Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`; "Not now" leaves the
+  switch off. While the switch is on and access is missing, Settings shows a
+  warning row ("Perseveo can't silence your phone yet", **Allow**),
+  re-checked on resume (a grant then silences a block that is already
+  running).
+* **Survives the app being killed:** `enable` arms an alarm at `plannedEnd`
+  (`FocusDndReceiver`; exact when "Alarms & reminders" is allowed, like the
+  reminders, else inexact), so the end-of-session restore needs no Dart. The
+  receiver also re-arms it (or restores, if due) after a reboot or an app
+  update. A pause is always made in the app, so its `disable` goes through
+  the channel at once.
+* **Known limit:** a pause made on **another device** while this app is not
+  running reaches this phone only when the app next opens (sync); until then
+  Do Not Disturb stays on, at the latest until the alarm at the planned end.
+
+### iOS: App Intents and a Shortcuts guide
+
+iOS does not let apps turn a Focus on or off. `ios/Runner/FocusIntents.swift`
+(iOS 16+, `@available`-gated: the deployment target is 15.0) adds two App
+Intents, listed in the Shortcuts app through `PerseveoShortcuts`
+(`AppShortcutsProvider`):
+
+| Intent | Deep link | Route |
+|---|---|---|
+| **Start focus** | `perseveo://focus/start` | `/focus/start` without a block: starts today's current or next block (`nextBlockSession`, the Today tab's one); a running session is just shown; "No block left today." otherwise |
+| **End focus** | `perseveo://focus/end` | `/focus/end`: finishes the running session (same as "Finish early", attended rule included) |
+
+Both set `openAppWhenRun` and open the link from inside the app, so it goes
+through the existing router redirect (`widgetDeepLinkLocation`). Turning the
+switch on shows the **"Set up with Shortcuts"** sheet (reopened from a row
+under the switch): a shortcut "Start focus" + **Set Focus: Do Not Disturb
+On**, another "End focus" + **Set Focus: Off**, or the automation "When
+Perseveo is opened / closed". "Open Shortcuts" opens `shortcuts://` (the same
+MethodChannel, `openShortcuts`). The copy says plainly that the app cannot
+silence an iPhone by itself.
+
+(iOS Shortcuts has no automation trigger "when an app's action runs", so the
+guide chains the two actions in one shortcut instead.)
+
 ## Routes
 
 | Route | Screen |
 |---|---|
 | `/focus` (`AppRoutes.focus`) | `FocusScreen`: the running / paused session, or a calm empty state. |
 | `/focus/start?block=<timeBlockId>&date=<yyyy-MM-dd>` (`AppRoutes.focusStart(blockId, date)`) | Starts a session on that block session (date defaults to today), then shows it. If another block is running it shows that one with a note; if the same one runs it just shows it. |
+| `/focus/start` (no block) | Starts today's current or next block (iOS "Start focus"). |
+| `/focus/end` (`AppRoutes.focusEndPath`) | Finishes the running session, then shows the result (iOS "End focus"). |
 
 Both are top-level (full screen, above the tabs). Deep links:
-`perseveo://focus` → `/focus` and `perseveo://focus/start?block=…&date=…` →
-`AppRoutes.focusStart(...)` (`widget_links.dart`, `kFocusLinkHost`, used by
+`perseveo://focus` → `/focus`, `perseveo://focus/start?block=…&date=…` →
+`AppRoutes.focusStart(...)`, `perseveo://focus/start` → `/focus/start` and
+`perseveo://focus/end` → `/focus/end` (`widget_links.dart`, `kFocusLinkHost`, used by
 the router redirect). The session start reminder's tap and its **Start
 focus** action open `/focus/start` for that block and date.
 
@@ -283,7 +375,12 @@ events, wipe; phases: plan capture, phase notifications, the cap, skip,
 a mid-session settings change), and widget tests for the screen (phase,
 countdown, cycle, block left, skip break, pause) and the project button;
 `test/features/settings/settings_screen_test.dart` covers the Focus timer
-lengths.
+lengths and "Silence my phone" (Android with / without access, the dialog,
+the warning row, iOS guide, hidden on the web);
+`focus_silencer_test.dart` the channel calls per event with `FakeFocusDnd`
+and the MethodChannel encoding; `focus_screen_test.dart` the App Intent
+routes; `android/app/src/test/.../focus/FocusDndLogicTest.kt` the pure
+Android decisions (`./gradlew :app:testDebugUnitTest`).
 `test/features/sync/projects_sync_test.dart` covers the two-device sync,
 the synced plan (a Skip break on device A shifts the phases and the phase
 notifications on device B) and an older app's write without the plan keys.

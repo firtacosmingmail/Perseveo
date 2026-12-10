@@ -331,4 +331,64 @@ void main() {
       expect(text(remaining), '1:00:00');
     });
   });
+
+  group('App Intent routes (iOS Start focus / End focus)', () {
+    testWidgets('/focus/start without a block starts the current block', (
+      tester,
+    ) async {
+      final c = await pump(tester, '/focus/start');
+      await tester.pumpAndSettle();
+      final active = c.read(focusServiceProvider).active!;
+      expect(active.timeBlockId, 'b1');
+      expect(text(const ValueKey('focus-label')), 'Writing');
+    });
+
+    testWidgets('/focus/start without a block, before the next block today: '
+        'starts that one', (tester) async {
+      clock.now = DateTime(2026, 1, 5, 12);
+      final c = await pump(tester, '/focus/start');
+      await tester.pumpAndSettle();
+      expect(c.read(focusServiceProvider).active!.timeBlockId, 'b2');
+    });
+
+    testWidgets('/focus/start without a block, nothing left today: a calm '
+        'note, no session', (tester) async {
+      clock.now = DateTime(2026, 1, 5, 18);
+      await pump(tester, '/focus/start');
+      await tester.pumpAndSettle();
+      expect(text(const ValueKey('focus-note')), 'No block left today.');
+      expect(repo.getAllFocusSessionRecords(), isEmpty);
+    });
+
+    testWidgets('/focus/start without a block keeps a running session', (
+      tester,
+    ) async {
+      final c = await pump(tester, '/focus/start?block=b2&date=2026-01-05');
+      await tester.pumpAndSettle();
+      c.read(routerProvider).go('/focus/start');
+      await tester.pumpAndSettle();
+      expect(repo.getAllFocusSessionRecords(), hasLength(1));
+      expect(c.read(focusServiceProvider).active!.timeBlockId, 'b2');
+    });
+
+    testWidgets('/focus/end finishes the running session', (tester) async {
+      final c = await pump(tester, '/focus/start?block=b1&date=2026-01-05');
+      await tester.pumpAndSettle();
+      clock.advance(const Duration(minutes: 40));
+      c.read(routerProvider).go('/focus/end');
+      await tester.pumpAndSettle();
+      expect(c.read(focusServiceProvider).active, isNull);
+      final s = repo.getAllFocusSessionRecords().single;
+      expect(s.outcome, FocusOutcome.finished);
+      expect(scheduler.pending, isEmpty);
+    });
+
+    testWidgets('/focus/end with nothing running: the empty state', (
+      tester,
+    ) async {
+      await pump(tester, '/focus/end');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('focus-empty')), findsOneWidget);
+    });
+  });
 }
