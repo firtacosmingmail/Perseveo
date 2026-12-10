@@ -9,12 +9,14 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 | `/` | Marketing page (App Store **Marketing URL**): the mountain-and-flag mark, "Perseveo", the tagline "Finish one goal, one block at a time.", five feature points (from `docs/store/play-listing.md`), "free with a few small ads", links to Support, Privacy and Delete account. Store badges are a commented placeholder until the listings are live. |
 | `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
 | `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
+| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts`: set it to the day the page goes live |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
 
 Every page has the shared footer (`components/SiteFooter.tsx`, rendered by
-`app/layout.tsx`): Support · Privacy · Delete account · © 2026 VV Software.
-`/` and `/support` set their own title, description and Open Graph tags
+`app/layout.tsx`): Support · Privacy · Terms · Delete account · © 2026 VV
+Software. `/`, `/support` and `/terms` set their own title, description,
+canonical URL and Open Graph tags
 (`lib/site.ts`); the share image is `public/og-image.png`, a copy of
 `docs/store/feature-graphic.png`.
 
@@ -25,6 +27,7 @@ Store URLs (App Store Connect → App Information / version page):
 | Support URL | `https://perseveo.csmf.ro/support` (*live after the deploy task*) |
 | Marketing URL | `https://perseveo.csmf.ro/` (*live after the deploy task*) |
 | Privacy policy URL | `https://perseveo.csmf.ro/privacy` |
+| Terms of Service (EULA note in the description, and Play listing) | `https://perseveo.csmf.ro/terms` (*live after merge*) |
 
 Stack: Next.js 16 (App Router, TypeScript strict, ESLint), pnpm,
 `@supabase/supabase-js`, Vitest + Testing Library. Styles come from
@@ -114,7 +117,7 @@ pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint
 pnpm test        # Vitest: tests/*.test.ts(x), Supabase and fetch mocked
 pnpm build
-pnpm start -p 4317   # then curl /, /support, /privacy, /delete-account
+pnpm start -p 4317   # then curl /, /support, /privacy, /terms, /delete-account
 ```
 
 ## Deploy (Vercel)

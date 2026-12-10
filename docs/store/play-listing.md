@@ -96,6 +96,10 @@ One goal, one block at a time. 🌱
 - Privacy policy: `https://perseveo.csmf.ro/privacy` (live; same text as
   before, section 8 names the web deletion page).
   `https://csmf.ro/perseveo/privacy` still works too.
+- Terms of Service: `https://perseveo.csmf.ro/terms` (*live after merge*).
+  Play has no Terms field; link it from the website (the footer does) and,
+  optionally, add `Terms of Service: https://perseveo.csmf.ro/terms` at the
+  end of the full description.
 - Data deletion (App content → Data safety → Delete account URL):
   `https://perseveo.csmf.ro/delete-account` (live; see
   [play-data-safety.md](play-data-safety.md)).
