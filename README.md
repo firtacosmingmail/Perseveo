@@ -1331,6 +1331,57 @@ flutter run \
 
 (The Info.plist URL scheme still has to be edited for iOS.)
 
+### Troubleshooting: Google sign-in fails only in release / store builds
+
+The client IDs are compiled constants (the same in debug and release) and
+R8 keeps what Credential Manager needs, so a release-only failure is almost
+always **the signing certificate**: Google matches *package + SHA-1* against
+the Android OAuth clients in the Google Cloud project that owns the web
+client (`900722726819`). Each certificate needs its own Android client for
+`ro.csm.perseveo`:
+
+| Build | Signed with | SHA-1 |
+|---|---|---|
+| `flutter run` (debug), local `flutter build apk/appbundle --release` **without** `android/key.properties` | shared debug key `android/app/debug.keystore` | `AD:5E:BC:8D:E9:39:A3:4F:6E:59:AD:8F:FB:ED:FF:E0:F9:6A:FF:93` (registered) |
+| local release build **with** `android/key.properties`, CI artifacts | upload key | `keytool -list -v -keystore <upload .jks> -alias <alias>` |
+| installed from Google Play (any track) | Play app-signing key | Play Console → *Test and release → App integrity → App signing* |
+| Play *Internal app sharing* link | internal-sharing key | same page, *Internal app sharing* certificate |
+
+Symptoms in the app (and in `adb logcat -s flutter`, line
+`GoogleSignIn failed: ...`): "Google sign-in isn't set up correctly for this
+app (canceled: [16] Account reauth failed.)", `[10] Developer error`,
+`[28444] Developer console is not set up correctly`, or
+`No credential available`. Check which certificate an APK carries with
+`apksigner verify --print-certs <apk>` (build-tools), or for a Play install
+`adb shell pm path ro.csm.perseveo`, `adb pull` the base APK and run the
+same. Note: a local release build without `key.properties` silently falls
+back to the debug key; such an AAB cannot be uploaded to Play.
+
+**R8 / minification was checked and is not the cause** (Dec 2026, google_sign_in_android
+7.2.11, androidx.credentials 1.6.0, googleid 1.2.0), so no app-level
+`proguard-rules.pro` is needed:
+
+- credentials-play-services-auth ships its own consumer rule
+  (`-if class androidx.credentials.CredentialManager` /
+  `-keep class androidx.credentials.playservices.CredentialProviderPlayServicesImpl { *; }`).
+  In `build/app/outputs/mapping/release/mapping.txt` that class keeps its name
+  and its `<init>(Context)`. `HiddenActivity` and
+  `IdentityCredentialApiHiddenActivity` keep their names, and the merged
+  manifest has `CredentialProviderMetadataHolder` →
+  `CREDENTIAL_PROVIDER_KEY` pointing at the kept class (the only by-name
+  lookup, `Class.forName` in `CredentialProviderFactory`).
+- On Android 14+ (API 34+) Google ID requests use the framework
+  `CredentialProviderFrameworkImpl`, which does no reflection.
+- The plugin and the Play Services provider use googleid classes through
+  compile-time references (`instanceof GetSignInWithGoogleOption`,
+  `GoogleIdTokenCredential.createFrom`, the `TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`
+  string constant), so renaming them is safe.
+- `INTERNET` is declared only in the debug manifest, but the plugins merge it
+  into release (`aapt2 dump permissions <apk>`).
+
+If the app shows an error code for a Play build, the code is GMS's verdict on
+*package + signing SHA-1 + client project*, not on the build's code.
+
 ## Sync
 
 Perseveo is **offline-first**: hive_ce on the device is the source of

@@ -69,6 +69,39 @@ void main() {
       );
     });
 
+    test('canceled with GMS [16] reauth failure → not configured, shown', () {
+      // Credential Manager reports an unregistered package/SHA-1 (e.g. a
+      // Play build signed with the app-signing key) as a *cancellation*
+      // "[16] Account reauth failed."; it must not be swallowed as a
+      // user cancel.
+      final e = mapGoogleSignInException(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: '[16] Account reauth failed.',
+        ),
+      );
+      expect(e, isA<OAuthNotConfigured>());
+      expect(
+        friendlyAuthError(e),
+        "Google sign-in isn't set up correctly for this app "
+        '(canceled: [16] Account reauth failed.).',
+      );
+    });
+
+    test('developer error [10] → "not set up correctly"', () {
+      final f = mapGoogleSignInException(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: '[10] Developer error',
+        ),
+      );
+      expect(
+        friendlyAuthError(f),
+        "Google sign-in isn't set up correctly for this app "
+        '(unknownError: [10] Developer error).',
+      );
+    });
+
     test('canceled → OAuthCancelled', () {
       expect(
         mapGoogleSignInException(
