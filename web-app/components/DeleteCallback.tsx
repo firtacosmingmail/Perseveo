@@ -167,7 +167,7 @@ export function DeleteCallback() {
 
   if (phase.name === "loading") {
     return (
-      <main className="card grape" aria-busy="true">
+      <main id="main" className="card grape" aria-busy="true">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Checking your link…</h1>
         <p role="status">One moment.</p>
@@ -177,7 +177,7 @@ export function DeleteCallback() {
 
   if (phase.name === "not_configured") {
     return (
-      <main className="card error">
+      <main id="main" className="card error">
         <div className="mascot" aria-hidden="true">🛠️</div>
         <h1>Not available right now</h1>
         <p role="alert">This page is not configured yet.</p>
@@ -190,7 +190,7 @@ export function DeleteCallback() {
     const copy = PROBLEM_COPY[phase.problem];
     const finished = phase.problem === "already_deleted";
     return (
-      <main className={`card ${finished ? "success" : "error"}`} data-testid={`problem-${phase.problem}`}>
+      <main id="main" className={`card ${finished ? "success" : "error"}`} data-testid={`problem-${phase.problem}`}>
         <div className="mascot" aria-hidden="true">{finished ? "👋" : "🙈"}</div>
         <h1>{copy.title}</h1>
         <p role="alert">{copy.body}</p>
@@ -215,7 +215,7 @@ export function DeleteCallback() {
 
   if (phase.name === "done") {
     return (
-      <main className="card success" data-testid="done">
+      <main id="main" className="card success" data-testid="done">
         <div className="mascot" aria-hidden="true">👋</div>
         <h1>Your account is deleted</h1>
         <p role="status">
@@ -234,7 +234,7 @@ export function DeleteCallback() {
 
   if (phase.name === "cancelled") {
     return (
-      <main className="card grape" data-testid="cancelled">
+      <main id="main" className="card grape" data-testid="cancelled">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Nothing was deleted</h1>
         <p role="status">Your account is safe, and you are signed out of this page.</p>
@@ -246,7 +246,7 @@ export function DeleteCallback() {
   const busy = Boolean(phase.busy);
   const confirmed = isDeleteConfirmed(typed);
   return (
-    <main className="card wide danger-card" data-testid="confirm">
+    <main id="main" className="card wide danger-card" data-testid="confirm">
       <div className="mascot" aria-hidden="true">😢</div>
       <h1>Delete your account?</h1>
       <p>
