@@ -9,6 +9,7 @@ import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
 import '../../projects/domain/overlap.dart';
 import '../../projects/notifications/project_notifications_providers.dart';
+import '../../projects/models/clock_time.dart';
 import '../../projects/models/time_block.dart';
 import '../../projects/projects_providers.dart';
 import '../../projects/ui/widgets/project_widgets.dart';
@@ -22,7 +23,7 @@ import '../onboarding_providers.dart';
 /// and a booked first week. Behind `FeatureFlags.onboarding`.
 ///
 /// Opened on its own after sign-in for an account without projects
-/// (`AppShell`), and from "New project" ([fromNewProject]). Every answer
+/// (`OnboardingGate`), and from "New project" ([fromNewProject]). Every answer
 /// is saved in the [onboardingDraftProvider] as it changes; nothing is
 /// written to the projects data until the last step, then everything is
 /// written in one `ProjectService.createPlanFromWizard` call.
@@ -100,15 +101,44 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   BlockProposal _proposal(OnboardingDraft d) {
     final part = d.partOfDay;
-    if (part == null || d.weekdays.isEmpty) {
+    final start = d.effectiveStart;
+    if (part == null ||
+        start == null ||
+        d.weekdays.isEmpty ||
+        !fitsInDay(start, d.sessionMinutes)) {
       return const BlockProposal(blocks: [], blockedDays: {});
     }
     return proposeBlocks(
       weekdays: d.weekdays,
       part: part,
       minutes: d.sessionMinutes,
+      start: start,
       data: ref.read(projectServiceProvider).data,
       today: ref.read(todayProvider),
+    );
+  }
+
+  /// Opens the time picker on the start in use; the picked time becomes the
+  /// start, and the part of the day follows it.
+  Future<void> _pickStart() async {
+    final current = _draft.effectiveStart ?? PartOfDay.evening.preferred;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
+      helpText: 'Start time',
+      // The wizard shows times as 24-hour "19:00".
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final t = ClockTime(picked.hour, picked.minute);
+    await _update(
+      (x) => x.copyWith(
+        startTime: () => t,
+        partOfDay: () => PartOfDay.containing(t),
+      ),
     );
   }
 
@@ -583,11 +613,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget _timeStep(OnboardingDraft d) {
     final theme = Theme.of(context);
     final proposal = _proposal(d);
+    final start = d.effectiveStart;
     return _StepBody(
       emoji: '⏰',
       title: 'When can you work on it?',
-      subtitle: 'Pick the days, the part of the day and how long. We book '
-          'times that do not clash with your other blocks.',
+      subtitle: 'Pick the days, a start time and how long. We book times '
+          'that do not clash with your other blocks.',
       children: [
         const _Label('Days'),
         _Chips(
@@ -615,10 +646,20 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 key: ValueKey('welcome-part-${p.name}'),
                 label: Text('${p.emoji}  ${p.label}'),
                 selected: d.partOfDay == p,
-                onSelected: (on) =>
-                    _update((x) => x.copyWith(partOfDay: () => on ? p : null)),
+                // A preset: fills in the part of the day's usual start.
+                onSelected: (on) => _update(
+                  (x) => x.copyWith(
+                    partOfDay: () => on ? p : null,
+                    startTime: () => null,
+                  ),
+                ),
               ),
           ],
+        ),
+        _StartTimeTile(
+          start: d.effectiveStart,
+          minutes: d.sessionMinutes,
+          onTap: _pickStart,
         ),
         const _Label('How long each time'),
         _Chips(
@@ -632,7 +673,21 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
           ],
         ),
-        if (d.partOfDay != null && d.weekdays.isNotEmpty) ...[
+        if (start != null && !fitsInDay(start, d.sessionMinutes))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: OverlapMessageCard(
+              key: const ValueKey('welcome-too-late'),
+              title: 'Ends after midnight',
+              message: 'A ${d.sessionMinutes}-minute session from $start '
+                  'runs past midnight. Pick an earlier start or a shorter '
+                  'session.',
+            ),
+          ),
+        if (d.partOfDay != null &&
+            d.weekdays.isNotEmpty &&
+            start != null &&
+            fitsInDay(start, d.sessionMinutes)) ...[
           const _Label('Your time blocks'),
           for (final b in proposal.blocks)
             Padding(
@@ -901,6 +956,71 @@ class _ProCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Step 5: the start time in use, shown clearly, with a way to change it.
+class _StartTimeTile extends StatelessWidget {
+  final ClockTime? start;
+  final int minutes;
+  final VoidCallback onTap;
+
+  const _StartTimeTile({
+    required this.start,
+    required this.minutes,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = start;
+    final end = s == null || !fitsInDay(s, minutes)
+        ? null
+        : ClockTime(
+            (s.minutesOfDay + minutes) ~/ 60,
+            (s.minutesOfDay + minutes) % 60,
+          );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+      child: Row(
+        key: const ValueKey('welcome-start-time'),
+        children: [
+          Icon(
+            Icons.schedule_rounded,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: s == null ? 'No start time yet' : 'Starts at $s',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (end != null)
+                    TextSpan(
+                      text: '  until $end',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              key: const ValueKey('welcome-start-time-label'),
+            ),
+          ),
+          TextButton.icon(
+            key: const ValueKey('welcome-start-time-change'),
+            onPressed: onTap,
+            icon: const Icon(Icons.edit_rounded, size: 18),
+            label: Text(s == null ? 'Set time' : 'Change'),
+          ),
+        ],
       ),
     );
   }

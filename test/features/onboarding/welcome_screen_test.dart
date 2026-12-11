@@ -45,7 +45,7 @@ void main() {
     FeatureFlags flags = _onboardingOn,
     SyncMeta? meta,
   }) {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(1080, 2800);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     return pumpHabitQuestApp(
@@ -252,6 +252,115 @@ void main() {
     expect(find.byKey(const ValueKey('welcome-clash')), findsNothing);
     expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
     expect(nextEnabled(tester), isTrue);
+  });
+
+  group('start time', () {
+    OnboardingDraft atTimeStep(Set<int> days) => OnboardingDraft(
+      step: 4,
+      goalTitle: 'Run a 10k',
+      deadline: DateTime(2027, 3, 1),
+      weekdays: days,
+    );
+
+    String startLabel(WidgetTester tester) => tester
+        .widget<Text>(find.byKey(const ValueKey('welcome-start-time-label')))
+        .textSpan!
+        .toPlainText();
+
+    /// Opens the start time picker and types [hour]:[minute] (24-hour).
+    Future<void> pickStart(WidgetTester tester, int hour, int minute) async {
+      await tap(tester, 'welcome-start-time-change');
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), '$hour');
+      await tester.enterText(fields.at(1), minute.toString().padLeft(2, '0'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Evening is a preset: changed to 20:30, the block starts '
+        'at 20:30', (tester) async {
+      store.saveDraft('test-user', atTimeStep({1, 2}));
+      final repo = InMemoryProjectRepository();
+      await pumpApp(tester, repo: repo);
+
+      await tap(tester, 'welcome-part-evening');
+      expect(startLabel(tester), 'Starts at 19:00  until 19:45');
+      expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
+
+      await pickStart(tester, 20, 30);
+      expect(startLabel(tester), 'Starts at 20:30  until 21:15');
+      expect(find.text('Mon, Tue 20:30–21:15'), findsOneWidget);
+      expect(store.draft('test-user')!.startTime, const ClockTime(20, 30));
+
+      // The length still applies to the edited start.
+      await tap(tester, 'welcome-length-60');
+      expect(find.text('Mon, Tue 20:30–21:30'), findsOneWidget);
+
+      // Tapping a preset again goes back to its usual time.
+      await tap(tester, 'welcome-part-morning');
+      expect(startLabel(tester), startsWith('Starts at 08:00'));
+      await tap(tester, 'welcome-part-evening');
+      await pickStart(tester, 20, 30);
+
+      await tap(tester, 'welcome-next'); // Tasks (starter tasks).
+      await tap(tester, 'welcome-next'); // First week.
+      await tap(tester, 'welcome-finish');
+
+      final b = repo.getData().timeBlocks.single;
+      expect(
+        (b.startTime, b.endTime, b.recurrence),
+        (
+          const ClockTime(20, 30),
+          const ClockTime(21, 30),
+          WeeklyRecurrence({1, 2}),
+        ),
+      );
+    });
+
+    testWidgets('the overlap check uses the edited time', (tester) async {
+      store.saveDraft('test-user', atTimeStep({1, 2}));
+      final repo = InMemoryProjectRepository(
+        seed: workBlock({2}, const ClockTime(20, 0), const ClockTime(21, 0)),
+      );
+      await pumpApp(tester, repo: repo);
+
+      // 19:00–19:45 is free on both days.
+      await tap(tester, 'welcome-part-evening');
+      expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
+
+      // 20:30 clashes with Tuesday's block: Tuesday moves to 21:00.
+      await pickStart(tester, 20, 30);
+      expect(find.text('Mon 20:30–21:15'), findsOneWidget);
+      expect(find.text('Tue 21:00–21:45'), findsOneWidget);
+      expect(find.textContaining('Moved a little'), findsOneWidget);
+      expect(nextEnabled(tester), isTrue);
+    });
+
+    testWidgets('a time that runs past midnight is refused', (tester) async {
+      store.saveDraft('test-user', atTimeStep({1}));
+      await pumpApp(tester);
+      await pickStart(tester, 23, 30);
+      // The part of the day follows the picked time.
+      expect(
+        tester
+            .widget<ChoiceChip>(
+              find.byKey(const ValueKey('welcome-part-evening')),
+            )
+            .selected,
+        isTrue,
+      );
+      expect(find.byKey(const ValueKey('welcome-too-late')), findsOneWidget);
+      expect(nextEnabled(tester), isFalse);
+      await pickStart(tester, 22, 0);
+      expect(find.byKey(const ValueKey('welcome-too-late')), findsNothing);
+      expect(find.text('Mon 22:00–22:45'), findsOneWidget);
+      expect(nextEnabled(tester), isTrue);
+    });
   });
 
   testWidgets('a partly busy day is moved, not refused', (tester) async {

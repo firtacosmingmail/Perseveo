@@ -1,4 +1,5 @@
 import '../../../core/utils/dates.dart';
+import '../../projects/models/clock_time.dart';
 import '../domain/onboarding_options.dart';
 
 /// The onboarding wizard's answers so far. Device-local (never synced):
@@ -31,6 +32,10 @@ class OnboardingDraft {
   final PartOfDay? partOfDay;
   final int? minutes;
 
+  /// Step 5: the start time the user set (`null` = the part of the day's
+  /// preset, [PartOfDay.preferred]).
+  final ClockTime? startTime;
+
   /// Step 6: the editable tasks (`null` = not proposed yet).
   final List<String>? tasks;
 
@@ -55,6 +60,7 @@ class OnboardingDraft {
     this.weekdays = defaultWeekdays,
     this.partOfDay,
     this.minutes,
+    this.startTime,
     this.tasks,
     this.tasksGoalType,
     this.tasksEdited = false,
@@ -64,6 +70,10 @@ class OnboardingDraft {
 
   /// The session length in use.
   int get sessionMinutes => minutes ?? defaultSessionMinutes(helps);
+
+  /// The start time in use: the one the user set, else the preset of the
+  /// part of the day (`null` when neither is chosen yet).
+  ClockTime? get effectiveStart => startTime ?? partOfDay?.preferred;
 
   /// The project name to create.
   String get effectiveProjectName =>
@@ -88,6 +98,7 @@ class OnboardingDraft {
     Set<int>? weekdays,
     PartOfDay? Function()? partOfDay,
     int? Function()? minutes,
+    ClockTime? Function()? startTime,
     List<String>? Function()? tasks,
     String? Function()? tasksGoalType,
     bool? tasksEdited,
@@ -103,6 +114,7 @@ class OnboardingDraft {
     weekdays: weekdays ?? this.weekdays,
     partOfDay: partOfDay != null ? partOfDay() : this.partOfDay,
     minutes: minutes != null ? minutes() : this.minutes,
+    startTime: startTime != null ? startTime() : this.startTime,
     tasks: tasks != null ? tasks() : this.tasks,
     tasksGoalType: tasksGoalType != null ? tasksGoalType() : this.tasksGoalType,
     tasksEdited: tasksEdited ?? this.tasksEdited,
@@ -121,6 +133,7 @@ class OnboardingDraft {
     'weekdays': weekdays.toList()..sort(),
     'partOfDay': partOfDay?.name,
     'minutes': minutes,
+    'startTime': startTime?.toString(),
     'tasks': tasks,
     'tasksGoalType': tasksGoalType,
     'tasksEdited': tasksEdited,
@@ -134,6 +147,15 @@ class OnboardingDraft {
       if (v is! String) return null;
       try {
         return parseDateKey(v);
+      } on FormatException {
+        return null;
+      }
+    }
+
+    ClockTime? time(Object? v) {
+      if (v is! String) return null;
+      try {
+        return ClockTime.parse(v);
       } on FormatException {
         return null;
       }
@@ -155,6 +177,7 @@ class OnboardingDraft {
           : defaultWeekdays,
       partOfDay: PartOfDay.fromName(j['partOfDay'] as String?),
       minutes: j['minutes'] as int?,
+      startTime: time(j['startTime']),
       tasks: j['tasks'] is List ? strings(j['tasks']) : null,
       tasksGoalType: j['tasksGoalType'] as String?,
       tasksEdited: j['tasksEdited'] as bool? ?? false,
