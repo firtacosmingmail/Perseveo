@@ -16,7 +16,7 @@ String location(ProviderContainer c) =>
     c.read(routerProvider).routerDelegate.currentConfiguration.uri.toString();
 
 void main() {
-  testWidgets('shell shows Today, Week and Goals and switches between them',
+  testWidgets('shell shows Today, Week and Projects and switches between them',
       (tester) async {
     await pumpHabitQuestApp(tester, initialLocation: '/today');
     expect(find.byType(TodayScreen), findsOneWidget);
@@ -24,6 +24,10 @@ void main() {
     final bar = find.byType(NavigationBar);
     expect(find.descendant(of: bar, matching: find.text('Today')),
         findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.text('Projects')),
+        findsOneWidget);
+    expect(find.descendant(of: bar, matching: find.text('Goals')),
+        findsNothing);
     expect(find.descendant(of: bar, matching: find.text('Habits')),
         findsNothing);
     expect(find.descendant(of: bar, matching: find.text('Quest')),

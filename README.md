@@ -21,7 +21,7 @@ achievements) still runs underneath but is hidden.
 
 ## Features
 
-Bottom bar: **Today**, **Week**, **Goals**. The person icon at the top of
+Bottom bar: **Today**, **Week**, **Projects**. The person icon at the top of
 Today opens Profile.
 
 - **Guided setup** (`/welcome`, `lib/features/onboarding/`): seven short
@@ -37,12 +37,15 @@ Today opens Profile.
   way / what would help" answers are stored as a goal profile (personal
   data). Details: [docs/PROJECTS.md](docs/PROJECTS.md#onboarding-phase-3-ff_onboarding).
 - **Today tab** (`/today`, the home): a greeting, the sync indicator and
-  the Profile button; the **next block** with its **Start focus** button on
-  the day; the plan **tasks due** today (and overdue ones) of the active
-  goals; and today's **habits** of the active goals, grouped by goal with
-  "Not linked to a goal" last, with big check-in buttons and a done count.
-  "All habits" opens the full list (`/habits`: today's, other and archived
-  habits); "New habit" opens the form.
+  the Profile button; the **quote of the day** (a quiet card; tap it for
+  the Quotes screen, ♥ to save it; nothing shows when there is no quote,
+  e.g. offline with nothing cached); the **next block** with its **Start
+  focus** button on the day; the plan **tasks due** today (and overdue
+  ones) of the active goals; and today's **habits** of the active goals,
+  grouped by goal with "Not linked to a goal" last, with big check-in
+  buttons and a done count. The **+** next to the Habits title opens the
+  new-habit form; "All habits" opens the full list (`/habits`: today's,
+  other and archived habits).
 - **Focus timer** (`/focus`, `/focus/start?block=&date=`): runs on one
   session of a time block; pause, resume, finish early or stop. It is
   stored as timestamps, so it survives the app being killed, and a
@@ -138,7 +141,7 @@ Today opens Profile.
   The same week view (`WorkSplitView`, in
   `lib/features/projects/ui/work_split_view.dart`) is reused on the project
   details, filtered to that project.
-- **Goals tab** (`/projects`): your projects, each card listing its
+- **Projects tab** (`/projects`; labelled "Goals" before): your projects, each card listing its
   goals with a status chip and plan progress (tasks done/total). Create a
   project with the "New project" button (guided setup or just a name);
   rename, archive or delete it from
@@ -187,11 +190,12 @@ Today opens Profile.
   runs and syncs (XP ledger, achievements; see [Game rules](#game-rules)),
   so the layer can come back without losing history. Old `/quest` links
   open Today. Only the mascot remains, on the splash and login screens.
-- **Quotes (off the first-run path)**: the Quote of the day card, the
-  signed-out quote screen and the Daily quote widget are retired. **Saved
-  quotes** (`/quotes/saved`, Profile → Inspiration) still lists the quotes
-  you loved, and the Quotes screen (`/quotes`) is still routed. Old `/quote`
-  and `perseveo://quotes` links open Today. See [Quotes](#quotes).
+- **Quotes**: the quote of the day is back on Today (a calm card, see
+  above). The signed-out quote screen and the Daily quote widget stay
+  retired. **Saved quotes** (`/quotes/saved`, Profile → Inspiration) lists
+  the quotes you loved, and the Quotes screen (`/quotes`) opens from the
+  Today card. Old `/quote` and `perseveo://quotes` links open Today. See
+  [Quotes](#quotes).
 - **Profile** (`/profile`, the person icon at the top of Today): your
   name, email, member-since date and sign-in method; Saved quotes; Settings
   (the "Notifications" row); change your password, log out or delete your
@@ -585,7 +589,7 @@ account is free, so everyone on iOS and Android sees them.
 - **Habit details**: one ad under the monthly calendar, above the actions.
 - **Nowhere else**: never on login, splash, profile, settings, create or
   edit screens, the guided setup, the focus timer, the Week tab or the
-  Goals screens.
+  Projects screens.
 
 Each ad sits in a rounded frame about 85% as wide as a habit card, centred,
 with a small "Ad" label. Banners load lazily (when the slot is first laid
@@ -936,22 +940,27 @@ Code: `lib/features/quotes/`, model `lib/data/models/quote.dart`, client
 `lib/data/remote/*quotes_api.dart`. Backend: the `quotes` and `quote-loves`
 Edge Functions (contract in [supabase/API.md](supabase/API.md#quotes)).
 
-**Release A: quotes are off the first-run path.** The Quote of the day
-card (Habits tab), the signed-out public quote screen (`/quote`) and the
-Daily quote widget are retired; `/quote` and `perseveo://quotes` open
-Today. What remains: **Saved quotes** from Profile → Inspiration, the
-Quotes screen route, the providers and cache below, and the backend
-functions (old app versions still use them). Today's quote is still
-fetched for the widget snapshot's `quote` field (kept for format
-compatibility).
+**On Today.** Release A had removed the Quote of the day card (then on the
+Habits tab) and the new Today screen never showed it; it is back as a calm
+card at the top of Today (`TodayQuoteCard`,
+`lib/features/quotes/widgets/today_quote_card.dart`), for every signed-in
+user, right after the first login too. It renders nothing (no gap, no
+error, no snackbar) while there is no quote: first load, offline with
+nothing cached, the `quotes` function failing, or no quotes on the server.
+A cached quote for today shows offline. The signed-out public quote screen
+(`/quote`) and the Daily quote widget stay retired; `/quote` and
+`perseveo://quotes` open Today. Also: **Saved quotes** from Profile →
+Inspiration, the Quotes screen (from the Today card), the providers and
+cache below, and the backend functions. Today's quote also fills the
+widget snapshot's `quote` field (kept for format compatibility).
 
 - **Quote of the day** (`todayQuoteProvider`): fetched with
   `GET /quotes?date=yyyy-MM-dd` for the **local** calendar day
   (`todayProvider` + `dateKey`), so it changes at local midnight. When the
   server has a quote scheduled that day it is returned; otherwise the
   server picks a fallback deterministically, so everyone sees the same
-  quote. No card shows it any more.
-- **Quotes screen** (`/quotes`, no longer linked from Today): today's quote and the
+  quote. The Today card shows it.
+- **Quotes screen** (`/quotes`, opened from the Today card): today's quote and the
   scheduled quotes of the past 30 local days (`GET /quotes?from=&to=`,
   newest first; days without a scheduled quote are not listed), each with a
   heart. Pull to refresh. Links to Saved quotes (♥ in the app bar and a
@@ -1658,11 +1667,11 @@ lib/
     sync/                 SyncQueue (pending changes), SyncMeta (owner, cursors), StringStore
   domain/                 pure Dart: recurrence, streaks, HabitService, Riverpod providers
   features/
-    today/                Today tab (home): next block, tasks due, today's habits
+    today/                Today tab (home): quote, next block, tasks due, today's habits
     habits/               All habits list (/habits) + create/edit form
     habit_details/        details screen
     calendar/             Week tab (/week): work split week + month grid
-    projects/             Goals tab, project/goal screens, time blocks, sessions,
+    projects/             Projects tab, project/goal screens, time blocks, sessions,
                           missed-block sheet (docs/PROJECTS.md)
     projects/notifications/  Projects notifications: planner, controller, toggles
     focus/                focus timer: FocusSession, FocusService, /focus (docs/FOCUS.md)
@@ -1672,7 +1681,7 @@ lib/
     entitlements/         Entitlements (free plan: ads on, AI off)
     ads/                  AdMob banners, consent (UMP + ATT), AdSlot
     quotes/               Quotes + Saved quotes screens, quote providers and the
-                          quotes_cache device cache (card retired)
+                          quotes_cache device cache, the Today quote card
     profile/              Profile (account, logout, delete account)
     auth/                 login/register screen, splash, AuthController (session,
                           refresh), SessionStore (flutter_secure_storage)
@@ -1712,7 +1721,7 @@ How data flows:
   persisted state (XP ledger, achievements, stats) and publishes profile
   updates and celebration events.
 - **Navigation**: go_router with a `StatefulShellRoute` for the three tabs
-  (Today `/today`, Week `/week`, Goals `/projects`). `/habits`,
+  (Today `/today`, Week `/week`, Projects `/projects`). `/habits`,
   `/habits/new`, `/habits/:id`, `/habits/:id/edit`, `/focus`, `/welcome`
   and `/profile` are full-screen routes pushed above the bottom bar, so the
   back button returns to the screen you came from. `/calendar` redirects to
