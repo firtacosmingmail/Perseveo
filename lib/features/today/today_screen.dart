@@ -20,6 +20,7 @@ import '../projects/models/projects_data.dart';
 import '../projects/models/session.dart';
 import '../projects/projects_providers.dart';
 import '../projects/ui/widgets/project_widgets.dart';
+import '../quotes/widgets/today_quote_card.dart';
 import '../sync/ui/sync_status_indicator.dart';
 import 'today.dart';
 
@@ -31,10 +32,12 @@ String greetingFor(DateTime now) {
 }
 
 /// Today tab (`/today`), the app's home:
+/// * today's quote ([TodayQuoteCard]; nothing when there is none);
 /// * the next block, with its "Start focus" button on the day;
 /// * the plan tasks due today (and overdue ones) of the active goals;
 /// * today's habits of the active goals, then the "Not linked to a goal"
-///   ones, with their check-in buttons; "All habits" opens the full list.
+///   ones, with their check-in buttons; the "+" next to the Habits title
+///   opens the new-habit form, "All habits" opens the full list.
 ///
 /// Free accounts see the Habits-list inline ad between the habit cards
 /// (same placement and rule as the old Habits tab, [habitsListAdAfter]).
@@ -117,6 +120,7 @@ class _TodayList extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         _Header(greeting: greetingFor(now)),
+        const TodayQuoteCard(),
         const _SectionTitle('Next block'),
         _NextBlockCard(
           session: next,
@@ -130,6 +134,19 @@ class _TodayList extends ConsumerWidget {
         ],
         _SectionTitle(
           'Habits',
+          action: IconButton.filledTonal(
+            key: const ValueKey('today-new-habit'),
+            iconSize: 20,
+            // A small 36 dp circle inside a full 48 dp tap target.
+            style: IconButton.styleFrom(
+              fixedSize: const Size.square(36),
+              minimumSize: const Size.square(36),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
+            onPressed: () => context.push(AppRoutes.newHabit),
+            // The screen reader label (a tooltip would be read twice).
+            icon: const Icon(Icons.add_rounded, semanticLabel: 'New habit'),
+          ),
           trailing: habits.isEmpty
               ? null
               : Text(
@@ -147,23 +164,14 @@ class _TodayList extends ConsumerWidget {
           ],
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton.icon(
-                key: const ValueKey('today-all-habits'),
-                onPressed: () => context.push(AppRoutes.habits),
-                icon: const Icon(Icons.list_rounded),
-                label: const Text('All habits'),
-              ),
-              TextButton.icon(
-                key: const ValueKey('today-new-habit'),
-                onPressed: () => context.push(AppRoutes.newHabit),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('New habit'),
-              ),
-            ],
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              key: const ValueKey('today-all-habits'),
+              onPressed: () => context.push(AppRoutes.habits),
+              icon: const Icon(Icons.list_rounded),
+              label: const Text('All habits'),
+            ),
           ),
         ),
       ],
@@ -201,22 +209,35 @@ class _Header extends StatelessWidget {
 
 class _SectionTitle extends StatelessWidget {
   final String text;
+
+  /// A compact button right next to the title (e.g. the Habits "+").
+  final Widget? action;
+
+  /// Right-aligned (e.g. the habits' "2/3 done").
   final Widget? trailing;
 
-  const _SectionTitle(this.text, {this.trailing});
+  const _SectionTitle(this.text, {this.action, this.trailing});
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(text, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        ?trailing,
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final title = Text(text, style: Theme.of(context).textTheme.titleLarge);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, action == null ? 20 : 12, 20, 6),
+      child: Row(
+        children: [
+          if (action == null)
+            Expanded(child: title)
+          else ...[
+            Flexible(child: title),
+            const SizedBox(width: 4),
+            action!,
+            const Spacer(),
+          ],
+          ?trailing,
+        ],
+      ),
+    );
+  }
 }
 
 class _Note extends StatelessWidget {

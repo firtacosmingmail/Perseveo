@@ -121,17 +121,19 @@ void main() {
   }
 
   group('projects list', () {
-    testWidgets('the Goals tab lists active and archived projects with '
+    testWidgets('the Projects tab lists active and archived projects with '
         'their goals\' progress', (tester) async {
       await pumpHabitQuestApp(tester, clock: clock);
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Goals'),
-        ),
+      final bar = find.byType(NavigationBar);
+      expect(
+        find.descendant(of: bar, matching: find.text('Goals')),
+        findsNothing,
       );
+      await tester.tap(find.descendant(of: bar, matching: find.text('Projects')));
       await tester.pumpAndSettle();
       expect(find.byType(ProjectsScreen), findsOneWidget);
+      expect(find.text('Projects 🎯'), findsOneWidget);
+      expect(find.text('Goals 🎯'), findsNothing);
       expect(key('empty-create-project'), findsOneWidget);
     });
 

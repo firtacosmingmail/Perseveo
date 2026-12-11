@@ -56,15 +56,15 @@ void main() {
     );
   }
 
-  testWidgets('no quote card on the first-run path (Today, All habits)', (
+  testWidgets('today\'s quote is on Today; the card opens Quotes', (
     tester,
   ) async {
     await pump(tester, location: '/today');
-    expect(_key('quote-of-the-day-card'), findsNothing);
-    expect(find.text('Quote of the day'), findsNothing);
-    await pump(tester, location: '/habits');
-    expect(_key('quote-of-the-day-card'), findsNothing);
-    expect(api.calls.where((c) => c.startsWith('quoteOfDay')), isEmpty);
+    expect(_key('today-quote-card'), findsOneWidget);
+    expect(find.text('“$_todayText”'), findsOneWidget);
+    await tester.tap(find.text('“$_todayText”'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuotesScreen), findsOneWidget);
   });
 
   testWidgets('Quotes: today and past days, newest first, loved state', (

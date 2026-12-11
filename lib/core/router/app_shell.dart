@@ -7,7 +7,7 @@ import '../../features/projects/ui/missed_block_sheet.dart';
 import '../../features/onboarding/onboarding_providers.dart';
 import 'app_routes.dart';
 
-/// Bottom-navigation shell for the Today / Week / Goals tabs.
+/// Bottom-navigation shell for the Today / Week / Projects tabs.
 ///
 /// App-wide overlays can be added around the [navigationShell] here.
 class AppShell extends ConsumerStatefulWidget {
@@ -115,7 +115,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             key: ValueKey('tab-goals'),
             icon: Icon(Icons.flag_outlined),
             selectedIcon: Icon(Icons.flag_rounded),
-            label: 'Goals',
+            label: 'Projects',
           ),
         ],
       ),
