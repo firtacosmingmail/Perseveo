@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { HOME_DESCRIPTION, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
+import { STORES } from "@/lib/stores";
 import "./globals.css";
 
-// Self-hosted at build time by next/font: visitors never call Google Fonts.
+// Self-hosted at build time by next/font: visitors never call Google Fonts,
+// and the size-adjusted fallback avoids layout shift while they load.
 const fredoka = Fredoka({
   subsets: ["latin"],
   weight: ["500", "600"],
@@ -19,17 +23,26 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://perseveo.csmf.ro"),
-  title: { default: "Perseveo", template: "%s · Perseveo" },
-  description:
-    "Perseveo helps you finish a goal: plan it, book time for it, focus, and keep the habits that serve it.",
-  icons: { icon: "/icon.svg" },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: HOME_DESCRIPTION,
+  applicationName: SITE_NAME,
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   openGraph: {
-    siteName: "Perseveo",
+    siteName: SITE_NAME,
     type: "website",
     locale: "en_US",
-    images: [{ url: "/og-image.png", width: 1024, height: 500, alt: "Perseveo: Finish one goal, one block at a time." }],
+    images: [OG_IMAGE],
   },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE] },
+  // Smart App Banner in iPhone Safari, once the App Store listing is live.
+  ...(STORES.appStoreId ? { itunes: { appId: STORES.appStoreId } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -44,6 +57,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${fredoka.variable} ${nunito.variable}`}>
       <body>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
+        <SiteHeader />
         {children}
         <SiteFooter />
       </body>

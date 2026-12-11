@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { openGraph, SUPPORT_EMAIL, TERMS_EFFECTIVE_DATE } from "@/lib/site";
+import { pageMetadata, SUPPORT_EMAIL, TERMS_EFFECTIVE_DATE } from "@/lib/site";
 
-const TITLE = "Terms of Service";
-const DESCRIPTION =
-  "The terms for using Perseveo, the free goal, focus and habit app by VV Software: accounts, acceptable use, ads, your data and your rights.";
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: "/terms" },
-  openGraph: openGraph("Perseveo Terms of Service", DESCRIPTION, "/terms"),
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of Service",
+  socialTitle: "Perseveo Terms of Service",
+  description:
+    "The terms for using Perseveo, the free goal, focus and habit app by VV Software: accounts, acceptable use, ads, your data and your rights.",
+  path: "/terms",
+});
 
 const MAIL = `mailto:${SUPPORT_EMAIL}`;
 

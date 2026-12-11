@@ -6,19 +6,76 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 
 | Route | What it is |
 |---|---|
-| `/` | Marketing page (App Store **Marketing URL**): the mountain-and-flag mark, "Perseveo", the tagline "Finish one goal, one block at a time.", five feature points (from `docs/store/play-listing.md`), "free with a few small ads", links to Support, Privacy and Delete account. Store badges are a commented placeholder until the listings are live. |
+| `/` | Landing page (App Store **Marketing URL**), built from the design (see [Landing page](#landing-page)): hero "Finish the goal you keep putting off.", How it works, four feature rows with store screenshots, trust row, FAQ, closing call to action. |
 | `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
 | `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
-| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts`: set it to the day the page goes live |
+| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (11 December 2026, the day it went live; change it with every revision) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
 
-Every page has the shared footer (`components/SiteFooter.tsx`, rendered by
-`app/layout.tsx`): Support · Privacy · Terms · Delete account · © 2026 VV
-Software. `/`, `/support` and `/terms` set their own title, description,
-canonical URL and Open Graph tags
-(`lib/site.ts`); the share image is `public/og-image.png`, a copy of
-`docs/store/feature-graphic.png`.
+Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
+works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
+footer (`components/SiteFooter.tsx`: Support · Privacy · Terms · Delete
+account · © 2026 VV Software), both rendered by `app/layout.tsx`.
+
+## Landing page
+
+Source: the design **"Perseveo landing page.html"** (Google Drive,
+`Work/projects/Perseveo/web/`, desktop 1440 and phone 390 boards), and the
+checklist next to it ("best practices and visibility checklist"). The design
+file is a self-unpacking bundle; its screenshots were extracted to
+`public/screens/*.webp` (640×1390) and its fonts are the same Fredoka/Nunito
+that `next/font` self-hosts.
+
+| Part | Where |
+|---|---|
+| Page and sections | `app/page.tsx` |
+| Copy (steps, features, trust, FAQ) | `lib/landing.ts` (the FAQ also feeds the FAQPage JSON-LD) |
+| Styles (design tokens, ≤767px phone layout, dark palette, focus, reduced motion) | `app/globals.css`, "Landing page" section |
+| Store buttons, QR code, sticky install bar | `components/StoreCta.tsx`, `PlatformStores.tsx`, `StickyInstallBar.tsx`, `lib/qr.ts` |
+| Store links | `lib/stores.ts` |
+
+Facts follow `docs/store/play-listing.md`: free with a few small ads, no
+purchases, prices or AI, and no ratings, quotes or numbers we don't have
+(the design's rating strip and testimonials are left out until real ones
+exist, with permission).
+
+**Before launch** (`STORES` all `null`, today) the call to action is
+"Coming soon to the App Store / Google Play" (not links) plus "Email me when
+it's out" (a mailto to the support address). **At launch** fill in
+`appStoreId`, `appStoreUrl` and `playStoreUrl` in `lib/stores.ts` and the
+page switches by itself: store links in the hero and closing band, iPhone
+sees only the App Store and Android only Google Play, computers see both
+plus a QR code (to this site, `utm_medium=qr`), a sticky install bar on
+phones, the Smart App Banner (`apple-itunes-app`), and the store URLs in the
+JSON-LD `sameAs`. Swap the drawn badges for Apple's and Google's official
+badge artwork then.
+
+## SEO files
+
+| What | Where | Update when |
+|---|---|---|
+| Title, description, canonical, Open Graph, Twitter card | `pageMetadata()` in `lib/site.ts`, called by each page; home title/description are `HOME_TITLE` / `HOME_DESCRIPTION` (≤ 60 / ≤ 155 chars, tested) | copy changes |
+| `robots.txt` | `app/robots.ts` (allow all, links the sitemap; the delete-account callback stays out of search with its own `noindex`) | rarely |
+| `sitemap.xml` | `app/sitemap.ts` (`PAGES`) | add every new public page; bump `lastModified` when a page changes |
+| JSON-LD (Organization, WebSite, MobileApplication, FAQPage) | `lib/jsonld.ts` | store URLs go live (automatic via `lib/stores.ts`); add `aggregateRating` only with real ratings |
+| Share image 1200×630 | `public/og-image.png`, source `scripts/og-image.html` | headline or screenshots change |
+| Icons | `public/favicon.ico`, `favicon-32.png`, `icon.svg`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `logo-96.png`, all from `assets/icon/icon_1024.png` | the app icon changes |
+| Headers | `next.config.ts`: `Referrer-Policy: strict-origin-when-cross-origin` everywhere (so the store consoles see the site as referrer), `no-referrer` on `/delete-account*` (the callback URL carries a sign-in code); no framing anywhere | rarely |
+
+Re-render the share image with Chrome (from `web-app/`):
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+  --force-device-scale-factor=1 --window-size=1200,630 --virtual-time-budget=3000 \
+  --screenshot=public/og-image.png "file://$PWD/scripts/og-image.html"
+```
+
+Icons, e.g. `sips -z 180 180 ../assets/icon/icon_1024.png --out public/apple-touch-icon.png`.
+
+No analytics or trackers are on the site (the privacy policy says so). Adding
+cookieless analytics is a decision for the owner, and the policy must be
+updated with it.
 
 Store URLs (App Store Connect → App Information / version page):
 
@@ -117,7 +174,7 @@ pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint
 pnpm test        # Vitest: tests/*.test.ts(x), Supabase and fetch mocked
 pnpm build
-pnpm start -p 4317   # then curl /, /support, /privacy, /terms, /delete-account
+pnpm start -p 4317   # then curl /, /support, /privacy, /terms, /delete-account, /robots.txt, /sitemap.xml
 ```
 
 ## Deploy (Vercel)
@@ -199,8 +256,10 @@ Things to know:
 
 ### After deploying, check
 
-- `/`, `/support`, `/privacy`, `/delete-account` return 200 over HTTPS,
-  with the right titles and the footer links.
+- `/`, `/support`, `/privacy`, `/delete-account`, `/robots.txt` and
+  `/sitemap.xml` return 200 over HTTPS, with the right titles and the footer
+  links. Check the share card (e.g. opengraph.xyz), the JSON-LD (Google Rich
+  Results Test) and PageSpeed Insights (mobile LCP ≤ 2.5 s, CLS ≤ 0.1).
 - End to end with a **throwaway** account only: sign up and confirm, ask for
   the link, open it in the same browser, type DELETE, then confirm the account
   can no longer sign in.

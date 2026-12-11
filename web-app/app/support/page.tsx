@@ -1,24 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { openGraph, SUPPORT_EMAIL } from "@/lib/site";
+import { pageMetadata, SUPPORT_EMAIL } from "@/lib/site";
 
 const TITLE = "Support";
 const DESCRIPTION =
   "Get help with Perseveo: how to contact us, signing in, reminders, exporting your plan and deleting your account.";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: TITLE,
+  socialTitle: "Perseveo support",
   description: DESCRIPTION,
-  alternates: { canonical: "/support" },
-  openGraph: openGraph("Perseveo support", DESCRIPTION, "/support"),
-};
+  path: "/support",
+});
 
 const MAIL = `mailto:${SUPPORT_EMAIL}?subject=Perseveo%20support`;
 
 export default function SupportPage() {
   return (
     <div className="shell doc-page">
-      <main className="card doc">
+      <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Perseveo support</h1>
         <p className="updated">Questions, problems or ideas: we&apos;re happy to help.</p>
