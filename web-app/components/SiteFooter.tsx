@@ -10,6 +10,8 @@ export function SiteFooter() {
           <span aria-hidden="true"> · </span>
           <Link href="/privacy">Privacy</Link>
           <span aria-hidden="true"> · </span>
+          <Link href="/terms">Terms</Link>
+          <span aria-hidden="true"> · </span>
           <Link href="/delete-account">Delete account</Link>
         </nav>
         <span>© 2026 VV Software · Perseveo</span>

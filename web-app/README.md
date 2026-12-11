@@ -9,13 +9,14 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 | `/` | Landing page (App Store **Marketing URL**), built from the design (see [Landing page](#landing-page)): hero "Finish the goal you keep putting off.", How it works, four feature rows with store screenshots, trust row, FAQ, closing call to action. |
 | `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
 | `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
+| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (11 December 2026, the day it went live; change it with every revision) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
 
 Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
 works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
-footer (`components/SiteFooter.tsx`: Support · Privacy · Delete account ·
-© 2026 VV Software), both rendered by `app/layout.tsx`.
+footer (`components/SiteFooter.tsx`: Support · Privacy · Terms · Delete
+account · © 2026 VV Software), both rendered by `app/layout.tsx`.
 
 ## Landing page
 
@@ -83,6 +84,7 @@ Store URLs (App Store Connect → App Information / version page):
 | Support URL | `https://perseveo.csmf.ro/support` (*live after the deploy task*) |
 | Marketing URL | `https://perseveo.csmf.ro/` (*live after the deploy task*) |
 | Privacy policy URL | `https://perseveo.csmf.ro/privacy` |
+| Terms of Service (EULA note in the description, and Play listing) | `https://perseveo.csmf.ro/terms` (*live after merge*) |
 
 Stack: Next.js 16 (App Router, TypeScript strict, ESLint), pnpm,
 `@supabase/supabase-js`, Vitest + Testing Library. Styles come from
@@ -172,7 +174,7 @@ pnpm typecheck   # next typegen && tsc --noEmit
 pnpm lint
 pnpm test        # Vitest: tests/*.test.ts(x), Supabase and fetch mocked
 pnpm build
-pnpm start -p 4317   # then curl /, /support, /privacy, /delete-account, /robots.txt, /sitemap.xml
+pnpm start -p 4317   # then curl /, /support, /privacy, /terms, /delete-account, /robots.txt, /sitemap.xml
 ```
 
 ## Deploy (Vercel)

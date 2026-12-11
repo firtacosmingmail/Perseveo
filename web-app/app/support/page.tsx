@@ -103,7 +103,8 @@ export default function SupportPage() {
           tasks, time blocks, focus sessions, habits and check-ins, so they
           survive a reinstall or a new phone. Reminders and widgets stay on your
           device. The full list is in the{" "}
-          <Link href="/privacy">privacy policy</Link>.
+          <Link href="/privacy">privacy policy</Link>. The rules for using the
+          app are in the <Link href="/terms">Terms of Service</Link>.
         </p>
 
         <div className="brand">

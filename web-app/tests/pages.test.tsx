@@ -2,8 +2,11 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Home, { metadata as homeMetadata } from "@/app/page";
 import SupportPage, { metadata as supportMetadata } from "@/app/support/page";
+import TermsPage, { metadata as termsMetadata } from "@/app/terms/page";
+import DeleteAccountPage from "@/app/delete-account/page";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { TERMS_EFFECTIVE_DATE } from "@/lib/site";
 
 function link(name: RegExp, root: HTMLElement = document.body) {
   return within(root).getByRole("link", { name });
@@ -168,12 +171,76 @@ describe("Support page", () => {
   });
 });
 
+describe("Terms page", () => {
+  it("shows the title, the effective date and the provider", () => {
+    render(<TermsPage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
+    expect(screen.getByText(`Perseveo · effective ${TERMS_EFFECTIVE_DATE}`)).toBeInTheDocument();
+    expect(TERMS_EFFECTIVE_DATE).toBe("11 December 2026");
+    expect(screen.getAllByText(/VV Software/).length).toBeGreaterThan(0);
+  });
+
+  it("has the key sections", () => {
+    render(<TermsPage />);
+    for (const h of [
+      /accepting these terms/i,
+      /the service, and changes/i,
+      /^3\. your account$/i,
+      /acceptable use/i,
+      /your content and your data/i,
+      /ads, and future purchases/i,
+      /additional terms for the ios app \(apple\)/i,
+      /your licence to use it/i,
+      /third-party services/i,
+      /no medical or professional advice/i,
+      /disclaimers and limitation of liability/i,
+      /deleting your account/i,
+      /changes to these terms/i,
+      /governing law/i,
+      /^15\. contact$/i,
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name: h })).toBeInTheDocument();
+    }
+    expect(screen.getByText(/you must be at least/i, { selector: "p" })).toHaveTextContent(/13 years old/);
+    expect(screen.getByText(/third-party beneficiaries/i)).toBeInTheDocument();
+    expect(screen.getByText(/laws of/i, { selector: "p" })).toHaveTextContent(/Romania/);
+  });
+
+  it("links the contact mailto, the privacy policy and the deletion page", () => {
+    render(<TermsPage />);
+    const mails = screen.getAllByRole("link", { name: /vvsoftware2022@gmail\.com/i });
+    expect(mails.length).toBeGreaterThan(0);
+    for (const m of mails) expect(m).toHaveAttribute("href", "mailto:vvsoftware2022@gmail.com");
+    const privacy = screen.getAllByRole("link", { name: /privacy policy/i }).map((a) => a.getAttribute("href"));
+    expect(privacy).toContain("/privacy");
+    expect(link(/perseveo\.csmf\.ro\/delete-account/i)).toHaveAttribute("href", "/delete-account");
+  });
+
+  it("has a title, a description, a canonical URL and Open Graph tags", () => {
+    expect(termsMetadata.title).toBe("Terms of Service");
+    expect(termsMetadata.description).toMatch(/terms/i);
+    expect(termsMetadata.alternates).toEqual({ canonical: "/terms" });
+    expect(termsMetadata.openGraph).toMatchObject({ url: "/terms" });
+  });
+});
+
+describe("Links to the terms", () => {
+  it("support and delete-account link to /terms", () => {
+    const { unmount } = render(<SupportPage />);
+    expect(link(/terms of service/i)).toHaveAttribute("href", "/terms");
+    unmount();
+    render(<DeleteAccountPage />);
+    expect(link(/terms of service/i)).toHaveAttribute("href", "/terms");
+  });
+});
+
 describe("SiteFooter", () => {
-  it("links to Support, Privacy and Delete account and shows the copyright", () => {
+  it("links to Support, Privacy, Terms and Delete account and shows the copyright", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     expect(link(/^support$/i, footer)).toHaveAttribute("href", "/support");
     expect(link(/^privacy$/i, footer)).toHaveAttribute("href", "/privacy");
+    expect(link(/^terms$/i, footer)).toHaveAttribute("href", "/terms");
     expect(link(/^delete account$/i, footer)).toHaveAttribute("href", "/delete-account");
     expect(footer).toHaveTextContent("© 2026 VV Software");
     expect(within(footer).queryByRole("link", { name: /blog/i })).toBeNull();

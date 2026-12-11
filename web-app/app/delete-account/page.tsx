@@ -31,7 +31,8 @@ export default function DeleteAccountPage() {
         <RequestLinkForm />
         <Fallback />
         <div className="brand">
-          <Link href="/">Perseveo</Link> · <Link href="/privacy#delete-account">Privacy policy</Link>
+          <Link href="/">Perseveo</Link> · <Link href="/privacy#delete-account">Privacy policy</Link> ·{" "}
+          <Link href="/terms">Terms of Service</Link>
         </div>
       </main>
     </div>

@@ -21,6 +21,12 @@ export const OG_IMAGE = {
 };
 
 /**
+ * EFFECTIVE DATE of the Terms of Service (/terms). It must be the day the
+ * page goes live: update it at merge/deploy time if that is not this date.
+ */
+export const TERMS_EFFECTIVE_DATE = "11 December 2026";
+
+/**
  * Open Graph for one page. Next replaces (not merges) the layout's
  * openGraph when a page sets its own, so every page repeats the image.
  */

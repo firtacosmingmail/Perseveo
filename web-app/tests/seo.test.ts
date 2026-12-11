@@ -10,6 +10,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { metadata as layoutMetadata } from "@/app/layout";
 import { metadata as privacyMetadata } from "@/app/privacy/page";
+import { metadata as termsMetadata } from "@/app/terms/page";
 import { metadata as deleteMetadata } from "@/app/delete-account/page";
 import { metadata as callbackMetadata } from "@/app/delete-account/callback/page";
 import { metadata as homeMetadata } from "@/app/page";
@@ -33,6 +34,7 @@ describe("sitemap.xml", () => {
       "https://perseveo.csmf.ro/",
       "https://perseveo.csmf.ro/support",
       "https://perseveo.csmf.ro/privacy",
+      "https://perseveo.csmf.ro/terms",
       "https://perseveo.csmf.ro/delete-account",
     ]);
     for (const e of entries) expect(e.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -41,7 +43,7 @@ describe("sitemap.xml", () => {
 
 describe("page metadata", () => {
   it("gives every page a unique title", () => {
-    const titles = [homeMetadata, supportMetadata, privacyMetadata, deleteMetadata, callbackMetadata].map((m) =>
+    const titles = [homeMetadata, supportMetadata, privacyMetadata, termsMetadata, deleteMetadata, callbackMetadata].map((m) =>
       JSON.stringify(m.title),
     );
     expect(new Set(titles).size).toBe(titles.length);
@@ -52,6 +54,7 @@ describe("page metadata", () => {
       [homeMetadata, "/"],
       [supportMetadata, "/support"],
       [privacyMetadata, "/privacy"],
+      [termsMetadata, "/terms"],
       [deleteMetadata, "/delete-account"],
     ] as const) {
       expect(m.alternates).toEqual({ canonical: path === "/" ? "https://perseveo.csmf.ro/" : path });

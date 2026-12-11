@@ -10,6 +10,7 @@ const PAGES: { path: string; lastModified: string; priority: number }[] = [
   { path: "/", lastModified: "2026-12-09", priority: 1 },
   { path: "/support", lastModified: "2026-12-09", priority: 0.6 },
   { path: "/privacy", lastModified: "2026-12-07", priority: 0.4 },
+  { path: "/terms", lastModified: "2026-12-11", priority: 0.4 },
   { path: "/delete-account", lastModified: "2026-12-07", priority: 0.3 },
 ];
 
