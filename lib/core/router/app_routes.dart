@@ -7,7 +7,7 @@ abstract final class AppRoutes {
   /// Week tab: the Work split week, with the month grid behind a toggle.
   static const week = '/week';
 
-  /// Goals tab: the list of projects (active + archived) and their goals.
+  /// Projects tab (labelled "Goals" before): the list of projects (active + archived) and their goals.
   static const projects = '/projects';
 
   /// Every habit (today's, the others and the archived ones), stacked on
