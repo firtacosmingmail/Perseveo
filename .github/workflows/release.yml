@@ -1,32 +1,47 @@
-# Release pipeline: create and push a branch named release/VX.Y.Z (or
-# release/vX.Y.Z) and this workflow
-#   1. sets pubspec.yaml to X.Y.Z+BUILD (BUILD = max(current + 1, run number))
-#      and pushes that commit to the release branch,
+# Production release pipeline. Create and push a branch named release/vX.Y.Z
+# (release/VX.Y.Z and release/X.Y.Z work too):
+#
+#   git switch -c release/v1.0.2 && git push -u origin release/v1.0.2
+#
+# and this workflow
+#   1. sets pubspec.yaml to X.Y.Z+BUILD, BUILD = run number + BUILD_NUMBER_OFFSET
+#      (see .github/scripts/bump_version.sh), and pushes that commit to the
+#      same release branch (skipped when pubspec already has it),
 #   2. opens a PR from the release branch into main (if none is open),
 #   3. runs flutter analyze and flutter test (both builds wait for them),
-#   4. builds a signed App Bundle and uploads it to the Google Play alpha track,
-#   5. builds a signed IPA (app + widget extension) and uploads it to TestFlight.
-# See README "Release CI" for the secrets it needs and the one-time setup.
+#   4. in parallel: builds a signed App Bundle and uploads it to Google Play
+#      (track PLAY_TRACK, default beta = open testing), and builds a signed IPA
+#      (app + widget extension) and uploads it to TestFlight,
+#   5. when both uploads succeeded, creates or updates a *draft* GitHub Release
+#      vX.Y.Z with the AAB and IPA attached (drafts are private to the repo's
+#      collaborators; publishing it creates the tag).
+# See README "Release CI" for the secrets and variables it needs.
 #
-# It runs when a release branch is *created*. To run it again on an existing
-# release branch (after pushing a fix), use "Run workflow" (workflow_dispatch)
-# and pick that branch: it sets a new build number and publishes again.
+# Every push to a release branch publishes a new build (new build number). To
+# publish again without a new commit, use "Run workflow" (workflow_dispatch)
+# and pick the release branch.
 #
-# Loop prevention: the version job commits as github-actions[bot] and pushes
-# with GITHUB_TOKEN. GitHub never starts workflow runs for pushes made with
-# GITHUB_TOKEN, and that push is not a branch creation anyway. The `if:` on the
-# version job also skips runs by the bot or whose head commit is the version
-# commit. When it skips, every other job skips too.
+# Loop prevention (three layers): the version commit is pushed with
+# GITHUB_TOKEN, and GitHub never starts workflow runs for GITHUB_TOKEN pushes;
+# its message contains [skip ci]; and the version job's `if:` skips pushes by
+# github-actions[bot] or whose head commit is a version commit. When the
+# version job skips, every other job skips too.
+#
+# This repository is public, so its Actions logs are public: never echo a
+# secret, a decoded file or key.properties. GitHub masks secret values, but
+# not values derived from them.
 name: Release
 
 on:
   push:
     branches:
-      - 'release/V*'
       - 'release/v*'
+      - 'release/V*'
+      - 'release/[0-9]*'
   workflow_dispatch:
 
-# One release run per branch at a time; a second one waits for the first.
+# One release run per branch at a time. A newer push waits for the running
+# one (never cancel a run in the middle of a store upload).
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -35,33 +50,41 @@ permissions:
   contents: read
 
 env:
-  # Keep in step with the Flutter used for development (.metadata / README).
-  # 3.44+ is required: iOS plugins are built with Swift Package Manager (no
-  # CocoaPods) and pubspec.yaml requires flutter >=3.44.0.
+  # Keep in step with the Flutter used for development (README). 3.44+ is
+  # required: iOS plugins are built with Swift Package Manager (no CocoaPods)
+  # and pubspec.yaml requires flutter >=3.44.0.
   FLUTTER_VERSION: '3.47.0'
   VERSION_COMMIT_PREFIX: 'chore(release): set version to'
   BASE_BRANCH: main
+  PACKAGE_NAME: ro.csm.perseveo
+  # Production build defines. Release builds already default to the prod
+  # environment (lib/core/config/env.dart); ENV=prod makes it explicit.
+  DART_DEFINES: '--dart-define=ENV=prod'
 
 jobs:
   version:
     name: Set version
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.created &&
+      (github.event_name == 'push' &&
+       !github.event.deleted &&
        github.actor != 'github-actions[bot]' &&
+       !contains(github.event.head_commit.message, '[skip ci]') &&
        !startsWith(github.event.head_commit.message, 'chore(release): set version to'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
       version: ${{ steps.bump.outputs.version }}
       version_name: ${{ steps.bump.outputs.version_name }}
+      build_number: ${{ steps.bump.outputs.build_number }}
     steps:
       - name: Check that this is a branch
         if: github.ref_type != 'branch'
         run: |
-          echo "::error::Run this workflow on a release/VX.Y.Z branch, not a ${{ github.ref_type }}"
+          echo "::error::Run this workflow on a release/vX.Y.Z branch, not a ${{ github.ref_type }}"
           exit 1
 
       - name: Check out the release branch
@@ -74,20 +97,32 @@ jobs:
         env:
           BRANCH: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
-        run: .github/scripts/bump_version.sh "$BRANCH" pubspec.yaml "$RUN_NUMBER"
+          # Repository variable; the default puts the first CI build (run 1 →
+          # 101) above the manual uploads (1.0.1+2).
+          BUILD_NUMBER_OFFSET: ${{ vars.BUILD_NUMBER_OFFSET || '100' }}
+        run: |
+          [[ "$BUILD_NUMBER_OFFSET" =~ ^[0-9]+$ ]] \
+            || { echo "::error::BUILD_NUMBER_OFFSET must be a non-negative integer"; exit 1; }
+          build=$((RUN_NUMBER + 10#$BUILD_NUMBER_OFFSET))
+          .github/scripts/bump_version.sh "$BRANCH" pubspec.yaml "$build"
 
       - name: Commit and push
         id: commit
         env:
           BRANCH: ${{ github.ref_name }}
           VERSION: ${{ steps.bump.outputs.version }}
+          CHANGED: ${{ steps.bump.outputs.changed }}
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add pubspec.yaml
-          git commit -m "${VERSION_COMMIT_PREFIX} ${VERSION}"
-          # Fails (instead of overwriting) if the branch moved since checkout.
-          git push origin "HEAD:refs/heads/${BRANCH}"
+          if [ "$CHANGED" = true ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add pubspec.yaml
+            git commit -m "${VERSION_COMMIT_PREFIX} ${VERSION} [skip ci]"
+            # Fails (instead of overwriting) if the branch moved since checkout.
+            git push origin "HEAD:refs/heads/${BRANCH}"
+          else
+            echo "pubspec.yaml already has ${VERSION}; nothing to commit."
+          fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "### Version ${VERSION} ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
 
@@ -95,6 +130,7 @@ jobs:
     name: Open PR into main
     needs: version
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
@@ -105,6 +141,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
           VERSION: ${{ needs.version.outputs.version }}
+          TRACK: ${{ vars.PLAY_TRACK || 'beta' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           existing="$(gh pr list --head "$BRANCH" --base "$BASE_BRANCH" --state open --json url --jq '.[0].url')"
@@ -112,9 +149,15 @@ jobs:
             echo "PR already open: $existing" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          body="$(printf 'Release %s.\n\n- Android: signed AAB to the Google Play **alpha** track\n- iOS: signed IPA to **TestFlight**\n\nBuilt by %s' "$VERSION" "$RUN_URL")"
-          url="$(gh pr create --base "$BASE_BRANCH" --head "$BRANCH" --title "Release ${VERSION}" --body "$body")"
-          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+          body="$(printf 'Release %s.\n\n- Android: signed AAB to the Google Play **%s** track\n- iOS: signed IPA to **TestFlight**\n\nBuilt by %s' "$VERSION" "$TRACK" "$RUN_URL")"
+          # Needs "Allow GitHub Actions to create and approve pull requests"
+          # (Settings → Actions → General). Without it, warn: the builds don't
+          # depend on this job.
+          if url="$(gh pr create --base "$BASE_BRANCH" --head "$BRANCH" --title "Release ${VERSION}" --body "$body")"; then
+            echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Could not open the release PR. Enable Settings → Actions → General → Workflow permissions → 'Allow GitHub Actions to create and approve pull requests', or open it by hand."
+          fi
 
   checks:
     name: Analyze and test
@@ -144,7 +187,7 @@ jobs:
         run: flutter test
 
   android:
-    name: Android → Play alpha
+    name: Android → Google Play
     needs: [version, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -194,15 +237,16 @@ jobs:
         env:
           # Fail instead of falling back to the debug key.
           ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release $DART_DEFINES
 
       - name: Check the bundle is not debug-signed
         run: |
           signer="$(keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab)"
-          echo "$signer" | grep -E 'Owner:|SHA256:' | head -n 2
           if echo "$signer" | grep -q 'CN=Android Debug'; then
             echo "::error::app-release.aab is signed with the debug key"; exit 1
           fi
+          # The upload certificate's fingerprint is public information.
+          echo "$signer" | grep -m1 'SHA256:'
 
       # Before the Play upload, so the signed bundle can be downloaded and
       # uploaded by hand (the very first Play upload must be manual).
@@ -213,17 +257,25 @@ jobs:
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14
 
-      - name: Upload to Play alpha track
+      - name: Check the Play service account secret
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::secret PLAY_SERVICE_ACCOUNT_JSON is not set"; exit 1; }
+
+      - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: ro.csm.perseveo
+          packageName: ${{ env.PACKAGE_NAME }}
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          track: alpha
+          # beta = open testing; alpha = closed testing; internal; production.
+          track: ${{ vars.PLAY_TRACK || 'beta' }}
           releaseName: ${{ needs.version.outputs.version }}
-          # 'completed' rolls out to alpha testers right away. Set the repo
-          # variable PLAY_RELEASE_STATUS=draft while the app is still a draft
-          # in Play Console (Play rejects 'completed' for draft apps).
+          # 'completed' rolls out to the track's testers right away. Set the
+          # repo variable PLAY_RELEASE_STATUS=draft while the app is still a
+          # draft in Play Console (Play rejects 'completed' for draft apps),
+          # or to review each release in Play Console before rolling it out.
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 
       - name: Remove signing material
@@ -233,8 +285,9 @@ jobs:
   ios:
     name: iOS → TestFlight
     needs: [version, checks]
-    # Xcode 26 (iOS 26 SDK) is required for App Store Connect uploads;
-    # macos-26 ships it. Bump both together when Apple raises the bar.
+    # App Store Connect only accepts builds made with the iOS 26 SDK (Xcode
+    # 26+). Pinned to the macos-26 image rather than macos-latest, which may
+    # still point at an older image with an older default Xcode.
     runs-on: macos-26
     timeout-minutes: 90
     env:
@@ -249,7 +302,7 @@ jobs:
       - name: Select Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '26.6'
+          xcode-version: latest-stable
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -320,7 +373,7 @@ jobs:
           ios/scripts/ci_install_profile.sh "$RUNNER_TEMP/widgets.mobileprovision" "$WIDGETS_BUNDLE_ID" widgets \
             com.apple.security.application-groups
 
-      - name: Configure manual signing
+      - name: Configure manual signing (Runner + HabitQuestWidgets)
         env:
           RUNNER_PROFILE: ${{ steps.profiles.outputs.runner_name }}
           WIDGETS_PROFILE: ${{ steps.profiles.outputs.widgets_name }}
@@ -334,7 +387,7 @@ jobs:
           fi
 
       - name: Build IPA
-        run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
+        run: flutter build ipa --release $DART_DEFINES --export-options-plist=ios/ExportOptions.plist
 
       - name: Upload to TestFlight
         env:
@@ -378,3 +431,53 @@ jobs:
                   "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/${uuid}.mobileprovision"
           done
           rm -rf "$HOME/.appstoreconnect/private_keys"
+
+  github-release:
+    name: Draft GitHub Release
+    needs: [version, android, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Download the AAB and IPA
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*-${{ needs.version.outputs.version }}'
+          path: dist
+          merge-multiple: true
+
+      # A *draft* release: this repository is public, and drafts (with their
+      # files) are visible only to people with write access. Publishing the
+      # draft creates the tag vX.Y.Z on the version commit. Later builds of
+      # the same version update the draft (new target commit and files); a
+      # version whose release is already published is left alone.
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+          VERSION_NAME: ${{ needs.version.outputs.version_name }}
+          BUILD: ${{ needs.version.outputs.build_number }}
+          SHA: ${{ needs.version.outputs.sha }}
+          TRACK: ${{ vars.PLAY_TRACK || 'beta' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          tag="v${VERSION_NAME}"
+          # Same file names for every build of a version, so --clobber
+          # replaces the previous build's files on the draft.
+          mv dist/app-release.aab "dist/perseveo-${VERSION_NAME}.aab"
+          for f in dist/*.ipa; do mv "$f" "dist/perseveo-${VERSION_NAME}.ipa"; done
+          notes="$(printf 'Perseveo %s (build %s).\n\n- Google Play: **%s** track\n- iOS: **TestFlight**\n\nBuilt from %s by %s' "$VERSION_NAME" "$BUILD" "$TRACK" "$SHA" "$RUN_URL")"
+          if draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$draft" != true ]; then
+              echo "::notice::Release $tag is already published; not changing it."
+              exit 0
+            fi
+            gh release edit "$tag" --draft --target "$SHA" --title "Perseveo ${VERSION}" --notes "$notes"
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --draft --prerelease --target "$SHA" \
+              --title "Perseveo ${VERSION}" --notes "$notes"
+          fi
+          echo "Draft release $tag updated with build ${BUILD}" >> "$GITHUB_STEP_SUMMARY"
