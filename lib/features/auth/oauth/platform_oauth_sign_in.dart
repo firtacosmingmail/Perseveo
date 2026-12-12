@@ -30,6 +30,13 @@ String? _cleanDescription(String? description) {
   return d;
 }
 
+/// A cancellation that carries a GMS status code (e.g. "[16] Account reauth
+/// failed.") was not the user closing the sheet: Credential Manager reports
+/// an Android build whose package + signing SHA-1 has no OAuth client in
+/// Google Cloud (typically a Play build signed with the app-signing key)
+/// this way. A real user cancel has no "[NN]" status.
+final _gmsStatus = RegExp(r'^\[\d+\]');
+
 /// Maps a google_sign_in failure to our exceptions, keeping the SDK's code
 /// and description so the UI can show something actionable (never "null").
 @visibleForTesting
@@ -38,6 +45,13 @@ Exception mapGoogleSignInException(GoogleSignInException e) {
   final description = _cleanDescription(e.description);
   switch (e.code) {
     case GoogleSignInExceptionCode.canceled:
+      if (description != null && _gmsStatus.hasMatch(description)) {
+        return OAuthNotConfigured(
+          OAuthProvider.google,
+          code: code,
+          message: description,
+        );
+      }
       return const OAuthCancelled(OAuthProvider.google);
     case GoogleSignInExceptionCode.clientConfigurationError:
     case GoogleSignInExceptionCode.providerConfigurationError:

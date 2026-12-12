@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
-  description: "How the Perseveo app collects, uses and protects your data.",
-};
+  description: "How the Perseveo app collects, uses and protects your data: your account, your synced plan, ads and consent, and deleting your account.",
+  path: "/privacy",
+});
 
 const MAIL = "mailto:vvsoftware2022@gmail.com";
 const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20account%20deletion";
@@ -18,7 +20,7 @@ const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20accoun
 export default function PrivacyPage() {
   return (
     <div className="shell doc-page">
-      <main className="card doc">
+      <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
         <p className="updated">Perseveo · effective 7 December 2026</p>

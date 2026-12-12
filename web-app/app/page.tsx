@@ -1,85 +1,175 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { Mark } from "@/components/Mark";
-import { openGraph, TAGLINE } from "@/lib/site";
+import { StickyInstallBar } from "@/components/StickyInstallBar";
+import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
+import { homeJsonLd, jsonLdString } from "@/lib/jsonld";
+import { FAQ, FEATURES, SCREEN, STEPS, TRUST } from "@/lib/landing";
+import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/site";
+import { anyStoreLive, STORES } from "@/lib/stores";
 
-const TITLE = `Perseveo · ${TAGLINE}`;
-const DESCRIPTION =
-  "Perseveo helps you finish one goal: a guided setup books your work blocks, a reminder and a focus timer get you started, and the plan bends when life happens. Free for iOS and Android.";
+export const metadata: Metadata = pageMetadata({
+  title: HOME_TITLE,
+  absoluteTitle: true,
+  description: HOME_DESCRIPTION,
+  path: "/",
+});
 
-export const metadata: Metadata = {
-  title: { absolute: TITLE },
-  description: DESCRIPTION,
-  alternates: { canonical: "/" },
-  openGraph: openGraph(TITLE, DESCRIPTION, "/"),
-};
-
-const FEATURES: { icon: string; title: string; body: string }[] = [
-  {
-    icon: "🧭",
-    title: "Set up your goal in a few minutes",
-    body: "Say what you want to finish and by when, pick your days and times, and leave with your first week booked.",
-  },
-  {
-    icon: "🔔",
-    title: "A nudge, then Start focus",
-    body: "A reminder 15 minutes before each block, and a Start focus button when it begins.",
-  },
-  {
-    icon: "⏱️",
-    title: "A focus timer with breaks",
-    body: "Work and break phases that keep running when the app is closed. See every block of your week at a glance.",
-  },
-  {
-    icon: "🌱",
-    title: "Plans change, and that’s fine",
-    body: "Missed a block? Move it, do 10 minutes now, or let it go. No streak to lose.",
-  },
-  {
-    icon: "✅",
-    title: "Habits that serve your goal",
-    body: "Link small habits to your goal, check them off on Today, and export your plan whenever you like.",
-  },
-];
-
+/*
+  The landing page, from the design "Perseveo landing page.html" (Drive:
+  Work/projects/Perseveo/web), desktop 1440 and phone 390 boards. Copy
+  lives in lib/landing.ts; store links in lib/stores.ts.
+*/
 export default function Home() {
+  const live = anyStoreLive(STORES);
   return (
-    <div className="shell">
-      <main className="card landing grape">
-        <div className="hero">
-          <Mark size={120} />
-          <h1>Perseveo</h1>
-          <p className="tagline">{TAGLINE}</p>
-        </div>
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(homeJsonLd()) }} />
+      <main id="main" className="landing">
+        {/* HERO */}
+        <section id="top" className="hero-section" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <p className="eyebrow-chip">Goal planner · Focus timer · Habits</p>
+            <h1 id="hero-title">Finish the goal you keep putting off.</h1>
+            <p className="hero-lead wide-only">
+              Perseveo turns one goal into a plan and books your first week in a few minutes. A nudge
+              before each block, a focus timer when it starts, and a kind way back when plans change.
+            </p>
+            <p className="hero-lead phone-only">
+              One goal, a booked week, a nudge before each block and a focus timer when it starts.
+            </p>
+            <HeroStoreCta />
+            <ul className="hero-ticks">
+              <li>Free, with a few small ads</li>
+              <li>iPhone, iPad &amp; Android</li>
+              <li>Works offline</li>
+            </ul>
+          </div>
+          <div className="hero-art">
+            <div className="hero-sun" aria-hidden="true" />
+            <div className="phone phone-hero">
+              <Image
+                src="/screens/today.webp"
+                alt="Perseveo Today screen: the next work block with a Start focus button and today's habits"
+                width={SCREEN.width}
+                height={SCREEN.height}
+                sizes="(max-width: 767px) 232px, 296px"
+                quality={60}
+                preload
+              />
+            </div>
+            <div className="hero-toast" aria-hidden="true">
+              <span className="toast-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                  <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+                </svg>
+              </span>
+              <span>
+                <strong>In 15 min:</strong> Edit episodes · 13:00
+              </span>
+            </div>
+          </div>
+        </section>
 
-        <ul className="features">
-          {FEATURES.map((f) => (
-            <li key={f.title}>
-              <span className="feature-icon" aria-hidden="true">{f.icon}</span>
-              <div>
-                <h2>{f.title}</h2>
-                <p>{f.body}</p>
+        {/* PROBLEM */}
+        <section className="problem" aria-labelledby="problem-title">
+          <h2 id="problem-title">Most planners count what you missed. Perseveo plans around it.</h2>
+          <p>
+            To-do lists collect wishes. Streak apps punish one bad day. Perseveo puts real time on your
+            calendar for one goal, gets you started when that time comes, and helps you recover when
+            life gets in the way.
+          </p>
+        </section>
+
+        {/* HOW IT WORKS */}
+        <section id="how" className="how" aria-labelledby="how-title">
+          <h2 id="how-title">How it works</h2>
+          <ol className="steps">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className={`step step-${i + 1}`}>
+                <span className="step-number" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p className="wide-only">{s.body}</p>
+                  <p className="phone-only">{s.short}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* FEATURES */}
+        <section id="features" className="features-band" aria-labelledby="features-title">
+          <h2 id="features-title" className="visually-hidden">
+            Features
+          </h2>
+          <div className="feature-list">
+            {FEATURES.map((f, i) => (
+              <article key={f.id} id={f.id} className={`feature${i % 2 ? " flip" : ""}`}>
+                <div className="feature-copy">
+                  <p className="eyebrow">{f.eyebrow}</p>
+                  <h3>{f.title}</h3>
+                  <p className="feature-body">{f.body}</p>
+                </div>
+                <div className="phone phone-feature">
+                  <Image src={f.image.src} alt={f.image.alt} width={SCREEN.width} height={SCREEN.height} sizes="260px" />
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* TRUST */}
+        <section className="trust" aria-labelledby="trust-title">
+          <h2 id="trust-title" className="visually-hidden">
+            Your data and your choices
+          </h2>
+          <div className="trust-grid">
+            {TRUST.map((t) => (
+              <div key={t.title}>
+                <h3>{t.title}</h3>
+                <p>{t.body}</p>
               </div>
-            </li>
-          ))}
-        </ul>
+            ))}
+            <div>
+              <h3>You’re in control</h3>
+              <p>
+                Export your data, or <Link href="/delete-account">delete your account</Link> any time.
+              </p>
+            </div>
+          </div>
+        </section>
 
-        <p className="free-line">
-          Perseveo is <strong>free</strong>, with a few small ads.
-        </p>
+        {/* FAQ */}
+        <section id="faq" className="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">Questions</h2>
+          <div className="faq-list">
+            {FAQ.map((f, i) => (
+              <details key={f.q} open={i === 0}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
 
-        {/*
-          Store badges: add them here once the listings are live, e.g.
-          <a href="https://apps.apple.com/app/idXXXXXXXXXX">App Store badge</a>
-          <a href="https://play.google.com/store/apps/details?id=com.vvs.habitquest">Google Play badge</a>
-        */}
-
-        <div className="actions">
-          <Link className="pill" href="/support">Support</Link>
-          <Link className="pill quiet" href="/privacy">Privacy policy</Link>
-          <Link className="pill quiet" href="/delete-account">Delete account</Link>
-        </div>
+        {/* FINAL CTA */}
+        <section className="final-cta" aria-labelledby="final-title">
+          <div className="final-card">
+            <h2 id="final-title">Pick one goal. Book the first week tonight.</h2>
+            <p>
+              {live
+                ? "Setup takes a few minutes. It’s free."
+                : "Coming soon to iPhone, iPad and Android. Setup takes a few minutes, and it’s free."}
+            </p>
+            <BandStoreCta />
+          </div>
+        </section>
       </main>
-    </div>
+      {live && <StickyInstallBar stores={STORES} />}
+    </>
   );
 }

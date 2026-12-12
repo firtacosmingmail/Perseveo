@@ -1,0 +1,65 @@
+import { FAQ } from "@/lib/landing";
+import { HOME_DESCRIPTION, PUBLISHER, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
+import { STORES, storeUrls, type Stores } from "@/lib/stores";
+
+/**
+ * Structured data for the home page: Organization (the publisher), WebSite,
+ * MobileApplication (Google's SoftwareApplication rich result) and FAQPage.
+ * No aggregateRating until real ratings exist; the only price is 0 (free).
+ */
+export function homeJsonLd(stores: Stores = STORES) {
+  const org = `${SITE_URL}/#organization`;
+  const sameAs = storeUrls(stores);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": org,
+        name: PUBLISHER,
+        url: `${SITE_URL}/`,
+        logo: `${SITE_URL}/icon-512.png`,
+        email: SUPPORT_EMAIL,
+        ...(sameAs.length ? { sameAs } : {}),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/`,
+        inLanguage: "en",
+        publisher: { "@id": org },
+      },
+      {
+        "@type": "MobileApplication",
+        "@id": `${SITE_URL}/#app`,
+        name: SITE_NAME,
+        description: HOME_DESCRIPTION,
+        url: `${SITE_URL}/`,
+        image: `${SITE_URL}/icon-512.png`,
+        screenshot: `${SITE_URL}/screens/today.webp`,
+        operatingSystem: "iOS, iPadOS, Android",
+        // Google's supported list has no "Productivity"; Business is its nearest.
+        applicationCategory: "BusinessApplication",
+        inLanguage: "en",
+        publisher: { "@id": org },
+        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+        ...(sameAs.length ? { sameAs } : {}),
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${SITE_URL}/#faq`,
+        mainEntity: FAQ.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      },
+    ],
+  };
+}
+
+/** JSON for a <script type="application/ld+json">, safe against "</script>". */
+export function jsonLdString(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}

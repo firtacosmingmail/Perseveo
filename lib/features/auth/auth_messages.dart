@@ -16,10 +16,14 @@ String friendlyAuthError(Object error, {OAuthProvider? provider}) {
       return "Couldn't sign in with $label. Please try again.";
     }
     final detail = _detail(code, error.message);
-    // GMS 28444 / "Developer console is not set up correctly": the Google
-    // Cloud OAuth clients don't match this build; retrying won't help.
-    if (error.message.contains('28444') ||
-        error.message.contains('Developer console')) {
+    // GMS 28444 / "Developer console is not set up correctly" / [10]
+    // DEVELOPER_ERROR: the Google Cloud OAuth clients don't match this
+    // build's package + signing SHA-1; retrying won't help.
+    final m = error.message;
+    if (m.contains('28444') ||
+        m.startsWith('[10]') ||
+        m.contains('Developer console') ||
+        m.contains('Developer error')) {
       return "$label sign-in isn't set up correctly for this app ($detail).";
     }
     return "Couldn't sign in with $label ($detail). Please try again.";

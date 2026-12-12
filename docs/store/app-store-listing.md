@@ -61,6 +61,14 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   account.
 - Privacy policy URL: `https://perseveo.csmf.ro/privacy` (live;
   `https://csmf.ro/perseveo/privacy` still works too).
+- Terms of Service: `https://perseveo.csmf.ro/terms` (*live after merge*).
+  Section 7 contains Apple's minimum Licensed Application EULA terms. App
+  Store Connect has no Terms URL field: either keep Apple's standard EULA
+  (the default) and add a line at the end of the description, e.g.
+  `Terms of Service: https://perseveo.csmf.ro/terms`, or set it as a custom
+  EULA (App Information → License Agreement → Edit). A Terms link is
+  required in the description/metadata once auto-renewing subscriptions
+  exist.
 - Account deletion (App Review Guideline 5.1.1(v)): the in-app path
   (Profile → Delete account) is what Apple requires. The web page
   `https://perseveo.csmf.ro/delete-account` (live) is an extra: mention it

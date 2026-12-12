@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DeleteCallback } from "@/components/DeleteCallback";
 
 export const metadata: Metadata = {
-  title: "Delete your account",
+  title: "Confirm account deletion",
   robots: { index: false, follow: false },
 };
 

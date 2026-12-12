@@ -3,17 +3,19 @@ import Link from "next/link";
 import { DeletionList } from "@/components/DeletionList";
 import { Fallback } from "@/components/Fallback";
 import { RequestLinkForm } from "@/components/RequestLinkForm";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Delete your account",
   description:
     "Delete your Perseveo account and all its data: sign in with a link sent to your email, then confirm.",
-};
+  path: "/delete-account",
+});
 
 export default function DeleteAccountPage() {
   return (
     <div className="shell">
-      <main className="card wide danger-card">
+      <main id="main" className="card wide danger-card">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Delete your account</h1>
         <p>
@@ -29,7 +31,8 @@ export default function DeleteAccountPage() {
         <RequestLinkForm />
         <Fallback />
         <div className="brand">
-          <Link href="/">Perseveo</Link> · <Link href="/privacy#delete-account">Privacy policy</Link>
+          <Link href="/">Perseveo</Link> · <Link href="/privacy#delete-account">Privacy policy</Link> ·{" "}
+          <Link href="/terms">Terms of Service</Link>
         </div>
       </main>
     </div>

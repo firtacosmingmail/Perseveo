@@ -2,43 +2,135 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import Home, { metadata as homeMetadata } from "@/app/page";
 import SupportPage, { metadata as supportMetadata } from "@/app/support/page";
+import TermsPage, { metadata as termsMetadata } from "@/app/terms/page";
+import DeleteAccountPage from "@/app/delete-account/page";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
+import { TERMS_EFFECTIVE_DATE } from "@/lib/site";
 
 function link(name: RegExp, root: HTMLElement = document.body) {
   return within(root).getByRole("link", { name });
 }
 
-describe("Home (marketing page)", () => {
-  it("shows the name, the tagline, the mark and the feature points", () => {
+describe("Home (landing page)", () => {
+  it("has one h1 with the outcome headline and the design's sections", () => {
     render(<Home />);
-    expect(screen.getByRole("heading", { level: 1, name: "Perseveo" })).toBeInTheDocument();
-    expect(screen.getByText("Finish one goal, one block at a time.")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /perseveo logo/i })).toBeInTheDocument();
-    const features = screen.getAllByRole("listitem");
-    expect(features.length).toBeGreaterThanOrEqual(4);
-    expect(features.length).toBeLessThanOrEqual(5);
-    expect(screen.getByText(/15 minutes before/i)).toBeInTheDocument();
-    expect(screen.getByText(/start focus/i, { selector: "p" })).toBeInTheDocument();
-    expect(screen.getByText(/move it, do 10 minutes now, or let it go/i)).toBeInTheDocument();
-    expect(screen.getByText(/export your plan/i)).toBeInTheDocument();
+    const h1s = screen.getAllByRole("heading", { level: 1 });
+    expect(h1s).toHaveLength(1);
+    expect(h1s[0]).toHaveTextContent("Finish the goal you keep putting off.");
+    for (const name of [
+      /most planners count what you missed/i,
+      /^how it works$/i,
+      /^features$/i,
+      /^questions$/i,
+      /pick one goal\. book the first week tonight\./i,
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    }
+    for (const name of [
+      /set up in a few minutes/i,
+      /get nudged, then focus/i,
+      /bend, don.t break/i,
+      /work and breaks, built into every block/i,
+      /your week, booked for what matters/i,
+      /a kind way back when life happens/i,
+      /small habits that move the big goal/i,
+      /offline-first/i,
+      /you.re in control/i,
+    ]) {
+      expect(screen.getByRole("heading", { level: 3, name })).toBeInTheDocument();
+    }
   });
 
-  it("says it is free with small ads and links to support, privacy and deletion", () => {
-    render(<Home />);
-    expect(screen.getByText(/with a few small ads/i)).toHaveTextContent("Perseveo is free, with a few small ads.");
-    expect(link(/^support$/i)).toHaveAttribute("href", "/support");
-    expect(link(/privacy/i)).toHaveAttribute("href", "/privacy");
-    expect(link(/delete account/i)).toHaveAttribute("href", "/delete-account");
+  it("never skips a heading level", () => {
+    const { container } = render(<Home />);
+    const levels = [...container.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((h) => Number(h.tagName[1]));
+    for (let i = 1; i < levels.length; i++) {
+      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+    }
   });
 
-  it("has a title, a description and Open Graph tags", () => {
-    expect(homeMetadata.title).toEqual({ absolute: "Perseveo · Finish one goal, one block at a time." });
-    expect(homeMetadata.description).toMatch(/finish one goal/i);
+  it("states the facts: free with small ads, devices, offline; no ratings or testimonials", () => {
+    render(<Home />);
+    expect(screen.getByText("Free, with a few small ads")).toBeInTheDocument();
+    expect(screen.getByText("iPhone, iPad & Android")).toBeInTheDocument();
+    expect(screen.getByText("Works offline")).toBeInTheDocument();
+    const text = screen.getByRole("main").textContent ?? "";
+    expect(text).not.toMatch(/★|\[|rating|testimonial|\$\d|€\d|\bAI\b/i);
+  });
+
+  it("gives every screenshot a descriptive alt and lazy-loads all but the hero", () => {
+    render(<Home />);
+    const imgs = screen.getAllByRole("img").filter((i) => i.tagName === "IMG");
+    expect(imgs.length).toBe(5);
+    for (const img of imgs) {
+      expect(img.getAttribute("alt")!.length).toBeGreaterThan(10);
+      expect(img).toHaveAttribute("width");
+      expect(img).toHaveAttribute("height");
+    }
+    const hero = screen.getByAltText(/today screen/i);
+    expect(hero).not.toHaveAttribute("loading", "lazy");
+    for (const img of imgs.filter((i) => i !== hero)) {
+      expect(img).toHaveAttribute("loading", "lazy");
+    }
+  });
+
+  it("has no dead store buttons before launch: coming soon plus an email heads-up", () => {
+    render(<Home />);
+    expect(screen.queryByRole("link", { name: /app store/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /google play/i })).toBeNull();
+    expect(screen.getByText("App Store").closest(".store-badge")).toHaveTextContent("Coming soon to");
+    const notify = screen.getAllByRole("link", { name: /email me when it.s out/i });
+    expect(notify).toHaveLength(2);
+    for (const a of notify) expect(a.getAttribute("href")).toMatch(/^mailto:vvsoftware2022@gmail\.com\?subject=/);
+    expect(document.getElementById("get")).not.toBeNull();
+  });
+
+  it("answers the FAQ, first question open", () => {
+    const { container } = render(<Home />);
+    const details = container.querySelectorAll("#faq details");
+    expect(details).toHaveLength(5);
+    expect(details[0]).toHaveAttribute("open");
+    expect(screen.getByText("Is Perseveo free?")).toBeInTheDocument();
+    expect(screen.getByText(/pro features will come later; what you set up stays free/i)).toBeInTheDocument();
+  });
+
+  it("links to account deletion from the trust row", () => {
+    render(<Home />);
+    expect(link(/^delete your account$/i)).toHaveAttribute("href", "/delete-account");
+  });
+
+  it("embeds JSON-LD for the app, the publisher, the site and the FAQ", () => {
+    const { container } = render(<Home />);
+    const script = container.querySelector('script[type="application/ld+json"]');
+    const data = JSON.parse(script!.textContent!);
+    const types = data["@graph"].map((n: { "@type": string }) => n["@type"]);
+    expect(types).toEqual(["Organization", "WebSite", "MobileApplication", "FAQPage"]);
+  });
+
+  it("has a search-friendly title, description, canonical URL, Open Graph and Twitter card", () => {
+    expect(homeMetadata.title).toEqual({ absolute: "Perseveo — Goal Planner & Focus Timer for iPhone and Android" });
+    expect((homeMetadata.title as { absolute: string }).absolute.length).toBeLessThanOrEqual(60);
+    expect(String(homeMetadata.description).length).toBeLessThanOrEqual(155);
+    expect(homeMetadata.alternates).toEqual({ canonical: "https://perseveo.csmf.ro/" });
     expect(homeMetadata.openGraph).toMatchObject({
-      title: "Perseveo · Finish one goal, one block at a time.",
       url: "/",
-      images: [expect.objectContaining({ url: "/og-image.png" })],
+      images: [expect.objectContaining({ url: "/og-image.png", width: 1200, height: 630 })],
     });
+    expect(homeMetadata.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+});
+
+describe("SiteHeader", () => {
+  it("links home and to the landing's sections, with a no-JS phone menu", () => {
+    render(<SiteHeader />);
+    expect(link(/perseveo home/i)).toHaveAttribute("href", "/");
+    const main = screen.getByRole("navigation", { name: "Main" });
+    expect(link(/how it works/i, main)).toHaveAttribute("href", "/#how");
+    expect(link(/features/i, main)).toHaveAttribute("href", "/#features");
+    expect(link(/faq/i, main)).toHaveAttribute("href", "/#faq");
+    expect(link(/get the app/i, main)).toHaveAttribute("href", "/#get");
+    expect(screen.getByLabelText("Open menu").tagName).toBe("SUMMARY");
   });
 });
 
@@ -73,17 +165,84 @@ describe("Support page", () => {
   it("has a title, a description and Open Graph tags", () => {
     expect(supportMetadata.title).toBe("Support");
     expect(supportMetadata.description).toMatch(/contact/i);
-    expect(supportMetadata.openGraph).toMatchObject({ url: "/support" });
+    expect(supportMetadata.alternates).toEqual({ canonical: "/support" });
+    expect(supportMetadata.openGraph).toMatchObject({ url: "/support", title: "Perseveo support" });
+    expect(supportMetadata.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+});
+
+describe("Terms page", () => {
+  it("shows the title, the effective date and the provider", () => {
+    render(<TermsPage />);
+    expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
+    expect(screen.getByText(`Perseveo · effective ${TERMS_EFFECTIVE_DATE}`)).toBeInTheDocument();
+    expect(TERMS_EFFECTIVE_DATE).toBe("11 December 2026");
+    expect(screen.getAllByText(/VV Software/).length).toBeGreaterThan(0);
+  });
+
+  it("has the key sections", () => {
+    render(<TermsPage />);
+    for (const h of [
+      /accepting these terms/i,
+      /the service, and changes/i,
+      /^3\. your account$/i,
+      /acceptable use/i,
+      /your content and your data/i,
+      /ads, and future purchases/i,
+      /additional terms for the ios app \(apple\)/i,
+      /your licence to use it/i,
+      /third-party services/i,
+      /no medical or professional advice/i,
+      /disclaimers and limitation of liability/i,
+      /deleting your account/i,
+      /changes to these terms/i,
+      /governing law/i,
+      /^15\. contact$/i,
+    ]) {
+      expect(screen.getByRole("heading", { level: 2, name: h })).toBeInTheDocument();
+    }
+    expect(screen.getByText(/you must be at least/i, { selector: "p" })).toHaveTextContent(/13 years old/);
+    expect(screen.getByText(/third-party beneficiaries/i)).toBeInTheDocument();
+    expect(screen.getByText(/laws of/i, { selector: "p" })).toHaveTextContent(/Romania/);
+  });
+
+  it("links the contact mailto, the privacy policy and the deletion page", () => {
+    render(<TermsPage />);
+    const mails = screen.getAllByRole("link", { name: /vvsoftware2022@gmail\.com/i });
+    expect(mails.length).toBeGreaterThan(0);
+    for (const m of mails) expect(m).toHaveAttribute("href", "mailto:vvsoftware2022@gmail.com");
+    const privacy = screen.getAllByRole("link", { name: /privacy policy/i }).map((a) => a.getAttribute("href"));
+    expect(privacy).toContain("/privacy");
+    expect(link(/perseveo\.csmf\.ro\/delete-account/i)).toHaveAttribute("href", "/delete-account");
+  });
+
+  it("has a title, a description, a canonical URL and Open Graph tags", () => {
+    expect(termsMetadata.title).toBe("Terms of Service");
+    expect(termsMetadata.description).toMatch(/terms/i);
+    expect(termsMetadata.alternates).toEqual({ canonical: "/terms" });
+    expect(termsMetadata.openGraph).toMatchObject({ url: "/terms" });
+  });
+});
+
+describe("Links to the terms", () => {
+  it("support and delete-account link to /terms", () => {
+    const { unmount } = render(<SupportPage />);
+    expect(link(/terms of service/i)).toHaveAttribute("href", "/terms");
+    unmount();
+    render(<DeleteAccountPage />);
+    expect(link(/terms of service/i)).toHaveAttribute("href", "/terms");
   });
 });
 
 describe("SiteFooter", () => {
-  it("links to Support, Privacy and Delete account and shows the copyright", () => {
+  it("links to Support, Privacy, Terms and Delete account and shows the copyright", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     expect(link(/^support$/i, footer)).toHaveAttribute("href", "/support");
     expect(link(/^privacy$/i, footer)).toHaveAttribute("href", "/privacy");
+    expect(link(/^terms$/i, footer)).toHaveAttribute("href", "/terms");
     expect(link(/^delete account$/i, footer)).toHaveAttribute("href", "/delete-account");
     expect(footer).toHaveTextContent("© 2026 VV Software");
+    expect(within(footer).queryByRole("link", { name: /blog/i })).toBeNull();
   });
 });
