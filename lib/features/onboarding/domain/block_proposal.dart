@@ -3,6 +3,8 @@
 /// user's other blocks (the same overlap check as `ProjectService`).
 library;
 
+import 'dart:math' as math;
+
 import '../../../core/utils/dates.dart';
 import '../../projects/domain/overlap.dart';
 import '../../projects/models/clock_time.dart';
@@ -80,27 +82,40 @@ const weekdayShortNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /// How far a session may move from the preferred start, in 15-minute steps.
 const _stepMinutes = 15;
 
+/// The last minute a session may end at (blocks never cross midnight).
+const _endOfDay = 23 * 60 + 59;
+
+/// Whether a session of [minutes] starting at [start] ends by 23:59.
+bool fitsInDay(ClockTime start, int minutes) =>
+    start.minutesOfDay + minutes <= _endOfDay;
+
 /// Proposes weekly blocks of [minutes] in [part] on [weekdays], starting
 /// [today], that clash with none of the blocks in [data].
 ///
-/// Each day starts at [PartOfDay.preferred] when that is free; otherwise
-/// the nearest free start inside the part of the day is used (later
-/// first, then earlier, in 15-minute steps). A day with no free start is
-/// reported in [BlockProposal.blockedDays]. Days that end up with the
-/// same time are grouped into one block.
+/// Each day starts at [start] (default: [PartOfDay.preferred]) when that
+/// is free; otherwise the nearest free start inside the part of the day
+/// (widened to include [start]) is used (later first, then earlier, in
+/// 15-minute steps). A day with no free start is reported in
+/// [BlockProposal.blockedDays]. Days that end up with the same time are
+/// grouped into one block.
 BlockProposal proposeBlocks({
   required Set<int> weekdays,
   required PartOfDay part,
   required int minutes,
   required ProjectsData data,
   required DateTime today,
+  ClockTime? start,
 }) {
   final byStart = <int, Set<int>>{};
   final shiftedStarts = <int>{};
   final blocked = <int, List<TimeBlockClash>>{};
-  final pref = part.preferred.minutesOfDay;
-  final from = part.from.minutesOfDay;
-  final latest = part.to.minutesOfDay - minutes;
+  final pref = (start ?? part.preferred).minutesOfDay;
+  final from = math.min(part.from.minutesOfDay, pref);
+  final to = math.min(
+    math.max(part.to.minutesOfDay, pref + minutes),
+    _endOfDay,
+  );
+  final latest = to - minutes;
 
   // Preferred first, then +15, -15, +30, -30 ... within [from, latest].
   final candidates = <int>[
@@ -115,13 +130,13 @@ BlockProposal proposeBlocks({
   for (final day in weekdays.toList()..sort()) {
     List<TimeBlockClash>? firstClashes;
     int? chosen;
-    for (final start in candidates) {
+    for (final candidate in candidates) {
       final clashes = findTimeBlockClashes(
-        _candidate(day, start, minutes, today),
+        _candidate(day, candidate, minutes, today),
         data,
       );
       if (clashes.isEmpty) {
-        chosen = start;
+        chosen = candidate;
         break;
       }
       firstClashes ??= clashes;
@@ -135,12 +150,12 @@ BlockProposal proposeBlocks({
   }
 
   final blocks = [
-    for (final MapEntry(key: start, value: days) in byStart.entries)
+    for (final MapEntry(key: at, value: days) in byStart.entries)
       ProposedBlock(
-        start: _clock(start),
-        end: _clock(start + minutes),
+        start: _clock(at),
+        end: _clock(at + minutes),
         weekdays: days,
-        shifted: shiftedStarts.contains(start),
+        shifted: shiftedStarts.contains(at),
       ),
   ]..sort((a, b) {
       final c = a.weekdays.reduce(_min).compareTo(b.weekdays.reduce(_min));

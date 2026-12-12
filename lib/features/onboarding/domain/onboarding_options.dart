@@ -77,6 +77,14 @@ enum PartOfDay {
   final ClockTime from;
   final ClockTime to;
 
+  /// The part of the day [time] falls in (before noon: morning; before
+  /// 17:00: afternoon; else evening).
+  static PartOfDay containing(ClockTime time) => time.hour < 12
+      ? morning
+      : time.hour < 17
+      ? afternoon
+      : evening;
+
   static PartOfDay? fromName(String? name) {
     for (final p in values) {
       if (p.name == name) return p;

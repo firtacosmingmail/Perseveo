@@ -12,6 +12,7 @@ import '../../features/habit_details/habit_details_screen.dart';
 import '../../features/habits/habit_form_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/notifications/in_app_reminder.dart';
+import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/projects/ui/project_details_screen.dart';
@@ -205,7 +206,8 @@ GoRouter createRouter({
         ],
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(navigationShell: shell),
+        builder: (context, state, shell) =>
+            OnboardingGate(child: AppShell(navigationShell: shell)),
         branches: [
           // Today, with All habits stacked on it in the same tab.
           StatefulShellBranch(
