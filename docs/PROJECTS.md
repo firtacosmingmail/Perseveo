@@ -646,15 +646,19 @@ booked first week. Every user gets it, free. On by default in Release A.
 | 2 | By when? (2 weeks / 1, 3, 6 months, or a date) | Goal deadline |
 | 3 | What usually gets in the way? (fixed choices, optional free text) | `GoalProfile.obstacles` / `obstacleNote` |
 | 4 | What would help? (fixed choices) | `GoalProfile.helps`; "Shorter sessions" makes 25 minutes the default length |
-| 5 | Which days, what part of the day, how long? | Weekly time blocks |
+| 5 | Which days, what start time (part-of-day presets, editable), how long? | Weekly time blocks |
 | 6 | Your first steps (edit or accept) | Plan tasks |
 | 7 | Your first week | Confirmation, reminders permission, what Pro will add; then the project screen |
 
-* **When it opens.** After sign-in, `AppShell` opens it when
-  `onboardingNeededProvider` is true: the flag is on, the account has synced
-  at least once on this device (so an existing account on a new phone pulls
-  its projects first), it has never had a project (tombstones count) and it
-  has not finished the wizard on this device. Existing users with projects
+* **When it opens.** After sign-in, `OnboardingGate` (around the tabs)
+  opens it when `onboardingGateProvider` says `wizard`: the flag is on, the
+  account has synced at least once on this device (so an existing account
+  on a new phone pulls its projects first), it has never had a project
+  (tombstones count) and it has not finished the wizard on this device.
+  While that first pull is on its way (`pending`) the gate shows a neutral
+  "Getting your account ready…" screen instead of an empty Today, at most
+  10 seconds; offline or a failed first sync shows the app (the wizard can
+  still open after a later first sync, never before). Existing users with projects
   never see it. "Finish later" closes it for this app run and keeps the
   draft. "New project" (Goals tab) offers it first ("Guided setup
   (recommended)") and the name-only dialog second ("Just a name"); the
@@ -666,11 +670,15 @@ booked first week. Every user gets it, free. On by default in Release A.
   (`done:<userId>` is then set).
 * **Step 5** proposes blocks with `proposeBlocks` (`domain/block_proposal.dart`),
   which runs every candidate through `findTimeBlockClashes`, the same
-  overlap check as `ProjectService`: each day starts at the part of the
-  day's usual time (morning 08:00, afternoon 14:00, evening 19:00) or the
-  nearest free start inside that part (15-minute steps, later first). A day
-  with no free start is shown with what is in the way, and Next stays off
-  until the user changes the days, part of the day or length.
+  overlap check as `ProjectService`: each day starts at the chosen start
+  time or the nearest free start inside that part of the day (15-minute
+  steps, later first). The part-of-day chips are presets that fill in the
+  usual time (morning 08:00, afternoon 14:00, evening 19:00); "Change"
+  opens a time picker (`OnboardingDraft.startTime`, the chip follows the
+  picked time and the window widens to include it). A session may not run
+  past midnight. A day with no free start is shown with what is in the
+  way, and Next stays off until the user changes the days, start or
+  length.
 * **Step 6** (no AI in this phase): three starter tasks from
   `starterTaskTemplates`, chosen by the kind of goal, all editable. Phase 6
   will add one free AI breakdown and keep these as the offline fallback.

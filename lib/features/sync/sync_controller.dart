@@ -115,6 +115,10 @@ class SyncController extends Notifier<SyncStatus> {
 
   DateTime _now() => ref.read(clockProvider)();
 
+  /// [start] was called: syncs run (and a first one is on its way when
+  /// signed in). `false` in tests and previews without `SyncBootstrap`.
+  bool get isStarted => _started;
+
   /// Starts listening to connectivity and local changes, and syncs now if
   /// signed in. Idempotent.
   void start() {

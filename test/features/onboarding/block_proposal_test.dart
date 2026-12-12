@@ -52,6 +52,56 @@ void main() {
       expect(p.blockedMessage, isNull);
     });
 
+    test('an edited start replaces the preset, and the window widens to it',
+        () {
+      // 16:00 is outside the evening (17:00–23:00): still used as is.
+      final p = proposeBlocks(
+        weekdays: {1, 2},
+        part: PartOfDay.evening,
+        minutes: 60,
+        start: const ClockTime(16, 0),
+        data: data([
+          block('b', {2}, const ClockTime(16, 0), const ClockTime(17, 0)),
+        ]),
+        today: today,
+      );
+      expect(p.blocks, [
+        const ProposedBlock(
+          start: ClockTime(16, 0),
+          end: ClockTime(17, 0),
+          weekdays: {1},
+        ),
+        const ProposedBlock(
+          start: ClockTime(17, 0),
+          end: ClockTime(18, 0),
+          weekdays: {2},
+          shifted: true,
+        ),
+      ]);
+      expect(fitsInDay(const ClockTime(23, 0), 59), isTrue);
+      expect(fitsInDay(const ClockTime(23, 30), 45), isFalse);
+    });
+
+    test('the draft keeps the edited start', () {
+      const d = OnboardingDraft(
+        partOfDay: PartOfDay.evening,
+        startTime: ClockTime(20, 30),
+      );
+      final back = OnboardingDraft.fromJson(d.toJson());
+      expect(back.startTime, const ClockTime(20, 30));
+      expect(back.effectiveStart, const ClockTime(20, 30));
+      expect(
+        const OnboardingDraft(partOfDay: PartOfDay.evening).effectiveStart,
+        const ClockTime(19, 0),
+      );
+      expect(
+        OnboardingDraft.fromJson({'startTime': '25:99'}).startTime,
+        isNull,
+      );
+      expect(PartOfDay.containing(const ClockTime(20, 30)), PartOfDay.evening);
+      expect(PartOfDay.containing(const ClockTime(9, 0)), PartOfDay.morning);
+    });
+
     test('a clashing day moves to the nearest free start (later first)', () {
       final p = propose({1, 3}, PartOfDay.morning, 30, [
         block('b', {3}, const ClockTime(8, 0), const ClockTime(8, 30)),

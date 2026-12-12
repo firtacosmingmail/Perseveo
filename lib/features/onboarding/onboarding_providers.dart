@@ -77,24 +77,57 @@ class OnboardingDismissedNotifier extends Notifier<bool> {
   void dismiss() => state = true;
 }
 
-/// Whether the first-run wizard should open now: the flag is on, the user
-/// is signed in, the account has synced at least once on this device
-/// (so an existing account on a new phone has pulled its projects first)
-/// and has never had a project (tombstones count), and this account has
-/// not finished the wizard here.
-final onboardingNeededProvider = Provider<bool>((ref) {
-  if (!ref.watch(featureFlagsProvider).onboarding) return false;
+/// What the app shell shows on the first run (see `OnboardingGate`).
+enum OnboardingGateState {
+  /// Not decided yet: the account has never synced on this device and its
+  /// first pull is on its way. The shell shows a neutral loading state, not
+  /// an empty Today that the wizard would replace a moment later.
+  pending,
+
+  /// Open the wizard (`/welcome`).
+  wizard,
+
+  /// Show the app.
+  app,
+}
+
+/// The first-run decision:
+/// - [OnboardingGateState.app] when the flag is off, signed out, the
+///   wizard was closed in this run or finished for this account, or the
+///   account has a project here (tombstones count);
+/// - [OnboardingGateState.wizard] once the account has synced at least
+///   once on this device (so an existing account on a new phone has
+///   pulled its projects first) and still has none;
+/// - [OnboardingGateState.pending] while that first pull is on its way.
+///   When it cannot happen now (offline, a failed run, or no sync running
+///   at all) the app is shown; the wizard can still open after a later
+///   first sync. Never the wizard before the server has answered.
+final onboardingGateProvider = Provider<OnboardingGateState>((ref) {
+  if (!ref.watch(featureFlagsProvider).onboarding) return OnboardingGateState.app;
   final auth = ref.watch(authControllerProvider);
-  if (auth is! SignedIn) return false;
-  if (ref.watch(onboardingDismissedProvider)) return false;
-  final synced = ref.watch(
-    syncControllerProvider.select((s) => s.lastSyncedAt != null),
-  );
-  if (!synced) return false;
+  if (auth is! SignedIn) return OnboardingGateState.app;
+  if (ref.watch(onboardingDismissedProvider)) return OnboardingGateState.app;
+  if (ref.watch(onboardingStoreProvider).isDone(_userId(auth))) {
+    return OnboardingGateState.app;
+  }
   // Re-evaluated on every projects change.
   ref.watch(projectsDataProvider);
   if (ref.watch(projectRepositoryProvider).getAllProjectRecords().isNotEmpty) {
-    return false;
+    return OnboardingGateState.app;
   }
-  return !ref.watch(onboardingStoreProvider).isDone(_userId(auth));
+  final sync = ref.watch(syncControllerProvider);
+  if (sync.lastSyncedAt != null) return OnboardingGateState.wizard;
+  if (!ref.read(syncControllerProvider.notifier).isStarted) {
+    return OnboardingGateState.app;
+  }
+  return switch (sync.phase) {
+    SyncPhase.offline || SyncPhase.error => OnboardingGateState.app,
+    _ => OnboardingGateState.pending,
+  };
 });
+
+/// Whether the first-run wizard should open now (see
+/// [onboardingGateProvider]).
+final onboardingNeededProvider = Provider<bool>(
+  (ref) => ref.watch(onboardingGateProvider) == OnboardingGateState.wizard,
+);
