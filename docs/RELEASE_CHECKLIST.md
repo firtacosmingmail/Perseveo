@@ -12,7 +12,7 @@ setup before the first release*), personalised for this repo:
 | App Group | `group.ro.csm.perseveo` |
 | Apple team | `9QMS59N2BZ` |
 | Supabase project | `fwikodmrfoorbstmkedx` |
-| Workflow | [`.github/workflows/release.yml`](../.github/workflows/release.yml), runs when a `release/VX.Y.Z` branch is created |
+| Workflow | [`.github/workflows/release.yml`](../.github/workflows/release.yml), runs on every push to a `release/vX.Y.Z` branch: version bump → Play (`beta` = open testing by default) + TestFlight |
 
 Legend: 💰 = costs money. **Paying is your decision**; nothing here pays for
 you. 🔐 = secret material: keep it in your password manager, never commit it,
@@ -233,8 +233,12 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
 ## 4. GitHub
 
 - [ ] **4.1 Workflow permissions**: *Settings → Actions → General → Workflow
-  permissions* → tick **Allow GitHub Actions to create and approve pull
-  requests** (the *Open PR into main* job needs it). Check:
+  permissions*. Keep the default *Read repository contents and packages
+  permissions* (the workflow grants itself `contents: write` only where it
+  pushes the version commit and drafts the GitHub Release, with the default
+  `GITHUB_TOKEN`), and tick **Allow GitHub Actions to create and approve pull
+  requests** (the *Open PR into main* job needs it; **off** on 2026-12-12, so
+  that job only warns). Check:
 
   ```sh
   gh api repos/firtacosmingmail/Perseveo/actions/permissions/workflow
@@ -252,16 +256,25 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   gh api repos/firtacosmingmail/Perseveo/branches/main/protection   # 404 = no protection
   ```
 
-- [ ] **4.3 Repository variable `PLAY_RELEASE_STATUS=draft`** (Play rejects
-  `completed` releases while the app is a draft):
+- [ ] **4.3 Repository variables** (none set on 2026-12-12; defaults in
+  brackets):
+  - [ ] `PLAY_RELEASE_STATUS=draft` [`completed`] for the first run: Play
+    rejects `completed` releases while the app is a draft, and `draft` lets
+    you review the release in Play Console before rollout.
+  - [ ] `PLAY_TRACK` [`beta` = open testing]: set `alpha` if open testing is
+    still locked for the account (new personal accounts: until the 14-day /
+    12-tester closed test is done and production access is granted).
+  - [ ] `BUILD_NUMBER_OFFSET` [`100`]: only if a store already has a build
+    number above `100` (the last known upload is `1.0.1+2`).
 
   ```sh
   gh variable set PLAY_RELEASE_STATUS --body draft
+  gh variable set PLAY_TRACK --body alpha            # only if open testing is locked
   ```
 
-  Remove it (`gh variable delete PLAY_RELEASE_STATUS`) once the app has passed
-  review and is published to a track; then CI rolls out to alpha testers at
-  once.
+  Remove `PLAY_RELEASE_STATUS` (`gh variable delete PLAY_RELEASE_STATUS`)
+  once the app has passed review and is published to a track; then CI rolls
+  out to the track's testers at once.
 
 - [ ] **4.4 All 12 secrets present** (names only; values are never shown):
 
@@ -274,8 +287,11 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON`,
   `IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`,
   `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_WIDGETS_PROVISIONING_PROFILE_BASE64`,
-  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_P8_BASE64`, and the variable
-  `PLAY_RELEASE_STATUS=draft`.
+  `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_P8_BASE64`.
+
+  **On 2026-12-12** only the four `ANDROID_*` secrets are set; the Play
+  service account and all seven Apple secrets are still missing (steps 2.10,
+  2.11, 3.2–3.7).
 
 ## 5. First release
 
@@ -288,23 +304,26 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
 - [ ] **5.3 Cut the release** from an up-to-date `main`:
 
   ```sh
-  git checkout main && git pull
-  git checkout -b release/V1.0.0
-  git push origin release/V1.0.0
+  git switch main && git pull
+  git switch -c release/v1.0.2 && git push -u origin release/v1.0.2
   gh run watch    # pick the "Release" run
   ```
 
-  The branch name must be exactly `release/VX.Y.Z` (or `release/vX.Y.Z`). The
-  version must be higher than the manual upload's build number; CI uses
-  `max(current build + 1, run number)`, so `1.0.0+2` or more.
+  The branch name must be `release/vX.Y.Z` (`release/VX.Y.Z` and
+  `release/X.Y.Z` work too). The build number is `run number +
+  BUILD_NUMBER_OFFSET` (default 100), so the first CI build is `1.0.2+101`,
+  above the last manual upload `1.0.1+2`. Every later push to the branch
+  publishes a new build.
 - [ ] **5.4 Check the run**: *Set version* pushed `chore(release): set version
-  to 1.0.0+N`, a PR "Release 1.0.0+N" is open into `main`, analyze/test
-  passed, *Android → Play alpha* and *iOS → TestFlight* are green. On failure,
-  see README *When something fails* (fix on the release branch, then
-  *Actions → Release → Run workflow* on that branch).
-- [ ] **5.5 Play**: with `PLAY_RELEASE_STATUS=draft` the alpha release is a
-  **draft**: open it in Play Console → *Closed testing → Alpha*, review, and
-  *Send for review* / roll out. Testers join through the opt-in link (2.9).
+  to 1.0.2+N [skip ci]`, a PR "Release 1.0.2+N" is open into `main` (or a
+  warning if 4.1 is not done), analyze/test passed, *Android → Google Play* and
+  *iOS → TestFlight* are green, and a **draft** GitHub Release `v1.0.2` holds
+  the AAB and IPA. On failure, see README *When something fails*.
+- [ ] **5.5 Play**: with `PLAY_RELEASE_STATUS=draft` the release on the
+  `beta` (open testing) track, or `PLAY_TRACK`, is a **draft**: open it in Play
+  Console → *Test and release → Testing → Open testing* (or *Closed testing →
+  Alpha*), review, and *Send for review* / roll out. Open-testing users join
+  from the store listing; closed testers through the opt-in link (2.9).
 - [ ] **5.6 TestFlight**: the build appears after Apple's processing (~10–30
   min). Answer **export compliance** if prompted (3.8), then it reaches the
   internal testers (3.9) automatically.
@@ -312,5 +331,7 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   (Play build: proves the app-signing OAuth client) and Apple; a habit
   check-in syncs; ads show (or collapse) after the consent form; reminders
   fire; widgets update.
-- [ ] **5.8 Merge the auto-opened release PR** into `main` (it only carries
-  the version bump).
+- [ ] **5.8 Merge the auto-opened release PR** into `main` (it carries the
+  version bump and any fixes made on the release branch), and publish the
+  draft GitHub Release `v1.0.2` once the version is live (that creates the
+  tag).
