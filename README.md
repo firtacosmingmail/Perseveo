@@ -1771,38 +1771,74 @@ and a widget test for the sync indicator.
 
 ## Release CI
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) publishes a
-release to **Google Play (alpha track)** and **TestFlight** when a
-`release/VX.Y.Z` branch is created. It follows the same approach, action
-versions and secret names as the gratibum release workflow (certificate and
-profiles from secrets, no fastlane).
+[`.github/workflows/release.yml`](.github/workflows/release.yml) is the
+production deployment flow: push a `release/vX.Y.Z` branch and it sets the
+version, commits it back to the branch, and publishes the build to **Google
+Play (open testing / `beta` track by default)** and **TestFlight**.
+
+It uses plain GitHub Actions with the signing material in repository secrets
+(no fastlane, no match repo): `r0adkll/upload-google-play` with a Play service
+account for Android, and a distribution certificate + two App Store profiles +
+`xcrun altool` with an App Store Connect API key for iOS. (The gratibum app,
+used as a comparison, has no CI/CD at all: it is built and uploaded by hand,
+with automatic Xcode signing and a keystore in a local `keys/` folder, so
+there was nothing to reuse beyond the team ID `9QMS59N2BZ`.)
 
 ### Cutting a release
 
 ```sh
-git checkout main && git pull
-git checkout -b release/V1.2.3
-git push github release/V1.2.3
+git switch main && git pull
+git switch -c release/v1.0.2 && git push -u origin release/v1.0.2
 ```
 
-`release/v1.2.3` (lowercase `v`) works too. Anything else (`release/1.2.3`,
-`release/V1.2`, `release/V1.2.3-rc1`, leading zeros) fails the first job with
-a clear error.
+`release/V1.0.2` and `release/1.0.2` work too. Anything else
+(`release/v1.0`, `release/v1.0.2-rc1`, `release/v01.0.2`, …) fails the first
+job with a clear error. `X.Y.Z` must be higher than the version live in the
+App Store for a new App Store version, but TestFlight accepts any.
 
-The workflow runs when the branch is **created**. Later pushes to the branch
-do not run it. To publish again from an existing release branch (after
-pushing a fix), open *Actions → Release → Run workflow*, pick the release
-branch and run it: it sets a new build number and publishes again.
+**Every push** to a release branch publishes a new build with a new build
+number (the bot's own version commit doesn't trigger anything). To publish
+again without a new commit, open *Actions → Release → Run workflow* and pick
+the release branch.
+
+### Build numbers
+
+`BUILD = github.run_number + BUILD_NUMBER_OFFSET` (repository variable,
+default `100`), so `pubspec.yaml` becomes `X.Y.Z+BUILD`. Why this source:
+
+- it goes up with every run of the workflow, on every release branch, even
+  when two release branches start from the same `pubspec.yaml`;
+- it needs no store API call (and so no extra permission or failure mode);
+  querying Play and App Store Connect for their latest build number would
+  need an extra Play edit plus an App Store Connect JWT on every run;
+- the offset puts the first CI build (`run 1 → 101`) safely above the manual
+  uploads so far (`1.0.1+2`), and lets you jump above anything uploaded by
+  hand later: raise `BUILD_NUMBER_OFFSET`.
+
+[`.github/scripts/bump_version.sh`](.github/scripts/bump_version.sh) refuses
+to go down: if `pubspec.yaml` already has a build number `>= BUILD`, the run
+fails and says how much to raise `BUILD_NUMBER_OFFSET` by. If `pubspec.yaml`
+already says exactly `X.Y.Z+BUILD` (a *Re-run all jobs* of the same run), it
+commits nothing and builds that commit again.
 
 ### What happens next
 
 | Job | Runner | What it does |
 |---|---|---|
-| **Set version** | ubuntu-latest | Runs [`.github/scripts/bump_version.sh`](.github/scripts/bump_version.sh): reads `X.Y.Z` from the branch name and rewrites `version:` in `pubspec.yaml` to `X.Y.Z+BUILD`, where `BUILD = max(current build + 1, github.run_number)`, so it always goes up. Commits `chore(release): set version to X.Y.Z+BUILD` as `github-actions[bot]` on the release branch and pushes it. The push uses `GITHUB_TOKEN`, which never triggers workflows, and the job also skips bot and version commits, so it doesn't loop. |
-| **Open PR into main** | ubuntu-latest | `gh pr create` from the release branch into `main`, unless a PR for that branch is already open. |
-| **Analyze and test** | ubuntu-latest | `flutter pub get`, `flutter analyze`, `flutter test`. Both builds wait for this job and don't run if it fails. |
-| **Android → Play alpha** | ubuntu-latest | Java 17, Flutter 3.47.0. Writes the upload keystore and `android/key.properties` from secrets, then runs `flutter build appbundle --release` with `ANDROID_REQUIRE_RELEASE_SIGNING=true` (no debug-key fallback in CI). Checks that the bundle is not debug-signed, keeps it as a run artifact, and uploads it with `r0adkll/upload-google-play` to the **alpha** (closed testing) track of `ro.csm.perseveo`. |
-| **iOS → TestFlight** | macos-26, Xcode 26.6, Flutter 3.47.0 | Plugins come from Swift Package Manager (no CocoaPods; the resolved packages are cached). Imports the distribution `.p12` into a temporary keychain. Installs the two App Store profiles, after checking each one's bundle ID, that it's an App Store profile, and its entitlements (app: Sign in with Apple + App Group; widget: App Group). Switches the `Runner` and `HabitQuestWidgets` Release configurations to manual signing with [`ios/scripts/ci_manual_signing.sh`](ios/scripts/ci_manual_signing.sh) (on the CI checkout only, never committed), fills the profile names into [`ios/ExportOptions.plist`](ios/ExportOptions.plist), and runs `flutter build ipa --release`. Uploads the IPA to TestFlight with `xcrun altool` and the App Store Connect API key. The keychain, profiles and key are always deleted at the end. |
+| **Set version** | ubuntu-latest | Runs [`.github/scripts/bump_version.sh`](.github/scripts/bump_version.sh): reads `X.Y.Z` from the branch name and rewrites `version:` in `pubspec.yaml` to `X.Y.Z+BUILD` (see *Build numbers*). Commits `chore(release): set version to X.Y.Z+BUILD [skip ci]` as `github-actions[bot]` and pushes it to the **same release branch** with the default `GITHUB_TOKEN` (skipped when the version is already set). No loop: pushes made with `GITHUB_TOKEN` never start workflows, the message has `[skip ci]`, and the job skips bot and version commits. |
+| **Open PR into main** | ubuntu-latest | `gh pr create` from the release branch into `main`, unless a PR for that branch is already open. Only warns if GitHub doesn't allow Actions to create PRs (see *One-time setup*); the builds don't wait for it. |
+| **Analyze and test** | ubuntu-latest | `flutter pub get`, `flutter analyze`, `flutter test` on the version commit. Both builds wait for this job and don't run if it fails. |
+| **Android → Google Play** | ubuntu-latest | Java 17, Flutter 3.47.0. Writes the upload keystore and `android/key.properties` from secrets, then runs `flutter build appbundle --release --dart-define=ENV=prod` with `ANDROID_REQUIRE_RELEASE_SIGNING=true` (no debug-key fallback in CI). Checks that the bundle is not debug-signed, keeps it as a run artifact, and uploads it with `r0adkll/upload-google-play` to the `PLAY_TRACK` track (default **`beta`** = open testing) of `ro.csm.perseveo`, with release status `PLAY_RELEASE_STATUS` (default `completed`). |
+| **iOS → TestFlight** | macos-26, latest stable Xcode, Flutter 3.47.0 | Plugins come from Swift Package Manager (no CocoaPods; the resolved packages are cached). Imports the distribution `.p12` into a temporary keychain. Installs the two App Store profiles, after checking each one's bundle ID, that it's an App Store profile, and its entitlements (app: Sign in with Apple + App Group; widget: App Group). Switches the `Runner` and `HabitQuestWidgets` Release configurations to manual signing with [`ios/scripts/ci_manual_signing.sh`](ios/scripts/ci_manual_signing.sh) (on the CI checkout only, never committed), fills the profile names into [`ios/ExportOptions.plist`](ios/ExportOptions.plist), and runs `flutter build ipa --release --dart-define=ENV=prod`. Uploads the IPA to TestFlight with `xcrun altool` and the App Store Connect API key. The keychain, profiles and key are always deleted at the end. |
+| **Draft GitHub Release** | ubuntu-latest | Only when both uploads succeeded: creates (or, for a later build of the same version, updates) a **draft** prerelease `vX.Y.Z` with `perseveo-X.Y.Z.aab` and `perseveo-X.Y.Z.ipa` attached. The repo is public; drafts and their files are visible only to people with write access. Publishing the draft (when the version goes live) creates the tag `vX.Y.Z` on the version commit. A version whose release is already published is left alone. |
+
+The jobs run in this order: *Set version* → (*Open PR*, *Analyze and test*)
+→ (*Android*, *iOS* in parallel) → *Draft GitHub Release*. Runs on the same
+branch are queued, never cancelled mid-upload.
+
+**Logs are public** (public repo). The workflow never prints secrets or the
+files decoded from them; GitHub masks secret values, not values derived from
+them, so keep it that way when editing the workflow.
 
 Both platforms get the same version: `X.Y.Z` becomes Android `versionName` and
 iOS `CFBundleShortVersionString` (the widget extension too). `BUILD` becomes
@@ -1865,21 +1901,43 @@ year and become invalid when their certificate is revoked; then regenerate
 them and update the secrets. If you add a capability to either target later,
 regenerate that profile too.
 
-Optional repository **variable** (*Variables* tab, not a secret):
+**Status on 2026-12-12** (`gh secret list`, names only): set:
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+`ANDROID_KEY_PASSWORD`. **Missing**: `PLAY_SERVICE_ACCOUNT_JSON`,
+`IOS_DIST_CERT_P12_BASE64`, `IOS_DIST_CERT_PASSWORD`,
+`IOS_PROVISIONING_PROFILE_BASE64`, `IOS_WIDGETS_PROVISIONING_PROFILE_BASE64`,
+`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_P8_BASE64`. Until they exist the
+Android job builds the signed AAB (kept as an artifact) and then fails at the
+Play upload, and the iOS job fails at the certificate step, each with
+`secret … is not set`.
+
+Optional repository **variables** (*Variables* tab, not secrets; `gh variable
+set NAME --body VALUE`). None is set today, so the defaults apply:
 
 | Variable | Default | Use |
 |---|---|---|
-| `PLAY_RELEASE_STATUS` | `completed` | Set it to `draft` while the app is still a draft in Play Console (Play rejects `completed` releases for draft apps). Remove it once the app has been reviewed and published to a track. |
+| `PLAY_TRACK` | `beta` | Play track to upload to: `beta` (open testing), `alpha` (closed testing), `internal`, or `production`. New *personal* Play accounts get open testing and production only after the 14-day / 12-tester closed test; until then set `alpha`. `production` also needs the *Release to production* permission for the service account. |
+| `PLAY_RELEASE_STATUS` | `completed` | Set it to `draft` while the app is still a draft in Play Console (Play rejects `completed` releases for draft apps), or to review every release in Play Console before rolling it out. `completed` rolls out to the track's testers at once. |
+| `BUILD_NUMBER_OFFSET` | `100` | Added to the run number to get the build number (see *Build numbers*). Raise it if a build was uploaded by hand with a higher number, or if the run fails with "Build numbers must only go up". Never lower it. |
 
 ### One-time setup before the first release
 
 **GitHub**
 
-1. *Settings → Actions → General → Workflow permissions*: tick **Allow GitHub
-   Actions to create and approve pull requests** (the PR job needs it).
+1. *Settings → Actions → General → Workflow permissions*:
+   - *Read repository contents and packages permissions* (the default, set
+     today) is enough: the workflow asks for `contents: write` only in the
+     *Set version* and *Draft GitHub Release* jobs, which pushes the version
+     commit with the default `GITHUB_TOKEN`. (*Read and write permissions*
+     works too.)
+   - Tick **Allow GitHub Actions to create and approve pull requests** for the
+     *Open PR into main* job. It is **off** today
+     (`gh api repos/firtacosmingmail/Perseveo/actions/permissions/workflow`
+     → `"can_approve_pull_request_reviews": false`); without it that job only
+     warns and you open the release PR by hand.
 2. Branch protection or rulesets must let `github-actions[bot]` push to
-   `release/*` branches (the version commit).
-3. Add all the secrets above.
+   `release/*` branches (the version commit). None exist today.
+3. Add all the secrets above, and the variables you need.
 
 **Google Play**
 
@@ -1896,8 +1954,13 @@ Optional repository **variable** (*Variables* tab, not a secret):
    a release run. Upload it in Play Console → *Testing → Closed testing →
    Alpha* (create the release there). Set `PLAY_RELEASE_STATUS=draft` until
    the app has passed review.
-4. In the alpha track, add testers (an email list or Google Group).
-5. Add the service account to Play Console (see `PLAY_SERVICE_ACCOUNT_JSON`).
+4. Set up the testers of the track CI uploads to: for `beta` (open testing,
+   the default) choose the countries and publish the open-testing track once
+   in Play Console; for `alpha` add an email list or Google Group. If open
+   testing is still locked for the account, set `PLAY_TRACK=alpha`.
+5. Add the service account to Play Console (see `PLAY_SERVICE_ACCOUNT_JSON`):
+   app permission **Release to testing tracks** (enough for `beta`/`alpha`/
+   `internal`) and **View app information**.
 6. **Google sign-in**: in Google Cloud → *Credentials*, add Android OAuth
    clients (package `ro.csm.perseveo`) for the **SHA-1 of the upload key**
    (`keytool -list -v -keystore upload-keystore.jks -alias upload`) **and the
@@ -1926,14 +1989,25 @@ Optional repository **variable** (*Variables* tab, not a secret):
 ### When something fails
 
 - **Set version fails on the branch name**: delete the branch and push one
-  named `release/VX.Y.Z`.
-- **Analyze/test fails**: fix it on the release branch, push, then run the
-  workflow manually on that branch.
+  named `release/vX.Y.Z`.
+- **Set version: "Build numbers must only go up"**: `pubspec.yaml` already
+  has a higher build number than `run number + BUILD_NUMBER_OFFSET`. Raise
+  `BUILD_NUMBER_OFFSET` by the amount in the message and run the workflow
+  again.
+- **Set version: push rejected**: someone pushed to the branch during the
+  run; that push started its own run, so nothing to do.
+- **Analyze/test fails**: fix it on the release branch and push; the push
+  starts a new run with a new build number.
 - **One store upload failed** (e.g. a missing secret): fix the cause, then
   *Re-run failed jobs* (same commit and build number), or run the workflow
-  manually on the branch (new build number).
-- **Play: "APK specifies a version code that has already been used"**: run
-  the workflow manually to get a higher build number.
+  manually on the branch (new build number). If the other store already got
+  that build, *Re-run failed jobs* is the right choice; the draft GitHub
+  Release is created once both uploads succeeded.
+- **Play: "APK specifies a version code that has already been used"**: raise
+  `BUILD_NUMBER_OFFSET` (a build was uploaded outside CI) and run the
+  workflow manually.
+- **Play: "Only releases with status draft may be created on draft app"**:
+  set `PLAY_RELEASE_STATUS=draft`.
 
 ## Backend (Supabase)
 

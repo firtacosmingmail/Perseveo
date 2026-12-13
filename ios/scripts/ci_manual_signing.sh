@@ -9,8 +9,9 @@
 #
 # Why patch instead of passing xcodebuild overrides: `flutter build ipa` has no
 # way to forward build settings, and a command-line override such as
-# PROVISIONING_PROFILE_SPECIFIER would hit every target (Pods, and the widget
-# extension, which needs its own profile), which then fail to sign.
+# PROVISIONING_PROFILE_SPECIFIER would hit every target (Swift package
+# targets, and the widget extension, which needs its own profile), which then
+# fail to sign.
 #
 # Usage: ios/scripts/ci_manual_signing.sh <target> "<provisioning profile name>" [pbxproj path]
 set -euo pipefail
