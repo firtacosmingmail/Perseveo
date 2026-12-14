@@ -65,7 +65,7 @@ function Qr() {
 export function HeroStoreCta({ stores = STORES }: { stores?: Stores }) {
   const live = anyStoreLive(stores);
   return (
-    <div id="get" className="hero-cta">
+    <div id="get" className="hero-cta" data-analytics-placement="hero">
       {live ? (
         <PlatformStores>
           <div className="store-row">
@@ -97,7 +97,7 @@ export function HeroStoreCta({ stores = STORES }: { stores?: Stores }) {
 export function BandStoreCta({ stores = STORES }: { stores?: Stores }) {
   if (!anyStoreLive(stores)) {
     return (
-      <div className="band-actions">
+      <div className="band-actions" data-analytics-placement="band">
         <a className="band-button" href={NOTIFY_MAILTO}>
           Email me when it’s out
         </a>
@@ -106,7 +106,7 @@ export function BandStoreCta({ stores = STORES }: { stores?: Stores }) {
   }
   return (
     <PlatformStores>
-      <div className="band-actions">
+      <div className="band-actions" data-analytics-placement="band">
         {stores.appStoreUrl && (
           <a className="band-button" data-store="ios" href={stores.appStoreUrl}>
             Download on the App Store

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { HOME_DESCRIPTION, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -60,9 +61,11 @@ export default function RootLayout({
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <AnalyticsProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </AnalyticsProvider>
       </body>
     </html>
   );

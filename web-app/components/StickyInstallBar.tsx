@@ -29,7 +29,7 @@ export function StickyInstallBar({ stores }: { stores: Stores }) {
 
   if (!href) return null;
   return (
-    <div className="sticky-install" data-visible={visible} aria-hidden={!visible}>
+    <div className="sticky-install" data-analytics-placement="sticky_bar" data-visible={visible} aria-hidden={!visible}>
       <Image src="/logo-96.png" alt="" width={40} height={40} className="sticky-icon" />
       <div className="sticky-text">
         <strong>Perseveo</strong>

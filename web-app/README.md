@@ -16,7 +16,8 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
 works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
 footer (`components/SiteFooter.tsx`: Support · Privacy · Terms · Delete
-account · © 2026 VV Software), both rendered by `app/layout.tsx`.
+account · Cookie settings (only with a PostHog key) · © 2026 VV Software),
+both rendered by `app/layout.tsx`.
 
 ## Landing page
 
@@ -73,9 +74,7 @@ Re-render the share image with Chrome (from `web-app/`):
 
 Icons, e.g. `sips -z 180 180 ../assets/icon/icon_1024.png --out public/apple-touch-icon.png`.
 
-No analytics or trackers are on the site (the privacy policy says so). Adding
-cookieless analytics is a decision for the owner, and the policy must be
-updated with it.
+Analytics: PostHog EU, consent-gated, see [Analytics (PostHog)](#analytics-posthog).
 
 Store URLs (App Store Connect → App Information / version page):
 
@@ -160,12 +159,73 @@ another port) falls back to `site_url`, the email-confirmed page.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://fwikodmrfoorbstmkedx.supabase.co` (or the local stack) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The public anon key (same as the app) |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog project API key (`phc_…`, PostHog → Project settings). Optional: empty = no analytics, no banner |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional, defaults to `https://eu.i.posthog.com` |
 
-Both are inlined into the browser bundle at **build** time (rebuild after
+All are inlined into the browser bundle at **build** time (rebuild after
 changing them). Without them the pages still build and say "not
 configured" with the email fallback. Only `.env.example` (names only) is
 committed; `.env*.local` is ignored. **Never** put the service-role key in
 this app.
+
+## Analytics (PostHog)
+
+PostHog Cloud EU via `posthog-js`, App Router pattern: the client provider
+`components/AnalyticsProvider.tsx` wraps the root layout, starts PostHog
+after mount and sends `$pageview` on every route change (client-side
+navigations too). The posthog-js calls are all in `lib/posthog.ts`; consent,
+config, URL cleaning and link classification in `lib/analytics.ts`.
+
+**Without `NEXT_PUBLIC_POSTHOG_KEY` nothing loads**: no PostHog, no cookie
+banner, no "Cookie settings" link.
+
+Events (no personal data: no email, no ids, nothing typed):
+
+| Event | Properties | When |
+|---|---|---|
+| `$pageview` | `$current_url` (callback URL without `?code=`/hash) | every route |
+| `store_link_clicked` | `store`: `app_store`/`google_play`; `placement`: `hero`/`band`/`sticky_bar`/`page` | click on an App Store / Google Play link |
+| `support_email_clicked` | `topic`: `support`/`account_deletion`/`launch_notify`/`other`; `placement` | click on a mailto link |
+| `delete_account_link_requested` | none | the delete-account link request was sent |
+| `delete_account_confirmed` | none | the account was deleted on `/delete-account/callback` |
+
+Off: session replay, autocapture, rage/dead clicks, heatmaps, exception
+capture, web vitals, surveys, feature flags (no `/flags` call, no extra
+scripts), person profiles (anonymous only). A `before_send` hook removes
+the query and hash from every `/delete-account/callback` URL in any
+property (the sign-in code).
+
+Consent (most visitors are in the EU):
+
+| State | What happens |
+|---|---|
+| No choice yet | Banner shown. PostHog runs with `persistence: "memory"`: no cookie, no localStorage; each page load is a new anonymous visitor. |
+| Accept | `set_config({ persistence: "localStorage+cookie" })`: a host-only `ph_*` cookie (`cross_subdomain_cookie: false`, so never on other csmf.ro sites) and localStorage. |
+| Decline | `opt_out_capturing()`, back to memory, PostHog's `ph_*` cookie/localStorage removed. Next visits don't load PostHog at all. We picked opt-out over "cookieless" because that's what a visitor expects from Decline. |
+
+The choice is kept in localStorage (`perseveo.analytics-consent`);
+**Cookie settings** in the footer reopens the banner. The privacy policy
+describes it in its own section, "This website (perseveo.csmf.ro) and its
+analytics" (`/privacy#website`).
+
+Recommended in PostHog (project settings, by the owner): **Discard client
+IP data** on, so only the derived country/city is kept.
+
+### Set the key in Vercel
+
+Vercel → the perseveo web project → Settings → Environment Variables:
+
+1. `NEXT_PUBLIC_POSTHOG_KEY` = the project API key (PostHog → Project
+   settings → Project API key, starts with `phc_`). Tick **Production** and
+   **Preview** (leave Development off, or use a separate test project).
+2. `NEXT_PUBLIC_POSTHOG_HOST` = `https://eu.i.posthog.com` (optional; same
+   environments).
+3. Redeploy (Deployments → … → Redeploy): `NEXT_PUBLIC_*` values are
+   baked in at build time.
+
+The project API key is public by design (it ends up in the browser
+bundle), but keep it out of git anyway: `.env.example` has the names only.
+Locally put it in `.env.local`, or leave it empty to work without analytics.
 
 ## Checks
 
@@ -188,7 +248,7 @@ A **new** Vercel project; don't touch the existing csmf.ro project.
 | Framework preset | Next.js |
 | Install / build command | defaults (`pnpm install`, `next build`; pnpm is picked from `pnpm-lock.yaml` / `packageManager`) |
 | Production branch | `main` |
-| Environment variables (Production; Preview optional) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| Environment variables (Production; Preview optional) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (see [Analytics](#analytics-posthog)) |
 | Domain | `perseveo.csmf.ro` (if csmf.ro's DNS isn't on Vercel: CNAME `perseveo` → `cname.vercel-dns.com`) |
 
 Optionally set "Ignored Build Step" to `git diff --quiet HEAD^ HEAD -- .` so
