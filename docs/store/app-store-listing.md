@@ -1,5 +1,11 @@
 # App Store: listing draft
 
+> **Live:** https://apps.apple.com/app/perseveo/id6840350118 (Apple ID /
+> app id `6840350118`). Use this region-less URL in links (no `/ro/` or
+> `/us/`): Apple opens each visitor's own storefront. The website links it
+> with Apple's official badge and the Smart App Banner
+> (`web-app/lib/stores.ts`).
+
 App Store Connect → the app → *App Store* tab (version page) and *App
 Information*. Not needed for internal TestFlight, but drafted now. Limits:
 name 30, subtitle 30, promotional text 170, description 4000, keywords 100.

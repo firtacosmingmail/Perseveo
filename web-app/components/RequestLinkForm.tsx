@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CALLBACK_PATH, readSupabaseConfig } from "@/lib/config";
 import { isPlausibleEmail, requestDeleteLink } from "@/lib/requestLink";
+import { track } from "@/lib/posthog";
 import { getSupabase } from "@/lib/supabase";
 
 type State =
@@ -34,6 +35,8 @@ export function RequestLinkForm() {
     setState({ step: "sending" });
     const redirectTo = `${window.location.origin}${CALLBACK_PATH}`;
     const result = await requestDeleteLink(supabase, email, redirectTo);
+    // No properties: never the email or anything about the account.
+    if (result === "sent") track("delete_account_link_requested");
     setState(
       result === "sent"
         ? { step: "sent", email: email.trim() }

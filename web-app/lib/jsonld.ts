@@ -20,7 +20,7 @@ export function homeJsonLd(stores: Stores = STORES) {
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon-512.png`,
         email: SUPPORT_EMAIL,
-        ...(sameAs.length ? { sameAs } : {}),
+        sameAs,
       },
       {
         "@type": "WebSite",
@@ -44,7 +44,8 @@ export function homeJsonLd(stores: Stores = STORES) {
         inLanguage: "en",
         publisher: { "@id": org },
         offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-        ...(sameAs.length ? { sameAs } : {}),
+        sameAs,
+        downloadUrl: sameAs,
       },
       {
         "@type": "FAQPage",

@@ -7,7 +7,6 @@ import { detectPlatform, type Stores } from "@/lib/stores";
 /**
  * Phones only (CSS hides it from 768px): a bar at the bottom with the
  * store for this phone, shown once the hero's buttons (#get) scroll away.
- * Rendered only when a store listing is live.
  */
 export function StickyInstallBar({ stores }: { stores: Stores }) {
   const [visible, setVisible] = useState(false);
@@ -29,13 +28,13 @@ export function StickyInstallBar({ stores }: { stores: Stores }) {
 
   if (!href) return null;
   return (
-    <div className="sticky-install" data-visible={visible} aria-hidden={!visible}>
+    <div className="sticky-install" data-analytics-placement="sticky_bar" data-visible={visible} aria-hidden={!visible}>
       <Image src="/logo-96.png" alt="" width={40} height={40} className="sticky-icon" />
       <div className="sticky-text">
         <strong>Perseveo</strong>
         <span>Free · iOS &amp; Android</span>
       </div>
-      <a href={href} tabIndex={visible ? 0 : -1}>
+      <a href={href} rel="noopener" tabIndex={visible ? 0 : -1}>
         Get the app
       </a>
     </div>

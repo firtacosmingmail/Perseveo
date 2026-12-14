@@ -1,39 +1,27 @@
 /**
- * Store listings. All null until the listings are LIVE (no badges, links,
- * Smart App Banner or QR code before that: docs/store/play-listing.md).
- *
- * At launch fill these in and the page switches by itself: real store
- * links in the hero and the closing band, the right store per phone, a QR
- * code on desktop, the sticky install bar on phones, the Smart App Banner
- * (`apple-itunes-app`) and the store URLs in the JSON-LD `sameAs`.
+ * The live store listings. They drive the official badges (hero, closing
+ * band, /support), the footer's "Get the app" links, the sticky install bar
+ * on phones, the Smart App Banner (`apple-itunes-app`) and the store URLs
+ * in the JSON-LD. The App Store URL has no country segment (/ro/, /us/), so
+ * Apple sends every visitor to their own storefront.
  */
 export type Stores = {
-  /** Numeric App Store id, e.g. "6738123456" (App Store Connect → App Information → Apple ID). */
-  appStoreId: string | null;
-  /** e.g. "https://apps.apple.com/app/id6738123456" */
-  appStoreUrl: string | null;
-  /** e.g. "https://play.google.com/store/apps/details?id=com.vvs.habitquest" */
-  playStoreUrl: string | null;
+  /** Numeric App Store id (App Store Connect → App Information → Apple ID). */
+  appStoreId: string;
+  appStoreUrl: string;
+  playStoreUrl: string;
 };
 
 export const STORES: Stores = {
-  appStoreId: null,
-  appStoreUrl: null,
-  playStoreUrl: null,
+  appStoreId: "6840350118",
+  appStoreUrl: "https://apps.apple.com/app/perseveo/id6840350118",
+  playStoreUrl: "https://play.google.com/store/apps/details?id=ro.csm.perseveo",
 };
 
-export function anyStoreLive(stores: Stores = STORES): boolean {
-  return Boolean(stores.appStoreUrl || stores.playStoreUrl);
-}
-
-/** Live store URLs, for JSON-LD `sameAs`. */
+/** Store URLs, for JSON-LD `sameAs` and `downloadUrl`. */
 export function storeUrls(stores: Stores = STORES): string[] {
-  return [stores.appStoreUrl, stores.playStoreUrl].filter((u): u is string => Boolean(u));
+  return [stores.appStoreUrl, stores.playStoreUrl];
 }
-
-/** Until launch the CTA is an email "tell me when it's out" (no dead buttons). */
-export const NOTIFY_MAILTO =
-  "mailto:vvsoftware2022@gmail.com?subject=Tell%20me%20when%20Perseveo%20launches&body=Please%20email%20me%20when%20Perseveo%20is%20in%20the%20stores.";
 
 export type Platform = "ios" | "android" | "other";
 

@@ -71,8 +71,9 @@ describe("page metadata", () => {
     expect(String(layoutMetadata.metadataBase)).toBe("https://perseveo.csmf.ro/");
     expect(layoutMetadata.icons).toMatchObject({ apple: [expect.objectContaining({ url: "/apple-touch-icon.png" })] });
     expect(layoutMetadata.twitter).toMatchObject({ card: "summary_large_image" });
-    // No Smart App Banner until the App Store listing is live.
-    expect(layoutMetadata.itunes).toBeUndefined();
+    // Smart App Banner: <meta name="apple-itunes-app" content="app-id=6840350118">.
+    expect(layoutMetadata.itunes).toEqual({ appId: "6840350118" });
+    expect(layoutMetadata.openGraph).toMatchObject({ siteName: "Perseveo", type: "website" });
   });
 });
 
@@ -94,11 +95,13 @@ describe("JSON-LD", () => {
     expect(byType("WebSite")).toMatchObject({ url: "https://perseveo.csmf.ro/" });
   });
 
-  it("adds store URLs to sameAs only once they are live", () => {
-    expect(byType("Organization").sameAs).toBeUndefined();
-    const live = homeJsonLd({ appStoreId: "1", appStoreUrl: "https://apps.apple.com/app/id1", playStoreUrl: null });
-    const org = (live["@graph"] as Record<string, unknown>[]).find((n) => n["@type"] === "Organization")!;
-    expect(org.sameAs).toEqual(["https://apps.apple.com/app/id1"]);
+  it("lists the live store URLs as sameAs and downloadUrl", () => {
+    const urls = [
+      "https://apps.apple.com/app/perseveo/id6840350118",
+      "https://play.google.com/store/apps/details?id=ro.csm.perseveo",
+    ];
+    expect(byType("Organization").sameAs).toEqual(urls);
+    expect(byType("MobileApplication")).toMatchObject({ sameAs: urls, downloadUrl: urls });
   });
 
   it("marks up exactly the visible FAQ", () => {
