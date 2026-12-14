@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics.dart';
+import '../../core/analytics/analytics_events.dart';
+import '../../core/analytics/analytics_providers.dart';
 import '../../data/remote/api_exception.dart';
 import '../../data/remote/auth_api.dart';
 import '../../data/remote/authenticated_transport.dart';
@@ -73,6 +76,7 @@ class AuthController extends Notifier<AuthState>
   Future<void>? _restoring;
 
   AuthApi get _api => ref.read(authApiProvider);
+  Analytics get _analytics => ref.read(analyticsProvider);
   SessionStore get _store => ref.read(sessionStoreProvider);
   DateTime _now() => ref.read(clockProvider)();
 
@@ -96,10 +100,16 @@ class AuthController extends Notifier<AuthState>
 
   // Public API ----------------------------------------------------------------
 
-  /// Throws [ApiException] (e.g. `invalid_credentials`).
-  Future<void> login({required String email, required String password}) async {
+  /// Throws [ApiException] (e.g. `invalid_credentials`). [track] is false
+  /// for the silent re-login after a password change (not a sign-in).
+  Future<void> login({
+    required String email,
+    required String password,
+    bool track = true,
+  }) async {
     final s = await _api.login(email: email.trim(), password: password);
     await _signIn(s);
+    if (track) _analytics.signIn(SignInMethod.email);
   }
 
   /// Google sign-in: native SDK → ID token → `auth-oauth` → session, then
@@ -124,6 +134,10 @@ class AuthController extends Notifier<AuthState>
       nonce: credential.nonce,
     );
     await _signIn(s);
+    _analytics.signIn(switch (credential.provider) {
+      OAuthProvider.google => SignInMethod.google,
+      OAuthProvider.apple => SignInMethod.apple,
+    });
   }
 
   Future<bool> _signInWithProvider(OAuthProvider provider) async {
@@ -153,6 +167,8 @@ class AuthController extends Notifier<AuthState>
     );
     final s = result.session;
     if (s != null) await _signIn(s);
+    // The account exists now, even when the email still needs confirming.
+    _analytics.signUp(SignInMethod.email);
     return result;
   }
 
@@ -161,6 +177,9 @@ class AuthController extends Notifier<AuthState>
   Future<void> logout() async {
     final current = session;
     _timer?.cancel();
+    _analytics
+      ..signOut()
+      ..reset();
     await _store.clear();
     if (ref.mounted) state = const SignedOut();
     // Let the next Google sign-in offer the account picker again.
@@ -179,6 +198,7 @@ class AuthController extends Notifier<AuthState>
   /// [accountDeletedMessage].
   Future<void> signOutAfterAccountDeletion() async {
     _timer?.cancel();
+    _analytics.reset();
     await _store.clear();
     if (ref.mounted) state = const SignedOut(reason: accountDeletedMessage);
   }
@@ -229,6 +249,7 @@ class AuthController extends Notifier<AuthState>
     // Signed in straight away, even offline; an expired token is refreshed
     // by the timer (delay 0) or on first use.
     state = SignedIn(saved);
+    _analytics.identify(saved.user.id);
     _schedule(saved);
   }
 
@@ -241,6 +262,8 @@ class AuthController extends Notifier<AuthState>
     }
     if (!ref.mounted) return;
     state = SignedIn(s);
+    // The Supabase user id only: never the email or the name.
+    _analytics.identify(s.user.id);
     _schedule(s);
   }
 
@@ -294,6 +317,7 @@ class AuthController extends Notifier<AuthState>
 
   Future<void> _signOutLocally() async {
     _timer?.cancel();
+    _analytics.reset();
     await _store.clear();
     if (ref.mounted) state = const SignedOut(reason: sessionExpiredMessage);
   }

@@ -296,7 +296,9 @@ jobs:
         env:
           # Fail instead of falling back to the debug key.
           ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
-        run: flutter build appbundle --release $DART_DEFINES
+        # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
+        # secret gives an empty value, which means no analytics (no-op).
+        run: flutter build appbundle --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
 
       - name: Check the bundle is not debug-signed
         run: |
@@ -463,7 +465,9 @@ jobs:
           fi
 
       - name: Build IPA
-        run: flutter build ipa --release $DART_DEFINES --export-options-plist=ios/ExportOptions.plist
+        # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
+        # secret gives an empty value, which means no analytics (no-op).
+        run: flutter build ipa --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }} --export-options-plist=ios/ExportOptions.plist
 
       - name: Upload to TestFlight
         env:

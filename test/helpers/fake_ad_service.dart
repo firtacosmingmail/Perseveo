@@ -14,10 +14,20 @@ class FakeAdService implements AdService {
   @override
   final bool managesConsent;
 
-  FakeAdService({this.privacyRequired = false, this.managesConsent = false});
+  /// What [consentRequired] answers (UMP's region verdict).
+  bool? umpConsentRequired;
+
+  FakeAdService({
+    this.privacyRequired = false,
+    this.managesConsent = false,
+    this.umpConsentRequired,
+  });
 
   @override
   Future<bool> privacyOptionsRequired() async => privacyRequired;
+
+  @override
+  Future<bool?> consentRequired() async => umpConsentRequired;
 
   @override
   Future<void> showPrivacyOptions() async => showPrivacyOptionsCalls++;

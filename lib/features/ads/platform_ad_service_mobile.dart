@@ -162,6 +162,20 @@ class GoogleAdService implements AdService {
   }
 
   @override
+  Future<bool?> consentRequired() async {
+    await initialize();
+    try {
+      final status = await ConsentInformation.instance.getConsentStatus();
+      // `unknown` (the update failed, e.g. offline on first launch) counts
+      // as required: ask rather than assume.
+      return status != ConsentStatus.notRequired;
+    } on Object catch (e) {
+      debugPrint('Ads: consent status failed: $e');
+      return true;
+    }
+  }
+
+  @override
   Future<void> resetConsent() async {
     if (kReleaseMode) return;
     await ConsentInformation.instance.reset();

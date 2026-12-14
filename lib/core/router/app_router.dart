@@ -25,6 +25,8 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/today/today_screen.dart';
 import '../../features/widgets_bridge/widget_bridge.dart';
 import '../../features/widgets_bridge/widget_links.dart';
+import '../analytics/analytics_providers.dart';
+import '../analytics/analytics_route_observer.dart';
 import '../widgets/message_view.dart';
 import 'app_routes.dart';
 import 'app_shell.dart';
@@ -339,7 +341,13 @@ GoRouter createAppRouter(Ref ref, {String initialLocation = AppRoutes.today}) {
     onWidgetToggle: (habitId) =>
         ref.read(widgetLinkHandlerProvider).toggle(habitId),
   );
+  // Screen views (docs/ANALYTICS.md), by route template name.
+  final screens = AnalyticsRouteObserver(
+    router: router,
+    analytics: ref.read(analyticsProvider),
+  );
   ref.onDispose(() {
+    screens.dispose();
     router.dispose();
     auth.dispose();
   });

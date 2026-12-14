@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../domain/providers.dart';
 import '../domain/overlap.dart';
@@ -187,7 +189,7 @@ class _TimeBlockFormSheetState extends ConsumerState<TimeBlockFormSheet> {
     try {
       final existing = widget.block;
       if (existing == null) {
-        await service.createTimeBlock(
+        final block = await service.createTimeBlock(
           projectId: widget.project.id,
           label: _label.text,
           startTime: _start,
@@ -196,6 +198,19 @@ class _TimeBlockFormSheetState extends ConsumerState<TimeBlockFormSheet> {
           startDate: _startDate,
           endDate: _endDate,
         );
+        ref
+            .read(analyticsProvider)
+            .timeBlockCreated(
+              recurrence: switch (block.recurrence) {
+                WeeklyRecurrence() => WeeklyRecurrence.typeName,
+                MonthlyRecurrence() => MonthlyRecurrence.typeName,
+              },
+              days: switch (block.recurrence) {
+                WeeklyRecurrence(:final weekdays) => weekdays.length,
+                MonthlyRecurrence(:final monthDays) => monthDays.length,
+              },
+              minutes: block.durationMinutes,
+            );
       } else {
         await service.updateTimeBlock(
           existing.copyWith(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
@@ -63,6 +65,13 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
     });
     try {
       await action();
+      ref
+          .read(analyticsProvider)
+          .missedBlockChoice(switch (choice) {
+            MissedBlockChoice.moved => MissedBlockAction.move,
+            MissedBlockChoice.shrunk => MissedBlockAction.shrink,
+            MissedBlockChoice.skipped => MissedBlockAction.letGo,
+          });
       if (mounted) Navigator.of(context).pop(choice);
     } on SessionOverlapException {
       if (mounted) {

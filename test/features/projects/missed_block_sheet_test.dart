@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_quest/core/analytics/analytics_providers.dart';
+import 'package:habit_quest/core/analytics/fake_analytics.dart';
 import 'package:habit_quest/core/config/feature_flags.dart';
 import 'package:habit_quest/core/router/app_router.dart';
 import 'package:habit_quest/data/sync/string_store.dart';
@@ -49,9 +51,11 @@ void main() {
     WidgetTester tester, {
     Session? session,
     FeatureFlags flags = FeatureFlags.all,
+    FakeAnalytics? analytics,
   }) async {
     final container = ProviderContainer(
       overrides: [
+        if (analytics != null) analyticsProvider.overrideWithValue(analytics),
         projectRepositoryProvider.overrideWithValue(repo),
         clockProvider.overrideWithValue(clock.call),
         featureFlagsProvider.overrideWithValue(flags),
@@ -145,6 +149,37 @@ void main() {
     expect(f.startedAt, clock.now.toUtc());
     expect(f.plannedEnd.difference(f.startedAt), const Duration(minutes: 10));
     expect(repo.getSessionOverrideRecord('b1', mon)!.isShrunk, isTrue);
+  });
+
+  testWidgets('each choice sends missed_block_choice (move/shrink/let_go)', (
+    tester,
+  ) async {
+    final analytics = FakeAnalytics();
+    await pumpSheet(tester, analytics: analytics);
+    await tester.tap(find.text('Today · 12:00–13:00'));
+    await tester.pumpAndSettle();
+    await pumpSheet(
+      tester,
+      analytics: analytics,
+      session: sessionOf('b2', mon),
+    );
+    await tester.tap(key('missed-block-let-go'));
+    await tester.pumpAndSettle();
+    await pumpSheet(
+      tester,
+      analytics: analytics,
+      session: sessionOf('b1', tue),
+    );
+    await tester.tap(key('missed-block-shrink'));
+    await tester.pumpAndSettle();
+    expect(
+      analytics.log.where((e) => e.startsWith('missed_block_choice')),
+      [
+        'missed_block_choice {choice: move}',
+        'missed_block_choice {choice: let_go}',
+        'missed_block_choice {choice: shrink}',
+      ],
+    );
   });
 
   testWidgets('Let it go: the block disappears', (tester) async {

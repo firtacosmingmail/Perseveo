@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics_events.dart';
+import '../../core/analytics/analytics_providers.dart';
 import '../../data/remote/account_api.dart';
 import '../../data/remote/api_exception.dart';
 import '../../domain/providers.dart';
@@ -67,7 +69,7 @@ class ProfileController extends AsyncNotifier<AccountProfile> {
       currentPassword: currentPassword,
       newPassword: newPassword,
     );
-    await auth.login(email: email, password: newPassword);
+    await auth.login(email: email, password: newPassword, track: false);
   }
 
   /// Deletes the account on the server and wipes the local data. Call
@@ -77,6 +79,10 @@ class ProfileController extends AsyncNotifier<AccountProfile> {
     if (!await ref.read(connectivityMonitorProvider).isOnline()) {
       throw const OfflineException();
     }
+    // Sent while the user is still identified, before the account (and its
+    // id) is gone; the analytics user is reset on sign-out afterwards.
+    final analytics = ref.read(analyticsProvider)..accountDeleted();
+    await analytics.flush();
     try {
       await _api.deleteAccount();
     } on ApiException catch (e) {

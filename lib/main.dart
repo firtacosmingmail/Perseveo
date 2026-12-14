@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 import 'app.dart';
+import 'core/analytics/analytics_error_handlers.dart';
+import 'core/analytics/analytics_providers.dart';
+import 'core/analytics/posthog_backend.dart';
 import 'core/config/feature_flags.dart';
 import 'data/repositories/hive_habit_repository.dart';
 import 'data/sync/string_store.dart';
@@ -10,6 +13,8 @@ import 'data/sync/sync_meta.dart';
 import 'data/sync/sync_queue.dart';
 import 'domain/providers.dart';
 import 'features/ads/ads_bootstrap.dart';
+import 'features/analytics/analytics_bootstrap.dart';
+import 'features/analytics/analytics_consent.dart';
 import 'features/focus/data/focus_local_store.dart';
 import 'features/focus/focus_providers.dart';
 import 'features/game/game_providers.dart';
@@ -32,6 +37,12 @@ import 'features/widgets_bridge/widget_bridge_bootstrap.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Product analytics (docs/ANALYTICS.md): PostHog when the build has a
+  // POSTHOG_API_KEY, a no-op otherwise. It sends nothing until the consent
+  // rules allow it (AnalyticsBootstrap). Errors are chained to the existing
+  // handlers first, so a crash during start-up is reported too.
+  final analytics = createAnalytics();
+  installAnalyticsErrorHandlers(analytics);
   await Hive.initFlutter();
   // The persistent sync queue records every local write of the
   // repositories (see docs in README "Sync").
@@ -74,6 +85,10 @@ Future<void> main() async {
   final quotesCache = QuotesCache(
     await HiveStringStore.open(QuotesCache.boxName),
   );
+  // The analytics consent answer (device-local, never synced).
+  final analyticsConsent = AnalyticsConsentStore(
+    await HiveStringStore.open(AnalyticsConsentStore.boxName),
+  );
 
   runApp(
     ProviderScope(
@@ -90,6 +105,8 @@ Future<void> main() async {
           projectNotificationSettings,
         ),
         focusLocalStoreProvider.overrideWithValue(focusLocal),
+        analyticsProvider.overrideWithValue(analytics),
+        analyticsConsentStoreProvider.overrideWithValue(analyticsConsent),
       ],
       // Home-screen widgets: snapshot writer + queued widget check-offs
       // (no-op on web; see docs/WIDGETS.md).
@@ -97,7 +114,10 @@ Future<void> main() async {
         child: NotificationsBootstrap(
           child: SyncBootstrap(
             child: GoalHabitsBootstrap(
-              child: AdsBootstrap(child: HabitQuestApp()),
+              // Analytics consent follows the ad consent (UMP) form.
+              child: AdsBootstrap(
+                child: AnalyticsBootstrap(child: HabitQuestApp()),
+              ),
             ),
           ),
         ),

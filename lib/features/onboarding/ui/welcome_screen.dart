@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
@@ -240,6 +242,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             helps: d.helps,
           );
       await ref.read(onboardingDraftProvider.notifier).complete();
+      ref.read(analyticsProvider)
+        ..projectCreated(CreationSource.onboarding)
+        ..goalCreated(
+          CreationSource.onboarding,
+          planTasks: (d.tasks ?? const <String>[])
+              .where((t) => t.trim().isNotEmpty)
+              .length,
+        )
+        ..onboardingCompleted(timeBlocks: result.timeBlocks.length);
       if (!mounted) return;
       setState(() => _leaving = true);
       context.go(AppRoutes.projectDetails(result.project.id));

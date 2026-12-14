@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_quest/core/analytics/analytics_providers.dart';
+import 'package:habit_quest/core/analytics/fake_analytics.dart';
 import 'package:habit_quest/core/theme/app_theme.dart';
 import 'package:habit_quest/data/remote/account_api.dart';
 import 'package:habit_quest/data/remote/api_exception.dart';
@@ -30,6 +32,7 @@ import '../../helpers/fixtures.dart';
 import '../../helpers/test_app.dart';
 
 class _Harness {
+  final analytics = FakeAnalytics();
   final account = FakeAccountApi(password: 'secret1');
   final auth = FakeAuthApi()..addUser('hero@example.com', 'secret1');
   final store = InMemorySessionStore(testSession);
@@ -78,6 +81,7 @@ void main() {
         syncQueueProvider.overrideWithValue(h.queue),
         syncMetaProvider.overrideWithValue(h.meta),
         gameRepositoryProvider.overrideWithValue(h.game),
+        analyticsProvider.overrideWithValue(h.analytics),
       ],
     );
     return h;
@@ -419,6 +423,12 @@ void main() {
       expect(h.meta.ownerUserId, isNull);
       expect(h.meta.habitsCursor('test-user'), isNull);
       expect(h.scheduler.pending, isEmpty);
+      // Analytics: account_deleted sent (and flushed) while still
+      // identified, then the user is forgotten.
+      expect(h.analytics.names, contains('account_deleted'));
+      expect(h.analytics.flushes, 1);
+      expect(h.analytics.resets, 1);
+      expect(h.analytics.userId, isNull);
     });
 
     testWidgets('offline: explains it and deletes nothing', (tester) async {

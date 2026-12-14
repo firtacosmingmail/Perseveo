@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/analytics/analytics_events.dart';
+import '../../core/analytics/analytics_providers.dart';
 import '../../core/constants/habit_defaults.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -169,6 +171,7 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
           startDate: _startDate,
           goalId: _goalId,
         );
+        ref.read(analyticsProvider).habitCreated(forGoal: _goalId != null);
       } else {
         await service.updateHabit(
           original.copyWith(
