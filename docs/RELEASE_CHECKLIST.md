@@ -331,7 +331,20 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   (Play build: proves the app-signing OAuth client) and Apple; a habit
   check-in syncs; ads show (or collapse) after the consent form; reminders
   fire; widgets update.
-- [ ] **5.8 Merge the auto-opened release PR** into `main` (it carries the
+- [ ] **5.8 Need another build of the same release** (e.g. a store rejected
+  it)? Each of these makes one new build with a higher build number from the
+  HEAD of the release branch, renames the release PR to "Release X.Y.Z+N",
+  uploads to Play and TestFlight, updates the draft GitHub Release and
+  comments the build number and run link on the release PR:
+  - **push a fix** to `release/vX.Y.Z` (or merge a PR into it);
+  - **add the label `build`** to the release PR; the run removes it at the
+    end, so add it again for the next build (create the label once:
+    `gh label create build --color 0E8A16`);
+  - `gh workflow run release.yml --ref release/v1.0.2`.
+
+  See README *Getting a new build* (merge conflicts with `main` stop the
+  label from working; use the command then).
+- [ ] **5.9 Merge the auto-opened release PR** into `main` (it carries the
   version bump and any fixes made on the release branch), and publish the
   draft GitHub Release `v1.0.2` once the version is live (that creates the
   tag).
