@@ -1798,8 +1798,53 @@ App Store for a new App Store version, but TestFlight accepts any.
 
 **Every push** to a release branch publishes a new build with a new build
 number (the bot's own version commit doesn't trigger anything). To publish
-again without a new commit, open *Actions → Release → Run workflow* and pick
-the release branch.
+again without a new commit, see *Getting a new build*.
+
+### Getting a new build
+
+E.g. a store rejected a build and you need a new one in the same release PR.
+Each of these makes **one** new build with a new, higher build number, from
+the current HEAD of the release branch:
+
+| How | When |
+|---|---|
+| **Push a fix** to `release/vX.Y.Z` (directly, or merge a PR into it) | You changed code or config |
+| **Add the label `build`** to the release PR (`release/vX.Y.Z` → `main`) | No code change; one click in the PR. The run removes the label when it ends (success or failure), so add it again for the next build |
+| `gh workflow run release.yml --ref release/vX.Y.Z` (or *Actions → Release → Run workflow* → pick the branch) | No code change, from the terminal; also the fallback if the label does nothing |
+
+Every run, whatever started it:
+
+- sets `pubspec.yaml` to `X.Y.Z+N` (new `N`, see *Build numbers*) and pushes
+  `chore(release): set version to X.Y.Z+N [skip ci]` to the release branch;
+- renames the release PR to **Release X.Y.Z+N** (or opens it);
+- uploads to Google Play (`PLAY_TRACK`, `PLAY_RELEASE_STATUS`) and TestFlight;
+- creates or updates the draft GitHub Release `vX.Y.Z`;
+- comments on the release PR: the build number, each job's result and the run
+  link.
+
+Notes:
+
+- The label must exist once in the repo: `gh label create build --color
+  0E8A16 --description "Start a release build (removed when the run ends)"`.
+  Only labels on PRs **into `main`** whose head is a `release/**` branch of
+  this repo build; other labels and PRs start a run whose jobs all skip.
+- The label works because `pull_request` runs use the workflow file of the
+  PR's merge ref, i.e. the release branch's `release.yml`. If the release PR
+  has **merge conflicts** with `main`, GitHub has no merge ref and the label
+  does nothing: resolve the conflicts or use `gh workflow run`.
+- No `/build` comment command: `issue_comment` workflows (like the *Run
+  workflow* button) always use the file on the **default branch** (`main`),
+  so a comment trigger would only start working once this workflow is merged
+  into `main`. The label needs nothing on `main`.
+- No double builds: the bot's version commit is pushed with `GITHUB_TOKEN`
+  (GitHub starts no workflow for those), carries `[skip ci]`, and the version
+  job skips bot and version commits; the label run listens only to
+  `labeled`, never to new commits, and removing the label starts nothing.
+- Runs of the same branch (push, label, Run workflow) share one concurrency
+  group: a new run waits for the running one, and an upload in progress is
+  never cancelled. GitHub keeps at most one run *waiting*: if a third run
+  arrives while one is running and one is waiting, the waiting one is
+  cancelled (before it built anything) and the newest builds instead.
 
 ### Build numbers
 
@@ -1826,15 +1871,17 @@ commits nothing and builds that commit again.
 | Job | Runner | What it does |
 |---|---|---|
 | **Set version** | ubuntu-latest | Runs [`.github/scripts/bump_version.sh`](.github/scripts/bump_version.sh): reads `X.Y.Z` from the branch name and rewrites `version:` in `pubspec.yaml` to `X.Y.Z+BUILD` (see *Build numbers*). Commits `chore(release): set version to X.Y.Z+BUILD [skip ci]` as `github-actions[bot]` and pushes it to the **same release branch** with the default `GITHUB_TOKEN` (skipped when the version is already set). No loop: pushes made with `GITHUB_TOKEN` never start workflows, the message has `[skip ci]`, and the job skips bot and version commits. |
-| **Open PR into main** | ubuntu-latest | `gh pr create` from the release branch into `main`, unless a PR for that branch is already open. Only warns if GitHub doesn't allow Actions to create PRs (see *One-time setup*); the builds don't wait for it. |
+| **Open or update the release PR** | ubuntu-latest | `gh pr create` from the release branch into `main`, titled `Release X.Y.Z+BUILD`; if a PR for that branch is already open, renames it to the new `Release X.Y.Z+BUILD`. Only warns if GitHub doesn't allow Actions to create PRs (see *One-time setup*); the builds don't wait for it. |
 | **Analyze and test** | ubuntu-latest | `flutter pub get`, `flutter analyze`, `flutter test` on the version commit. Both builds wait for this job and don't run if it fails. |
 | **Android → Google Play** | ubuntu-latest | Java 21 (Android lint needs JDK 21+; the app still targets Java 17 bytecode), Flutter 3.47.5. Writes the upload keystore and `android/key.properties` from secrets, then runs `flutter build appbundle --release --dart-define=ENV=prod` with `ANDROID_REQUIRE_RELEASE_SIGNING=true` (no debug-key fallback in CI). Checks that the bundle is not debug-signed, keeps it as a run artifact, and uploads it with `r0adkll/upload-google-play` to the `PLAY_TRACK` track (default **`beta`** = open testing) of `ro.csm.perseveo`, with release status `PLAY_RELEASE_STATUS` (default `completed`). |
 | **iOS → TestFlight** | `xcode-27` image (macOS 27), Xcode 27.2 (iOS 27.2 SDK; the job fails if the SDK is older than 27), Flutter 3.47.5 | Plugins come from Swift Package Manager (no CocoaPods; the resolved packages are cached). Imports the distribution `.p12` into a temporary keychain. Installs the two App Store profiles, after checking each one's bundle ID, that it's an App Store profile, and its entitlements (app: Sign in with Apple + App Group; widget: App Group). Switches the `Runner` and `HabitQuestWidgets` Release configurations to manual signing with [`ios/scripts/ci_manual_signing.sh`](ios/scripts/ci_manual_signing.sh) (on the CI checkout only, never committed), fills the profile names into [`ios/ExportOptions.plist`](ios/ExportOptions.plist), and runs `flutter build ipa --release --dart-define=ENV=prod`. Uploads the IPA to TestFlight with `xcrun altool` and the App Store Connect API key. The keychain, profiles and key are always deleted at the end. |
 | **Draft GitHub Release** | ubuntu-latest | Only when both uploads succeeded: creates (or, for a later build of the same version, updates) a **draft** prerelease `vX.Y.Z` with `perseveo-X.Y.Z.aab` and `perseveo-X.Y.Z.ipa` attached. The repo is public; drafts and their files are visible only to people with write access. Publishing the draft (when the version goes live) creates the tag `vX.Y.Z` on the version commit. A version whose release is already published is left alone. |
+| **Report on the release PR** | ubuntu-latest | Always runs last (also after a failure or cancel): comments on the release PR with the build number, each job's result and the run link, and, for a label run, removes the `build` label. |
 
-The jobs run in this order: *Set version* → (*Open PR*, *Analyze and test*)
-→ (*Android*, *iOS* in parallel) → *Draft GitHub Release*. Runs on the same
-branch are queued, never cancelled mid-upload.
+The jobs run in this order: *Set version* → (*Open or update the release
+PR*, *Analyze and test*) → (*Android*, *iOS* in parallel) → *Draft GitHub
+Release* → *Report on the release PR*. Runs on the same branch are queued,
+never cancelled mid-upload.
 
 **Logs are public** (public repo). The workflow never prints secrets or the
 files decoded from them; GitHub masks secret values, not values derived from
@@ -1928,8 +1975,9 @@ set NAME --body VALUE`). None is set today, so the defaults apply:
    - *Read repository contents and packages permissions* (the default, set
      today) is enough: the workflow asks for `contents: write` only in the
      *Set version* and *Draft GitHub Release* jobs, which pushes the version
-     commit with the default `GITHUB_TOKEN`. (*Read and write permissions*
-     works too.)
+     commit with the default `GITHUB_TOKEN`, and for `pull-requests: write` /
+     `issues: write` only in the two PR jobs (rename, comment, remove the
+     `build` label). (*Read and write permissions* works too.)
    - Tick **Allow GitHub Actions to create and approve pull requests** for the
      *Open PR into main* job. It is **off** today
      (`gh api repos/firtacosmingmail/Perseveo/actions/permissions/workflow`
@@ -1999,8 +2047,9 @@ set NAME --body VALUE`). None is set today, so the defaults apply:
 - **Analyze/test fails**: fix it on the release branch and push; the push
   starts a new run with a new build number.
 - **One store upload failed** (e.g. a missing secret): fix the cause, then
-  *Re-run failed jobs* (same commit and build number), or run the workflow
-  manually on the branch (new build number). If the other store already got
+  *Re-run failed jobs* (same commit and build number), or start a new build
+  (label `build` or `gh workflow run`, new build number; see *Getting a new
+  build*). If the other store already got
   that build, *Re-run failed jobs* is the right choice; the draft GitHub
   Release is created once both uploads succeeded.
 - **Play: "APK specifies a version code that has already been used"**: raise
@@ -2008,6 +2057,12 @@ set NAME --body VALUE`). None is set today, so the defaults apply:
   workflow manually.
 - **Play: "Only releases with status draft may be created on draft app"**:
   set `PLAY_RELEASE_STATUS=draft`.
+- **Label `build` added, but no build**: the Release run shows every job
+  skipped if the PR is not `release/**` → `main`; no run at all means the PR
+  has merge conflicts with `main` (no merge ref). Use `gh workflow run
+  release.yml --ref release/vX.Y.Z`. If the label is still on the PR after a
+  run (the *Report* job could not remove it), remove it by hand before adding
+  it again.
 
 ## Backend (Supabase)
 
