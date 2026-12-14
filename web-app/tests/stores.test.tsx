@@ -1,15 +1,14 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
+import { BandStoreCta, GetTheAppLinks, HeroStoreCta } from "@/components/StoreCta";
 import { QR_TARGET, qrPath } from "@/lib/qr";
-import { anyStoreLive, detectPlatform, storeUrls, type Stores } from "@/lib/stores";
+import { detectPlatform, STORES, storeUrls, type Stores } from "@/lib/stores";
 
-const LIVE: Stores = {
+const OTHER: Stores = {
   appStoreId: "123",
   appStoreUrl: "https://apps.apple.com/app/id123",
-  playStoreUrl: "https://play.google.com/store/apps/details?id=com.vvs.habitquest",
+  playStoreUrl: "https://play.google.com/store/apps/details?id=com.example",
 };
-const NONE: Stores = { appStoreId: null, appStoreUrl: null, playStoreUrl: null };
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148";
 const ANDROID = "Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36";
@@ -27,11 +26,13 @@ describe("detectPlatform", () => {
 });
 
 describe("store config", () => {
-  it("is not live until a store URL is set", () => {
-    expect(anyStoreLive(NONE)).toBe(false);
-    expect(storeUrls(NONE)).toEqual([]);
-    expect(anyStoreLive(LIVE)).toBe(true);
-    expect(storeUrls(LIVE)).toHaveLength(2);
+  it("points at the live, region-less listings", () => {
+    expect(STORES).toEqual({
+      appStoreId: "6840350118",
+      appStoreUrl: "https://apps.apple.com/app/perseveo/id6840350118",
+      playStoreUrl: "https://play.google.com/store/apps/details?id=ro.csm.perseveo",
+    });
+    expect(storeUrls()).toEqual([STORES.appStoreUrl, STORES.playStoreUrl]);
   });
 });
 
@@ -47,41 +48,58 @@ describe("HeroStoreCta", () => {
   const ua = vi.spyOn(navigator, "userAgent", "get");
   afterEach(() => ua.mockReset());
 
-  it("shows both stores and the QR code on a computer once live", async () => {
+  it("shows both official badges and the QR code on a computer", async () => {
     ua.mockReturnValue(MAC);
     await act(async () => {
-      render(<HeroStoreCta stores={LIVE} />);
+      render(<HeroStoreCta />);
     });
-    expect(screen.getByRole("link", { name: /app store/i })).toHaveAttribute("href", LIVE.appStoreUrl);
-    expect(screen.getByRole("link", { name: /google play/i })).toHaveAttribute("href", LIVE.playStoreUrl);
+    const ios = screen.getByRole("link", { name: "Download on the App Store" });
+    const play = screen.getByRole("link", { name: "Get it on Google Play" });
+    expect(ios).toHaveAttribute("href", STORES.appStoreUrl);
+    expect(play).toHaveAttribute("href", STORES.playStoreUrl);
+    for (const a of [ios, play]) expect(a).toHaveAttribute("rel", "noopener");
+    expect(screen.getByRole("img", { name: "Download on the App Store" }).getAttribute("src")).toContain("/badges/app-store.svg");
+    expect(screen.getByRole("img", { name: "Get it on Google Play" }).getAttribute("src")).toContain("/badges/google-play.png");
     expect(screen.getByRole("img", { name: /qr code/i })).toBeInTheDocument();
     expect(document.querySelector(".platform-stores")).toHaveAttribute("data-platform", "other");
+    expect(document.querySelector("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "hero");
   });
 
   it("marks an iPhone so CSS shows only the App Store", async () => {
     ua.mockReturnValue(IPHONE);
     await act(async () => {
-      render(<HeroStoreCta stores={LIVE} />);
+      render(<HeroStoreCta />);
     });
     expect(document.querySelector(".platform-stores")).toHaveAttribute("data-platform", "ios");
   });
 
-  it("before launch: no store links, coming soon, and an email heads-up", () => {
-    render(<HeroStoreCta stores={NONE} />);
-    expect(screen.queryByRole("link", { name: /app store|google play/i })).toBeNull();
-    expect(screen.getAllByText("Coming soon to")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /email me/i }).getAttribute("href")).toMatch(/^mailto:/);
-    expect(screen.queryByRole("img", { name: /qr code/i })).toBeNull();
+  it("has no pre-launch leftovers", () => {
+    render(<HeroStoreCta />);
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+    expect(screen.queryByRole("link", { name: /email me/i })).toBeNull();
+  });
+
+  it("can take other listings", () => {
+    render(<HeroStoreCta stores={OTHER} />);
+    expect(screen.getByRole("link", { name: "Download on the App Store" })).toHaveAttribute("href", OTHER.appStoreUrl);
+    expect(screen.getByRole("link", { name: "Get it on Google Play" })).toHaveAttribute("href", OTHER.playStoreUrl);
   });
 });
 
 describe("BandStoreCta", () => {
-  it("links both stores when live, the email heads-up before", () => {
-    const { unmount } = render(<BandStoreCta stores={LIVE} />);
-    expect(screen.getByRole("link", { name: "Download on the App Store" })).toHaveAttribute("href", LIVE.appStoreUrl);
-    expect(screen.getByRole("link", { name: "Get it on Google Play" })).toHaveAttribute("href", LIVE.playStoreUrl);
-    unmount();
-    render(<BandStoreCta stores={NONE} />);
-    expect(screen.getByRole("link", { name: /email me/i })).toBeInTheDocument();
+  it("shows both official badges in the band placement", () => {
+    render(<BandStoreCta />);
+    expect(screen.getByRole("link", { name: "Download on the App Store" })).toHaveAttribute("href", STORES.appStoreUrl);
+    expect(screen.getByRole("link", { name: "Get it on Google Play" })).toHaveAttribute("href", STORES.playStoreUrl);
+    expect(document.querySelector("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "band");
+  });
+});
+
+describe("GetTheAppLinks", () => {
+  it("links both stores in the footer placement", () => {
+    render(<GetTheAppLinks />);
+    expect(screen.getByRole("link", { name: "App Store" })).toHaveAttribute("href", STORES.appStoreUrl);
+    expect(screen.getByRole("link", { name: "Google Play" })).toHaveAttribute("href", STORES.playStoreUrl);
+    expect(document.querySelector("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "footer");
   });
 });

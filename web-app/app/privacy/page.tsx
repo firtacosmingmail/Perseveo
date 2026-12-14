@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
-        <p className="updated">Perseveo · effective 7 December 2026</p>
+        <p className="updated">Perseveo · effective 14 December 2026</p>
 
         <p>
           Perseveo (“the app”) helps you finish a goal: you plan it, book time
@@ -262,10 +262,58 @@ export default function PrivacyPage() {
           check-in. Nothing extra leaves your device because of the widgets.
         </p>
 
+        {/* Website analytics (PostHog EU): kept as its own section so the
+            app's analytics text can change independently. */}
+        <h2 id="website">This website (perseveo.csmf.ro) and its analytics</h2>
+        <p>
+          This website uses <strong>PostHog</strong> (PostHog Cloud EU, data
+          stored in the European Union), acting as our processor, to count
+          visits and see which pages help. It records the pages you view, the
+          page you came from, your browser and device type, an approximate
+          location (country / city) derived from your IP address, and a few
+          clicks: a store link, the support email link, and whether someone
+          asked for or completed an account deletion on the web. These events
+          never contain your email address or anything you type, and the
+          address of the account-deletion link is recorded without its sign-in
+          code. There is no session recording and no advertising on the
+          website.
+        </p>
+        <ul>
+          <li>
+            <strong>Before you choose</strong> in the cookie banner, PostHog
+            keeps nothing on your device (no cookie, no local storage): each
+            page load counts as a new, anonymous visit.
+          </li>
+          <li>
+            <strong>Accept:</strong> PostHog stores a random identifier in a
+            first-party cookie and in local storage (names starting with{" "}
+            <code>ph_</code>, kept for up to one year) so repeat visits are
+            recognised. Legal basis: your consent.
+          </li>
+          <li>
+            <strong>Decline:</strong> analytics are switched off, nothing more
+            is sent, and PostHog&apos;s cookie and stored data are removed.
+          </li>
+          <li>
+            Your choice is kept in your browser&apos;s local storage so we
+            don&apos;t ask again. Change it any time with{" "}
+            <strong>Cookie settings</strong> at the bottom of every page.
+          </li>
+        </ul>
+        <p>
+          Before you choose, the anonymous page counts rely on our legitimate
+          interest in knowing whether the website is useful. PostHog&apos;s
+          privacy policy:{" "}
+          <a href="https://posthog.com/privacy">posthog.com/privacy</a>.
+        </p>
+
         <h2>7. What we don&apos;t do</h2>
         <ul>
           <li>We don&apos;t sell or rent your personal data.</li>
-          <li>We don&apos;t use analytics or crash-reporting SDKs of our own.</li>
+          <li>
+            We don&apos;t use analytics or crash-reporting SDKs of our own in
+            the apps (the website&apos;s analytics are described above).
+          </li>
           <li>
             We don&apos;t access your contacts, photos, microphone, camera or
             precise location.

@@ -16,7 +16,8 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
 works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
 footer (`components/SiteFooter.tsx`: Support · Privacy · Terms · Delete
-account · © 2026 VV Software), both rendered by `app/layout.tsx`.
+account · Cookie settings (only with a PostHog key) · © 2026 VV Software),
+both rendered by `app/layout.tsx`.
 
 ## Landing page
 
@@ -32,7 +33,7 @@ that `next/font` self-hosts.
 | Page and sections | `app/page.tsx` |
 | Copy (steps, features, trust, FAQ) | `lib/landing.ts` (the FAQ also feeds the FAQPage JSON-LD) |
 | Styles (design tokens, ≤767px phone layout, dark palette, focus, reduced motion) | `app/globals.css`, "Landing page" section |
-| Store buttons, QR code, sticky install bar | `components/StoreCta.tsx`, `PlatformStores.tsx`, `StickyInstallBar.tsx`, `lib/qr.ts` |
+| Store badges, footer "Get the app" links, QR code, sticky install bar | `components/StoreCta.tsx`, `PlatformStores.tsx`, `StickyInstallBar.tsx`, `lib/qr.ts`, `public/badges/` |
 | Store links | `lib/stores.ts` |
 
 Facts follow `docs/store/play-listing.md`: free with a few small ads, no
@@ -40,16 +41,35 @@ purchases, prices or AI, and no ratings, quotes or numbers we don't have
 (the design's rating strip and testimonials are left out until real ones
 exist, with permission).
 
-**Before launch** (`STORES` all `null`, today) the call to action is
-"Coming soon to the App Store / Google Play" (not links) plus "Email me when
-it's out" (a mailto to the support address). **At launch** fill in
-`appStoreId`, `appStoreUrl` and `playStoreUrl` in `lib/stores.ts` and the
-page switches by itself: store links in the hero and closing band, iPhone
-sees only the App Store and Android only Google Play, computers see both
-plus a QR code (to this site, `utm_medium=qr`), a sticky install bar on
-phones, the Smart App Banner (`apple-itunes-app`), and the store URLs in the
-JSON-LD `sameAs`. Swap the drawn badges for Apple's and Google's official
-badge artwork then.
+### Store links (live)
+
+| Store | URL |
+|---|---|
+| App Store (id `6840350118`) | https://apps.apple.com/app/perseveo/id6840350118 |
+| Google Play (`ro.csm.perseveo`) | https://play.google.com/store/apps/details?id=ro.csm.perseveo |
+
+Both live in `lib/stores.ts`. The App Store URL has no country segment
+(`/ro/`, `/us/`), so Apple opens each visitor's own storefront. From there:
+
+- **Official badges** in the hero and the closing band, and in a "Get the
+  app" section on `/support`: Apple's "Download on the App Store" (black,
+  en-US SVG from Apple's marketing tools,
+  `toolbox.marketingtools.apple.com`) and Google's "Get it on Google Play"
+  (en PNG from `play.google.com/intl/en_us/badges`), unmodified, in
+  `public/badges/`. CSS gives both the same visible height (52px, 48px on
+  phones) with at least a quarter of that as clear space. Google's PNG has
+  transparent padding around the badge, which the CSS offsets (see the
+  comment above `.store-badge` in `globals.css`). To refresh the artwork,
+  download it again from those pages; don't redraw or recolour it.
+- iPhone sees only the App Store and Android only Google Play; computers see
+  both plus a QR code (to this site, `utm_medium=qr`).
+- A sticky install bar on phones, a "Get the app: App Store · Google Play"
+  line in the shared footer, the Smart App Banner
+  (`<meta name="apple-itunes-app" content="app-id=6840350118">`), and the
+  store URLs in the JSON-LD (`sameAs`, and `downloadUrl` on the
+  MobileApplication).
+- Store links open in the same tab (`rel="noopener"`), so on a phone the store
+  app takes over. Every click sends `store_link_clicked` (see Analytics).
 
 ## SEO files
 
@@ -58,7 +78,7 @@ badge artwork then.
 | Title, description, canonical, Open Graph, Twitter card | `pageMetadata()` in `lib/site.ts`, called by each page; home title/description are `HOME_TITLE` / `HOME_DESCRIPTION` (≤ 60 / ≤ 155 chars, tested) | copy changes |
 | `robots.txt` | `app/robots.ts` (allow all, links the sitemap; the delete-account callback stays out of search with its own `noindex`) | rarely |
 | `sitemap.xml` | `app/sitemap.ts` (`PAGES`) | add every new public page; bump `lastModified` when a page changes |
-| JSON-LD (Organization, WebSite, MobileApplication, FAQPage) | `lib/jsonld.ts` | store URLs go live (automatic via `lib/stores.ts`); add `aggregateRating` only with real ratings |
+| JSON-LD (Organization, WebSite, MobileApplication, FAQPage) | `lib/jsonld.ts` | store URLs change (automatic via `lib/stores.ts`); add `aggregateRating` only with real ratings |
 | Share image 1200×630 | `public/og-image.png`, source `scripts/og-image.html` | headline or screenshots change |
 | Icons | `public/favicon.ico`, `favicon-32.png`, `icon.svg`, `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png`, `logo-96.png`, all from `assets/icon/icon_1024.png` | the app icon changes |
 | Headers | `next.config.ts`: `Referrer-Policy: strict-origin-when-cross-origin` everywhere (so the store consoles see the site as referrer), `no-referrer` on `/delete-account*` (the callback URL carries a sign-in code); no framing anywhere | rarely |
@@ -73,9 +93,7 @@ Re-render the share image with Chrome (from `web-app/`):
 
 Icons, e.g. `sips -z 180 180 ../assets/icon/icon_1024.png --out public/apple-touch-icon.png`.
 
-No analytics or trackers are on the site (the privacy policy says so). Adding
-cookieless analytics is a decision for the owner, and the policy must be
-updated with it.
+Analytics: PostHog EU, consent-gated, see [Analytics (PostHog)](#analytics-posthog).
 
 Store URLs (App Store Connect → App Information / version page):
 
@@ -160,12 +178,73 @@ another port) falls back to `site_url`, the email-confirmed page.
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://fwikodmrfoorbstmkedx.supabase.co` (or the local stack) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | The public anon key (same as the app) |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog project API key (`phc_…`, PostHog → Project settings). Optional: empty = no analytics, no banner |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional, defaults to `https://eu.i.posthog.com` |
 
-Both are inlined into the browser bundle at **build** time (rebuild after
+All are inlined into the browser bundle at **build** time (rebuild after
 changing them). Without them the pages still build and say "not
 configured" with the email fallback. Only `.env.example` (names only) is
 committed; `.env*.local` is ignored. **Never** put the service-role key in
 this app.
+
+## Analytics (PostHog)
+
+PostHog Cloud EU via `posthog-js`, App Router pattern: the client provider
+`components/AnalyticsProvider.tsx` wraps the root layout, starts PostHog
+after mount and sends `$pageview` on every route change (client-side
+navigations too). The posthog-js calls are all in `lib/posthog.ts`; consent,
+config, URL cleaning and link classification in `lib/analytics.ts`.
+
+**Without `NEXT_PUBLIC_POSTHOG_KEY` nothing loads**: no PostHog, no cookie
+banner, no "Cookie settings" link.
+
+Events (no personal data: no email, no ids, nothing typed):
+
+| Event | Properties | When |
+|---|---|---|
+| `$pageview` | `$current_url` (callback URL without `?code=`/hash) | every route |
+| `store_link_clicked` | `store`: `app_store`/`google_play`; `placement`: `hero`/`band`/`sticky_bar`/`footer`/`support`/`page` | click on an App Store / Google Play link |
+| `support_email_clicked` | `topic`: `support`/`account_deletion`/`launch_notify`/`other`; `placement` | click on a mailto link |
+| `delete_account_link_requested` | none | the delete-account link request was sent |
+| `delete_account_confirmed` | none | the account was deleted on `/delete-account/callback` |
+
+Off: session replay, autocapture, rage/dead clicks, heatmaps, exception
+capture, web vitals, surveys, feature flags (no `/flags` call, no extra
+scripts), person profiles (anonymous only). A `before_send` hook removes
+the query and hash from every `/delete-account/callback` URL in any
+property (the sign-in code).
+
+Consent (most visitors are in the EU):
+
+| State | What happens |
+|---|---|
+| No choice yet | Banner shown. PostHog runs with `persistence: "memory"`: no cookie, no localStorage; each page load is a new anonymous visitor. |
+| Accept | `set_config({ persistence: "localStorage+cookie" })`: a host-only `ph_*` cookie (`cross_subdomain_cookie: false`, so never on other csmf.ro sites) and localStorage. |
+| Decline | `opt_out_capturing()`, back to memory, PostHog's `ph_*` cookie/localStorage removed. Next visits don't load PostHog at all. We picked opt-out over "cookieless" because that's what a visitor expects from Decline. |
+
+The choice is kept in localStorage (`perseveo.analytics-consent`);
+**Cookie settings** in the footer reopens the banner. The privacy policy
+describes it in its own section, "This website (perseveo.csmf.ro) and its
+analytics" (`/privacy#website`).
+
+Recommended in PostHog (project settings, by the owner): **Discard client
+IP data** on, so only the derived country/city is kept.
+
+### Set the key in Vercel
+
+Vercel → the perseveo web project → Settings → Environment Variables:
+
+1. `NEXT_PUBLIC_POSTHOG_KEY` = the project API key (PostHog → Project
+   settings → Project API key, starts with `phc_`). Tick **Production** and
+   **Preview** (leave Development off, or use a separate test project).
+2. `NEXT_PUBLIC_POSTHOG_HOST` = `https://eu.i.posthog.com` (optional; same
+   environments).
+3. Redeploy (Deployments → … → Redeploy): `NEXT_PUBLIC_*` values are
+   baked in at build time.
+
+The project API key is public by design (it ends up in the browser
+bundle), but keep it out of git anyway: `.env.example` has the names only.
+Locally put it in `.env.local`, or leave it empty to work without analytics.
 
 ## Checks
 
@@ -188,7 +267,7 @@ A **new** Vercel project; don't touch the existing csmf.ro project.
 | Framework preset | Next.js |
 | Install / build command | defaults (`pnpm install`, `next build`; pnpm is picked from `pnpm-lock.yaml` / `packageManager`) |
 | Production branch | `main` |
-| Environment variables (Production; Preview optional) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
+| Environment variables (Production; Preview optional) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (see [Analytics](#analytics-posthog)) |
 | Domain | `perseveo.csmf.ro` (if csmf.ro's DNS isn't on Vercel: CNAME `perseveo` → `cname.vercel-dns.com`) |
 
 Optionally set "Ignored Build Step" to `git diff --quiet HEAD^ HEAD -- .` so

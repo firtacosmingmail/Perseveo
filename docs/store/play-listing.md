@@ -1,5 +1,10 @@
 # Google Play: store listing draft
 
+> **Live:** https://play.google.com/store/apps/details?id=ro.csm.perseveo
+> (package `ro.csm.perseveo`). Link it without extra query parameters such
+> as `&pli=1`. The website links it with Google's official badge
+> (`web-app/lib/stores.ts`).
+
 Play Console → *Grow users → Store presence → Main store listing*. Developer:
 VV Software, contact vvsoftware2022@gmail.com. Limits: name 30,
 short description 80, full description 4000 characters.

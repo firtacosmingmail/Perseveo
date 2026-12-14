@@ -7,6 +7,7 @@ import { Fallback } from "@/components/Fallback";
 import { exchangeCode, readCallbackParams, type LinkProblem } from "@/lib/callback";
 import { CALLBACK_PATH, readSupabaseConfig } from "@/lib/config";
 import { deleteAccount, DELETE_WORD, isDeleteConfirmed } from "@/lib/deleteAccount";
+import { track } from "@/lib/posthog";
 import { getSupabase } from "@/lib/supabase";
 
 export type Problem = LinkProblem | "no_link" | "session_expired" | "already_deleted";
@@ -138,6 +139,8 @@ export function DeleteCallback() {
       accessToken,
     });
     if (result.ok) {
+      // No properties: never the email or the user id.
+      track("delete_account_confirmed");
       await signOutLocally();
       setTyped("");
       setPhase({ name: "done" });

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CookieSettingsLink } from "@/components/AnalyticsProvider";
+import { GetTheAppLinks } from "@/components/StoreCta";
 
 /** Shared footer, rendered by the root layout under every page. */
 export function SiteFooter() {
@@ -13,7 +15,9 @@ export function SiteFooter() {
           <Link href="/terms">Terms</Link>
           <span aria-hidden="true"> · </span>
           <Link href="/delete-account">Delete account</Link>
+          <CookieSettingsLink />
         </nav>
+        <GetTheAppLinks />
         <span>© 2026 VV Software · Perseveo</span>
       </div>
     </footer>

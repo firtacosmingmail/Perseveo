@@ -61,7 +61,9 @@ describe("Home (landing page)", () => {
 
   it("gives every screenshot a descriptive alt and lazy-loads all but the hero", () => {
     render(<Home />);
-    const imgs = screen.getAllByRole("img").filter((i) => i.tagName === "IMG");
+    const imgs = screen
+      .getAllByRole("img")
+      .filter((i) => i.tagName === "IMG" && !i.closest(".store-badge"));
     expect(imgs.length).toBe(5);
     for (const img of imgs) {
       expect(img.getAttribute("alt")!.length).toBeGreaterThan(10);
@@ -75,15 +77,24 @@ describe("Home (landing page)", () => {
     }
   });
 
-  it("has no dead store buttons before launch: coming soon plus an email heads-up", () => {
+  it("shows the official store badges in the hero and the closing band", () => {
     render(<Home />);
-    expect(screen.queryByRole("link", { name: /app store/i })).toBeNull();
-    expect(screen.queryByRole("link", { name: /google play/i })).toBeNull();
-    expect(screen.getByText("App Store").closest(".store-badge")).toHaveTextContent("Coming soon to");
-    const notify = screen.getAllByRole("link", { name: /email me when it.s out/i });
-    expect(notify).toHaveLength(2);
-    for (const a of notify) expect(a.getAttribute("href")).toMatch(/^mailto:vvsoftware2022@gmail\.com\?subject=/);
-    expect(document.getElementById("get")).not.toBeNull();
+    const ios = screen.getAllByRole("link", { name: "Download on the App Store" });
+    const play = screen.getAllByRole("link", { name: "Get it on Google Play" });
+    expect(ios).toHaveLength(2);
+    expect(play).toHaveLength(2);
+    for (const a of ios) expect(a).toHaveAttribute("href", "https://apps.apple.com/app/perseveo/id6840350118");
+    for (const a of play) expect(a).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=ro.csm.perseveo");
+    expect(ios.map((a) => a.closest("[data-analytics-placement]")?.getAttribute("data-analytics-placement"))).toEqual([
+      "hero",
+      "band",
+    ]);
+    // The hero badges are above the fold.
+    const heroImgs = document.querySelectorAll("#get img");
+    expect(heroImgs).toHaveLength(2);
+    for (const img of heroImgs) expect(img).not.toHaveAttribute("loading", "lazy");
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+    expect(screen.queryByRole("link", { name: /email me when it.s out/i })).toBeNull();
   });
 
   it("answers the FAQ, first question open", () => {
@@ -142,6 +153,17 @@ describe("Support page", () => {
     expect(mail.getAttribute("href")).toMatch(/^mailto:vvsoftware2022@gmail\.com/);
     expect(link(/email support/i).getAttribute("href")).toMatch(/^mailto:vvsoftware2022@gmail\.com/);
     expect(screen.getByText(/within a few days/i)).toBeInTheDocument();
+  });
+
+  it("has a Get the app section with both official badges", () => {
+    render(<SupportPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /get the app/i })).toBeInTheDocument();
+    const ios = link(/^download on the app store$/i);
+    const play = link(/^get it on google play$/i);
+    expect(ios).toHaveAttribute("href", "https://apps.apple.com/app/perseveo/id6840350118");
+    expect(play).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=ro.csm.perseveo");
+    expect(ios.closest("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "support");
+    expect(screen.queryByText(/coming soon|not yet (available|public)/i)).toBeNull();
   });
 
   it("answers the FAQ", () => {

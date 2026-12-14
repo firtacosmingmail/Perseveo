@@ -7,7 +7,8 @@
 #   1. sets pubspec.yaml to X.Y.Z+BUILD, BUILD = run number + BUILD_NUMBER_OFFSET
 #      (see .github/scripts/bump_version.sh), and pushes that commit to the
 #      same release branch (skipped when pubspec already has it),
-#   2. opens a PR from the release branch into main (if none is open),
+#   2. opens a PR from the release branch into main (if none is open; an open
+#      one is renamed "Release X.Y.Z+BUILD"),
 #   3. runs flutter analyze and flutter test (both builds wait for them),
 #   4. in parallel: builds a signed App Bundle and uploads it to Google Play
 #      (track PLAY_TRACK, default beta = open testing), and builds a signed IPA
@@ -17,15 +18,32 @@
 #      collaborators; publishing it creates the tag).
 # See README "Release CI" for the secrets and variables it needs.
 #
-# Every push to a release branch publishes a new build (new build number). To
-# publish again without a new commit, use "Run workflow" (workflow_dispatch)
-# and pick the release branch.
+# Every run publishes a new build (new, higher build number). Three ways in:
+#   - push a commit to the release branch (e.g. a fix after a store rejection);
+#   - add the label `build` to the release PR (release/** → main): a
+#     pull_request "labeled" run that builds the HEAD of the release branch
+#     (never the PR merge ref) and removes the label at the end, so it can be
+#     added again for the next build;
+#   - gh workflow run release.yml --ref release/vX.Y.Z (or Actions → Run
+#     workflow, pick the release branch).
+# Every run also renames the release PR to "Release X.Y.Z+N" and comments the
+# build number and the run link on it.
 #
-# Loop prevention (three layers): the version commit is pushed with
-# GITHUB_TOKEN, and GitHub never starts workflow runs for GITHUB_TOKEN pushes;
-# its message contains [skip ci]; and the version job's `if:` skips pushes by
-# github-actions[bot] or whose head commit is a version commit. When the
-# version job skips, every other job skips too.
+# Why a label and not a `/build` comment: issue_comment (like the Run
+# workflow button) only runs the workflow file of the DEFAULT branch (main),
+# so a comment trigger would do nothing until this file is merged into main.
+# pull_request runs use the PR's merge ref, i.e. this file from the release
+# branch. (If the release PR has merge conflicts there is no merge ref and the
+# label does nothing; use gh workflow run then.)
+#
+# Loop / double-run prevention: the version commit is pushed with
+# GITHUB_TOKEN, and GitHub never starts workflow runs for GITHUB_TOKEN pushes
+# (nor pull_request events for them); its message contains [skip ci]; and the
+# version job's `if:` skips pushes by github-actions[bot] or whose head commit
+# is a version commit. pull_request runs only react to the `build` label
+# (never to synchronize), so the label run's own version commit, and the
+# label removal, start nothing. When the version job skips, every other job
+# skips too.
 #
 # This repository is public, so its Actions logs are public: never echo a
 # secret, a decoded file or key.properties. GitHub masks secret values, but
@@ -39,11 +57,24 @@ on:
       - 'release/V*'
       - 'release/[0-9]*'
   workflow_dispatch:
+  # On-demand build from the release PR: add the label `build`. Only PRs into
+  # main whose head is a release/** branch of this repo build (version job's
+  # `if:`); other labels and other PRs start a run whose jobs all skip.
+  pull_request:
+    types: [labeled]
+    branches: [main]
 
-# One release run per branch at a time. A newer push waits for the running
-# one (never cancel a run in the middle of a store upload).
+# One release run per release branch at a time, whatever started it (push,
+# label or Run workflow all share the group release-<branch>). A newer run
+# waits for the running one; never cancel a run in the middle of a store
+# upload. pull_request runs that won't build (other labels, other PRs) get a
+# group of their own, so they can never displace a queued release run.
 concurrency:
-  group: release-${{ github.ref }}
+  group: >-
+    ${{ (github.event_name != 'pull_request' ||
+         (github.event.label.name == 'build' && startsWith(github.head_ref, 'release/')))
+        && format('release-{0}', github.head_ref || github.ref_name)
+        || format('release-noop-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -52,8 +83,10 @@ permissions:
 env:
   # Keep in step with the Flutter used for development (README). 3.44+ is
   # required: iOS plugins are built with Swift Package Manager (no CocoaPods)
-  # and pubspec.yaml requires flutter >=3.44.0.
-  FLUTTER_VERSION: '3.47.0'
+  # and pubspec.yaml requires flutter >=3.44.0. 3.47.5 has the Xcode 27 /
+  # iOS 27 fixes from the 3.47.2-3.47.5 patches (SwiftPM on Xcode 27, native
+  # assets min-OS for App Store, iOS 27 device crash).
+  FLUTTER_VERSION: '3.47.5'
   VERSION_COMMIT_PREFIX: 'chore(release): set version to'
   BASE_BRANCH: main
   PACKAGE_NAME: ro.csm.perseveo
@@ -70,32 +103,43 @@ jobs:
        !github.event.deleted &&
        github.actor != 'github-actions[bot]' &&
        !contains(github.event.head_commit.message, '[skip ci]') &&
-       !startsWith(github.event.head_commit.message, 'chore(release): set version to'))
+       !startsWith(github.event.head_commit.message, 'chore(release): set version to')) ||
+      (github.event_name == 'pull_request' &&
+       github.event.action == 'labeled' &&
+       github.event.label.name == 'build' &&
+       startsWith(github.head_ref, 'release/') &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      # The release branch to build and push the version commit to. For a
+      # label run that is the PR's head branch (github.ref is the PR merge
+      # ref there, which must never be built or pushed to).
+      BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
     outputs:
+      branch: ${{ steps.commit.outputs.branch }}
       sha: ${{ steps.commit.outputs.sha }}
       version: ${{ steps.bump.outputs.version }}
       version_name: ${{ steps.bump.outputs.version_name }}
       build_number: ${{ steps.bump.outputs.build_number }}
     steps:
       - name: Check that this is a branch
-        if: github.ref_type != 'branch'
+        if: github.event_name != 'pull_request' && github.ref_type != 'branch'
         run: |
           echo "::error::Run this workflow on a release/vX.Y.Z branch, not a ${{ github.ref_type }}"
           exit 1
 
+      # Always the current HEAD of the release branch, for every trigger.
       - name: Check out the release branch
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: refs/heads/${{ env.BRANCH }}
 
       - name: Set version in pubspec.yaml
         id: bump
         env:
-          BRANCH: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
           # Repository variable; the default puts the first CI build (run 1 →
           # 101) above the manual uploads (1.0.1+2).
@@ -109,7 +153,6 @@ jobs:
       - name: Commit and push
         id: commit
         env:
-          BRANCH: ${{ github.ref_name }}
           VERSION: ${{ steps.bump.outputs.version }}
           CHANGED: ${{ steps.bump.outputs.changed }}
         run: |
@@ -124,37 +167,49 @@ jobs:
             echo "pubspec.yaml already has ${VERSION}; nothing to commit."
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
           echo "### Version ${VERSION} ($(git rev-parse --short HEAD))" >> "$GITHUB_STEP_SUMMARY"
 
   pr:
-    name: Open PR into main
+    name: Open or update the release PR
     needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
     steps:
-      - name: Create PR unless one is open
+      - name: Create the PR into main, or set its title to this build
+        id: pr
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ needs.version.outputs.branch }}
           VERSION: ${{ needs.version.outputs.version }}
           TRACK: ${{ vars.PLAY_TRACK || 'beta' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          existing="$(gh pr list --head "$BRANCH" --base "$BASE_BRANCH" --state open --json url --jq '.[0].url')"
-          if [ -n "$existing" ]; then
-            echo "PR already open: $existing" | tee -a "$GITHUB_STEP_SUMMARY"
+          number="$(gh pr list --head "$BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            # Keep the title on the build being published ("Release X.Y.Z+N").
+            # Only warns: the builds don't depend on this job.
+            if gh pr edit "$number" --title "Release ${VERSION}" > /dev/null; then
+              echo "PR #$number renamed to 'Release ${VERSION}'" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::Could not rename PR #$number to 'Release ${VERSION}'."
+            fi
+            echo "number=$number" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          body="$(printf 'Release %s.\n\n- Android: signed AAB to the Google Play **%s** track\n- iOS: signed IPA to **TestFlight**\n\nBuilt by %s' "$VERSION" "$TRACK" "$RUN_URL")"
+          body="$(printf 'Release %s.\n\n- Android: signed AAB to the Google Play **%s** track\n- iOS: signed IPA to **TestFlight**\n\nBuilt by %s\n\nNeed another build of this release? Push a fix to `%s`, or add the label `build` to this PR (it is removed when the run ends), or run `gh workflow run release.yml --ref %s`.' "$VERSION" "$TRACK" "$RUN_URL" "$BRANCH" "$BRANCH")"
           # Needs "Allow GitHub Actions to create and approve pull requests"
           # (Settings → Actions → General). Without it, warn: the builds don't
           # depend on this job.
           if url="$(gh pr create --base "$BASE_BRANCH" --head "$BRANCH" --title "Release ${VERSION}" --body "$body")"; then
             echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"
+            echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Could not open the release PR. Enable Settings → Actions → General → Workflow permissions → 'Allow GitHub Actions to create and approve pull requests', or open it by hand."
           fi
@@ -197,11 +252,15 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.sha }}
 
-      - name: Set up Java 17
+      # JDK 21: the Android lint bundled with the current AGP calls
+      # java.util.List.removeLast() (JDK 21+), so lintVitalAnalyzeRelease
+      # fails with NoSuchMethodError on JDK 17. The app still compiles to
+      # Java/Kotlin 17 bytecode (android/app/build.gradle.kts).
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -285,10 +344,11 @@ jobs:
   ios:
     name: iOS → TestFlight
     needs: [version, checks]
-    # App Store Connect only accepts builds made with the iOS 26 SDK (Xcode
-    # 26+). Pinned to the macos-26 image rather than macos-latest, which may
-    # still point at an older image with an older default Xcode.
-    runs-on: macos-26
+    # Apple requires the iOS 27 SDK (Xcode 27+) for uploads from April 2027
+    # (ITMS-90725). The macos-26 image only has Xcode 26.x; Xcode 27 is only
+    # on GitHub's separate `xcode-27` image (macOS 27, arm64). Bump the label
+    # and XCODE_APP together when Apple raises the bar again.
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       APP_BUNDLE_ID: ro.csm.perseveo
@@ -299,10 +359,26 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.sha }}
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: latest-stable
+      # Explicit path instead of the image default, so a change of default on
+      # the image cannot silently change the SDK. 27.2 = newest Xcode on the
+      # xcode-27 image (iOS 27.2 SDK).
+      - name: Select Xcode 27
+        env:
+          XCODE_APP: /Applications/Xcode_27.2.app
+        run: |
+          [ -d "$XCODE_APP" ] || { echo "::error::$XCODE_APP is not on this runner image"; ls -d /Applications/Xcode*; exit 1; }
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+
+      - name: Check Xcode and iOS SDK (27+ required)
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: $sdk"
+          echo "Built with $(xcodebuild -version | head -n 1), iOS SDK $sdk" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            echo "::error::iOS SDK $sdk is older than 27; App Store Connect requires the iOS 27 SDK (ITMS-90725)"
+            exit 1
+          fi
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -481,3 +557,70 @@ jobs:
               --title "Perseveo ${VERSION}" --notes "$notes"
           fi
           echo "Draft release $tag updated with build ${BUILD}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Runs last, whatever happened before (also on failure or cancel), for every
+  # run that tried to build: comments the build number, the run link and each
+  # job's result on the release PR, and removes the `build` label so it can be
+  # added again for the next build. Removing a label with GITHUB_TOKEN starts
+  # no workflow (and this workflow ignores "unlabeled" anyway).
+  report:
+    name: Report on the release PR
+    needs: [version, pr, checks, android, ios, github-release]
+    if: always() && needs.version.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Comment the build and remove the build label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          LABEL_PR: ${{ github.event.pull_request.number }}
+          OPENED_PR: ${{ needs.pr.outputs.number }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TRACK: ${{ vars.PLAY_TRACK || 'beta' }}
+          STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          R_VERSION: ${{ needs.version.result }}
+          R_CHECKS: ${{ needs.checks.result }}
+          R_ANDROID: ${{ needs.android.result }}
+          R_IOS: ${{ needs.ios.result }}
+          R_RELEASE: ${{ needs.github-release.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number="${LABEL_PR:-$OPENED_PR}"
+          if [ -z "$number" ]; then
+            number="$(gh pr list --head "$BRANCH" --base "$BASE_BRANCH" --state open --json number --jq '.[0].number // empty')"
+          fi
+          if [ -z "$number" ]; then
+            echo "::notice::No open release PR for $BRANCH; nothing to report."
+            exit 0
+          fi
+          icon() { case "$1" in success) echo "✅ $1";; skipped) echo "⏭️ $1";; *) echo "❌ $1";; esac; }
+          if [ "$R_RELEASE" = success ]; then
+            head="Build **${VERSION}** is uploaded."
+          elif [ -n "$VERSION" ]; then
+            head="Build **${VERSION}** did not finish."
+          else
+            head="The release run failed before it set a build number."
+          fi
+          case "$EVENT" in
+            pull_request) why="label \`build\`" ;;
+            workflow_dispatch) why="Run workflow" ;;
+            *) why="push to \`${BRANCH}\`" ;;
+          esac
+          body="$(printf '%s Started by %s.\n\n- Set version: %s\n- Analyze and test: %s\n- Google Play (%s, %s): %s\n- TestFlight: %s\n- Draft GitHub Release: %s\n\nRun: %s' \
+            "$head" "$why" "$(icon "$R_VERSION")" "$(icon "$R_CHECKS")" "$TRACK" "$STATUS" \
+            "$(icon "$R_ANDROID")" "$(icon "$R_IOS")" "$(icon "$R_RELEASE")" "$RUN_URL")"
+          gh pr comment "$number" --body "$body" > /dev/null \
+            || echo "::warning::Could not comment on PR #$number."
+          if [ "$EVENT" = pull_request ]; then
+            # 404 = already removed (e.g. by hand); not an error.
+            gh api -X DELETE "repos/${GH_REPO}/issues/${number}/labels/build" > /dev/null 2>&1 \
+              || echo "::notice::Label 'build' was already gone from PR #$number."
+          fi
+          echo "Reported on PR #$number" >> "$GITHUB_STEP_SUMMARY"

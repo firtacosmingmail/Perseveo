@@ -308,8 +308,6 @@ form .pill { width: 100%; }
   --sun-disc: #ffe7a3;
   --link: #5b2ee0;
   --link-hover: #3d1bb0;
-  --badge-bg: #1b1b1f;
-  --badge-fg: #ffffff;
   --phone-shadow: 0 30px 60px rgba(124, 77, 255, 0.25);
   --card-shadow: 0 8px 24px rgba(124, 77, 255, 0.08);
   --toast-shadow: 0 12px 32px rgba(27, 27, 31, 0.14);
@@ -327,8 +325,6 @@ form .pill { width: 100%; }
     --sun-disc: #4a3d1f;
     --link: #b9a6ff;
     --link-hover: #d6caff;
-    --badge-bg: #000000;
-    --badge-fg: #ffffff;
     --phone-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
@@ -519,45 +515,34 @@ body:has(.landing) { background: var(--bg); }
 }
 
 .platform-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
-.store-row { display: flex; flex-wrap: wrap; gap: 12px; }
+/*
+  Official store badges (components/StoreCta.tsx), unmodified artwork at the
+  same visible height (--badge-h). The gap keeps at least a quarter of the
+  badge height as clear space (Apple and Google guidelines).
+  Google's PNG is 646 x 250 with the 564 x 168 badge at (41, 41): it is drawn
+  250/168 tall and pulled in by its transparent padding, so the link box is
+  the visible badge.
+*/
+.store-row { --badge-h: 52px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 
 .store-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px 20px;
-  border-radius: 12px;
-  background: var(--badge-bg);
-  color: var(--badge-fg);
-  text-decoration: none;
+  display: block;
+  height: var(--badge-h);
+  line-height: 0;
+  border-radius: 9px;
   transition: transform 0.15s ease;
 }
 
-a.store-badge:hover { transform: translateY(-2px); color: var(--badge-fg); }
-
-.store-badge.soon { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
-
-.badge-text { display: flex; flex-direction: column; line-height: 1.1; }
-.badge-lead { font-size: 11px; }
-.badge-name { font-size: 19px; font-weight: 800; }
-
-.notify-cta, .band-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 0 24px;
-  border-radius: 14px;
-  font-weight: 800;
-  font-size: 18px;
-  text-decoration: none;
-  transition: transform 0.15s ease;
+.store-badge:hover { transform: translateY(-2px); }
+.store-badge img { display: block; width: auto; max-width: none; height: var(--badge-h); }
+.store-badge[data-store="android"] { width: calc(var(--badge-h) * 564 / 168); }
+.store-badge[data-store="android"] img {
+  height: calc(var(--badge-h) * 250 / 168);
+  margin: calc(var(--badge-h) * -41 / 168) 0 0 calc(var(--badge-h) * -41 / 168);
 }
 
-.notify-cta { background: var(--grape); color: #fff; }
-.notify-cta:hover { color: #fff; background: #6a3df0; transform: translateY(-2px); }
+.get-the-app { margin: 0; }
+.support-stores { margin: 16px 0 8px; }
 
 .qr { display: flex; align-items: center; gap: 12px; }
 .qr-code { width: 88px; height: 88px; border-radius: 12px; border: 1px solid var(--hairline); }
@@ -762,9 +747,7 @@ a.store-badge:hover { transform: translateY(-2px); color: var(--badge-fg); }
 .landing .final-card p { margin: 16px auto 0; max-width: 560px; font-size: 19px; color: #fff; } /* design: #f1ebff, 4.1:1, below AA */
 
 .band-actions { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.final-card .platform-stores { justify-content: center; }
-.band-button { padding: 16px 28px; border-radius: 12px; background: #fff; color: #1b1b1f; }
-.band-button:hover { color: #1b1b1f; transform: translateY(-2px); }
+.final-card .platform-stores, .final-card .store-row { justify-content: center; }
 .final-card :focus-visible { outline-color: #fff; }
 
 /* Sticky install bar (phones, live listings only) */
@@ -810,9 +793,8 @@ body:has(.landing) .site-footer { margin-top: 0; }
   .eyebrow-chip { margin-bottom: 14px; font-size: 13px; }
   .landing .hero-lead { margin-top: 14px; font-size: 17px; }
   .hero-cta { margin-top: 22px; }
-  .hero-cta > .notify-cta { width: 100%; }
   .platform-stores { width: 100%; }
-  .platform-stores:not([data-platform="other"]) .store-badge { width: 100%; justify-content: center; }
+  .store-row { --badge-h: 48px; gap: 12px; }
   .hero-ticks { margin-top: 16px; font-size: 14px; gap: 6px 16px; }
   .hero-art { flex-basis: 100%; }
   .hero-sun { top: 40px; width: 300px; }
@@ -845,7 +827,6 @@ body:has(.landing) .site-footer { margin-top: 0; }
   .faq summary { font-size: 17px; }
   .final-cta { padding: 0 16px 56px; }
   .final-card { padding: 44px 22px; border-radius: 24px; }
-  .band-actions .band-button { width: 100%; }
 
   .sticky-install {
     position: fixed;
@@ -882,6 +863,55 @@ body:has(.landing) .site-footer { margin-top: 0; }
   }
 
   .site-footer-inner { flex-direction: column; align-items: center; text-align: center; }
+}
+
+/* Cookie banner (components/AnalyticsProvider.tsx): small, bottom corner,
+   never covers the whole page. */
+.cookie-banner {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 50;
+  width: min(380px, calc(100% - 32px));
+  padding: 18px 20px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 6px solid var(--grape);
+  border-radius: 20px;
+  box-shadow: var(--toast-shadow);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.cookie-banner h2 { margin: 0 0 6px; font-size: 18px; }
+.cookie-banner p { margin: 0 0 8px; color: var(--muted); }
+.cookie-banner a { color: var(--link); }
+.cookie-current { font-size: 14px; }
+.cookie-actions { display: flex; align-items: center; gap: 10px; }
+.cookie-actions .pill { margin-top: 4px; padding: 9px 18px; font-size: 16px; }
+.cookie-close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.footer-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.footer-link-button:hover { color: var(--link-hover); }
+
+@media (max-width: 767px) {
+  .cookie-banner { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; }
 }
 
 .visually-hidden {

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito } from "next/font/google";
+import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { HOME_DESCRIPTION, OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -41,8 +42,8 @@ export const metadata: Metadata = {
     images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", images: [OG_IMAGE] },
-  // Smart App Banner in iPhone Safari, once the App Store listing is live.
-  ...(STORES.appStoreId ? { itunes: { appId: STORES.appStoreId } } : {}),
+  // Smart App Banner in iPhone Safari: <meta name="apple-itunes-app" content="app-id=…">.
+  itunes: { appId: STORES.appStoreId },
 };
 
 export const viewport: Viewport = {
@@ -60,9 +61,11 @@ export default function RootLayout({
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+        <AnalyticsProvider>
+          <SiteHeader />
+          {children}
+          <SiteFooter />
+        </AnalyticsProvider>
       </body>
     </html>
   );
