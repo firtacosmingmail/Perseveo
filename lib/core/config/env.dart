@@ -194,6 +194,25 @@ const Map<AppEnv, OAuthIds> oauthEnvs = {
   AppEnv.prod: oauthPlaceholderIds,
 };
 
+// ---------------------------------------------------------------------------
+// Product analytics (PostHog, EU cloud). See docs/ANALYTICS.md.
+//
+// The project API key is NOT committed: it comes from a --dart-define at
+// build time (the release CI passes the POSTHOG_API_KEY secret):
+//
+//   flutter run --dart-define=POSTHOG_API_KEY=phc_...
+//
+// Without it (tests, local runs) the app uses a no-op analytics service and
+// sends nothing. The key is a public project token (it ships in the app and
+// can only write events), but keep it out of the repo anyway.
+// ---------------------------------------------------------------------------
+
+/// PostHog project API key; empty = analytics off (no-op service).
+const posthogApiKey = String.fromEnvironment('POSTHOG_API_KEY');
+
+/// PostHog ingestion host: the EU cloud (data stays in the EU).
+const posthogHost = 'https://eu.i.posthog.com';
+
 /// Picks the environment: an explicit `ENV=dev|prod` define wins (case
 /// insensitive); otherwise prod in release builds and dev in debug/profile.
 AppEnv selectAppEnv({required String envDefine, required bool isRelease}) {

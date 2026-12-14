@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_quest/core/analytics/analytics_providers.dart';
+import 'package:habit_quest/core/analytics/fake_analytics.dart';
 import 'package:habit_quest/features/export/export_delivery.dart';
 import 'package:habit_quest/features/export/plan_export.dart';
 import 'package:habit_quest/features/export/plan_exporter.dart';
@@ -47,7 +49,11 @@ void main() {
   });
 
   group('Settings', () {
-    Future<void> pump(WidgetTester tester, FakeDelivery delivery) async {
+    Future<void> pump(
+      WidgetTester tester,
+      FakeDelivery delivery, {
+      FakeAnalytics? analytics,
+    }) async {
       tester.view.physicalSize = const Size(420, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -57,13 +63,17 @@ void main() {
         projectRepository: InMemoryProjectRepository(
           seed: fixtureProjectRecords(),
         ),
-        overrides: [exportDeliveryProvider.overrideWithValue(delivery)],
+        overrides: [
+          exportDeliveryProvider.overrideWithValue(delivery),
+          analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
+        ],
       );
     }
 
     testWidgets('"Export my plan" shares the two files', (tester) async {
       final delivery = FakeDelivery();
-      await pump(tester, delivery);
+      final analytics = FakeAnalytics();
+      await pump(tester, delivery, analytics: analytics);
       final tile = find.byKey(const ValueKey('settings-export'));
       await tester.scrollUntilVisible(tile, 200);
       expect(find.text('Export my plan'), findsOneWidget);
@@ -77,10 +87,12 @@ void main() {
       expect((json['projects'] as List).single['name'], 'YouTube channel');
       expect(delivery.lastOrigin, isNotNull);
       expect(find.byKey(const ValueKey('settings-export-error')), findsNothing);
+      expect(analytics.log, ['plan_exported']);
     });
 
     testWidgets('a failure shows a message', (tester) async {
-      await pump(tester, FakeDelivery(fail: true));
+      final analytics = FakeAnalytics();
+      await pump(tester, FakeDelivery(fail: true), analytics: analytics);
       final tile = find.byKey(const ValueKey('settings-export'));
       await tester.scrollUntilVisible(tile, 200);
       await tester.tap(tile);
@@ -90,6 +102,7 @@ void main() {
         find.byKey(const ValueKey('settings-export-error')),
         findsOneWidget,
       );
+      expect(analytics.events, isEmpty);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
   });

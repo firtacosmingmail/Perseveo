@@ -35,6 +35,13 @@ abstract class AdService {
   /// Re-opens the UMP privacy options form.
   Future<void> showPrivacyOptions();
 
+  /// What UMP found out about the user's region, after [initialize] (so
+  /// after the consent form and ATT): `true` when consent is required
+  /// (EEA/UK GDPR and similar laws, or UMP could not tell), `false` when it
+  /// is not required, `null` when this service runs no UMP (web, tests, ads
+  /// disabled). The analytics consent reuses this answer.
+  Future<bool?> consentRequired();
+
   /// Debug builds only: forgets the stored consent, so the form shows again
   /// on the next app start. Does nothing in release builds.
   Future<void> resetConsent();
@@ -59,6 +66,9 @@ class NoopAdService implements AdService {
 
   @override
   Future<void> showPrivacyOptions() async {}
+
+  @override
+  Future<bool?> consentRequired() async => null;
 
   @override
   Future<void> resetConsent() async {}

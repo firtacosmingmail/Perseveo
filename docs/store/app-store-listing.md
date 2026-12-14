@@ -75,7 +75,7 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   in the review notes; the Support URL page links to it. App Store Connect
   has no separate deletion-URL field.
   People who use Sign in with Apple with "Hide My Email" may not receive
-  the web page's sign-in link; the page and policy section 8 point them to
+  the web page's sign-in link; the page and policy section 9 point them to
   the email fallback (vvsoftware2022@gmail.com).
 - Copyright: `2026 VV Software`
 - In-App Purchases: **none** in Release A.

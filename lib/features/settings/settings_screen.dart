@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/feature_flags.dart';
 import '../ads/ad_privacy_settings.dart';
+import '../analytics/analytics_consent_ui.dart';
 import '../export/ui/export_plan_section.dart';
 import '../focus/domain/focus_phases.dart';
 import '../focus/focus_providers.dart';
@@ -186,6 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           if (focusTimer) const FocusTimerSettingsSection(),
           const ExportPlanSection(),
           const AdPrivacySettings(),
+          const AnalyticsSettingsSection(),
         ],
       ),
     );

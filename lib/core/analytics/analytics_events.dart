@@ -1,0 +1,110 @@
+import 'analytics.dart';
+
+/// Every product event name (docs/ANALYTICS.md keeps the same list).
+abstract final class AnalyticsEvents {
+  static const signUp = 'sign_up';
+  static const signIn = 'sign_in';
+  static const signOut = 'sign_out';
+  static const onboardingCompleted = 'onboarding_completed';
+  static const projectCreated = 'project_created';
+  static const goalCreated = 'goal_created';
+  static const timeBlockCreated = 'time_block_created';
+  static const habitCreated = 'habit_created';
+  static const focusStarted = 'focus_started';
+  static const focusFinished = 'focus_finished';
+  static const focusAbandoned = 'focus_abandoned';
+  static const missedBlockChoice = 'missed_block_choice';
+  static const planExported = 'plan_exported';
+  static const accountDeleted = 'account_deleted';
+}
+
+/// How the user signed in or up.
+enum SignInMethod { email, google, apple }
+
+/// Where a project or goal was created.
+enum CreationSource {
+  /// The onboarding wizard (project + goal + blocks in one go).
+  onboarding,
+
+  /// The Projects tab / project details (one at a time).
+  manual,
+}
+
+/// The choice on the "plans change" (missed block) sheet.
+enum MissedBlockAction { move, shrink, letGo }
+
+/// Typed helpers, so every call site sends the same small property set.
+extension AnalyticsEventsX on Analytics {
+  void signUp(SignInMethod method) =>
+      capture(AnalyticsEvents.signUp, {'method': method.name});
+
+  void signIn(SignInMethod method) =>
+      capture(AnalyticsEvents.signIn, {'method': method.name});
+
+  void signOut() => capture(AnalyticsEvents.signOut);
+
+  void onboardingCompleted({required int timeBlocks}) => capture(
+    AnalyticsEvents.onboardingCompleted,
+    {'time_blocks': timeBlocks},
+  );
+
+  void projectCreated(CreationSource source) =>
+      capture(AnalyticsEvents.projectCreated, {'source': source.name});
+
+  void goalCreated(
+    CreationSource source, {
+    int planTasks = 0,
+    int habits = 0,
+  }) => capture(AnalyticsEvents.goalCreated, {
+    'source': source.name,
+    'plan_tasks': planTasks,
+    'habits': habits,
+  });
+
+  /// [recurrence]: `weekly` or `monthly`; [days]: how many weekdays or
+  /// month days it repeats on; [minutes]: its length.
+  void timeBlockCreated({
+    required String recurrence,
+    required int days,
+    required int minutes,
+  }) => capture(AnalyticsEvents.timeBlockCreated, {
+    'recurrence': recurrence,
+    'days': days,
+    'minutes': minutes,
+  });
+
+  void habitCreated({required bool forGoal}) =>
+      capture(AnalyticsEvents.habitCreated, {'for_goal': forGoal});
+
+  void focusStarted({required int plannedMinutes}) => capture(
+    AnalyticsEvents.focusStarted,
+    {'planned_minutes': plannedMinutes},
+  );
+
+  void focusFinished({required bool attended, required int minutes}) =>
+      capture(AnalyticsEvents.focusFinished, {
+        'attended': attended ? 'yes' : 'no',
+        'minutes': minutes,
+      });
+
+  void focusAbandoned({required int minutes}) =>
+      capture(AnalyticsEvents.focusAbandoned, {'minutes': minutes});
+
+  void missedBlockChoice(MissedBlockAction action) => capture(
+    AnalyticsEvents.missedBlockChoice,
+    {'choice': _snake(action.name)},
+  );
+
+  void planExported() => capture(AnalyticsEvents.planExported);
+
+  void accountDeleted() => capture(AnalyticsEvents.accountDeleted);
+}
+
+/// `letGo` → `let_go`.
+String _snake(String camel) => camel.replaceAllMapped(
+  RegExp('[A-Z]'),
+  (m) => '_${m[0]!.toLowerCase()}',
+);
+
+/// [d] in whole minutes, rounded to the nearest minute.
+int roundedMinutes(Duration d) => (d.inSeconds / 60).round();

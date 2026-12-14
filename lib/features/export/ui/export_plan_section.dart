@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../plan_exporter.dart';
 
 /// The Settings "Your data" section with the "Export my plan" row.
@@ -25,6 +27,7 @@ class _ExportPlanSectionState extends ConsumerState<ExportPlanSection> {
     setState(() => _busy = true);
     try {
       await ref.read(planExporterProvider).export(origin: origin);
+      ref.read(analyticsProvider).planExported();
       if (kIsWeb) {
         messenger.showSnackBar(
           const SnackBar(content: Text('Your plan was downloaded.')),

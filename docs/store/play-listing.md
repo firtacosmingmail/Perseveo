@@ -94,7 +94,7 @@ One goal, one block at a time. 🌱
 - Website: the developer site (must match where `app-ads.txt` will live; see
   the app-ads.txt task)
 - Privacy policy: `https://perseveo.csmf.ro/privacy` (live; same text as
-  before, section 8 names the web deletion page).
+  before, section 9 names the web deletion page, section 5 PostHog).
   `https://csmf.ro/perseveo/privacy` still works too.
 - Terms of Service: `https://perseveo.csmf.ro/terms` (*live after merge*).
   Play has no Terms field; link it from the website (the footer does) and,

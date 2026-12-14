@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
@@ -114,6 +116,7 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
           deadline: _deadline,
           status: _status,
         );
+        ref.read(analyticsProvider).goalCreated(CreationSource.manual);
         if (mounted) {
           context.pushReplacement(
             AppRoutes.goalEditor(widget.projectId, t.id),

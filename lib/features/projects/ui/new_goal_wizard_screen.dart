@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/theme/app_colors.dart';
@@ -188,6 +190,15 @@ class _NewGoalWizardScreenState extends ConsumerState<NewGoalWizardScreen> {
           startDate: h.startDate,
           goalId: goal.id,
         );
+      }
+      final analytics = ref.read(analyticsProvider)
+        ..goalCreated(
+          CreationSource.manual,
+          planTasks: _tasks.length,
+          habits: _habits.length,
+        );
+      for (var i = 0; i < _habits.length; i++) {
+        analytics.habitCreated(forGoal: true);
       }
       if (!mounted) return;
       setState(() => _leaving = true);

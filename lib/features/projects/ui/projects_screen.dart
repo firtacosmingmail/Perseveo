@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
+import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/message_view.dart';
@@ -143,6 +145,7 @@ Future<void> createProjectFlow(BuildContext context, WidgetRef ref) async {
   );
   if (name == null) return;
   await ref.read(projectServiceProvider).createProject(name: name);
+  ref.read(analyticsProvider).projectCreated(CreationSource.manual);
 }
 
 enum _ProjectMenu { rename, archive, unarchive, delete }

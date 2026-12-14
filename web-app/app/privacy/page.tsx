@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
-  description: "How the Perseveo app collects, uses and protects your data: your account, your synced plan, ads and consent, and deleting your account.",
+  description: "How the Perseveo app collects, uses and protects your data: your account, your synced plan, ads, analytics and consent, and deleting your account.",
   path: "/privacy",
 });
 
@@ -14,7 +14,7 @@ const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20accoun
 /*
   Ported from confirm-pages/privacy.html (live at csmf.ro/perseveo/privacy;
   a copy lives in the csmf.ro repo: apps/web/public/perseveo/privacy.html).
-  Same text, except section 8, which adds the web deletion page, and the
+  Same text, except section 9, which adds the web deletion page, and the
   effective date. Edit all copies together until csmf.ro redirects here.
 */
 export default function PrivacyPage() {
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
-        <p className="updated">Perseveo · effective 7 December 2026</p>
+        <p className="updated">Perseveo · effective 14 December 2026</p>
 
         <p>
           Perseveo (“the app”) helps you finish a goal: you plan it, book time
@@ -52,6 +52,13 @@ export default function PrivacyPage() {
             <strong>Google AdMob</strong> banners. Google may use device
             identifiers for ads, <strong>only as your consent choices
             allow</strong>. The web version has no ads.
+          </li>
+          <li>
+            The app sends <strong>usage analytics and crash reports</strong> to{" "}
+            <strong>PostHog</strong> (EU) to help us improve it: which screens
+            and features you use, linked to your account id, never your email,
+            name or anything you type. In the EEA and UK it stays off unless
+            you agree; everywhere you can turn it off in Settings.
           </li>
           <li>
             Reminders, the focus timer&apos;s notification and home-screen
@@ -239,7 +246,55 @@ export default function PrivacyPage() {
           send your goals, habits, focus sessions or setup answers to Google.
         </p>
 
-        <h2>5. Reminders and notifications</h2>
+        <h2>5. Usage analytics and crash reports (PostHog)</h2>
+        <p>
+          To understand which parts of the app help and to fix crashes, the
+          app (iOS, Android and web) sends usage analytics and error reports to{" "}
+          <strong>PostHog</strong>, which acts as our data processor and stores
+          the data in the <strong>EU</strong> (PostHog EU cloud). It receives:
+        </p>
+        <ul>
+          <li>
+            the <strong>screens</strong> you open (by type, such as “Today” or
+            “a project”, never their content);
+          </li>
+          <li>
+            <strong>product events</strong>: signing up, in or out (and with
+            which method), finishing the guided setup, creating a project,
+            goal, time block or habit, starting, finishing or stopping a focus
+            session (with its length and whether it counted as attended), your
+            choice when a block passes without you, exporting your plan, and
+            deleting your account, with a few fixed details such as counts and
+            lengths;
+          </li>
+          <li>
+            <strong>crash and error reports</strong> (the error, where in the
+            app it happened);
+          </li>
+          <li>
+            the app version, your platform and device type, and your IP
+            address, from which PostHog may derive an approximate location.
+          </li>
+        </ul>
+        <p>
+          These are linked to your <strong>account id</strong> (a random
+          identifier), never to your email address or name, and never include
+          your project names, goal titles, habits, notes or anything else you
+          type. We use them only to improve the app; they are not used for
+          advertising, not sold and not combined with data from other
+          companies.
+        </p>
+        <p>
+          Your choice: in the <strong>EEA, the UK</strong> and other regions
+          that require consent (and on the web), analytics stays{" "}
+          <strong>off</strong> until you agree in a short question shown after
+          the ad consent form. Elsewhere it is on by default. You can switch it
+          off or on at any time in{" "}
+          <strong>Settings → Privacy → Share anonymous usage analytics</strong>;
+          when it is off, nothing is sent.
+        </p>
+
+        <h2>6. Reminders and notifications</h2>
         <p>
           All reminders are <strong>local notifications</strong> scheduled on
           your device: 15 minutes before a time block and at its start (with a
@@ -252,7 +307,7 @@ export default function PrivacyPage() {
           off in Settings, or turn notifications off in your device settings.
         </p>
 
-        <h2>6. Home-screen widgets</h2>
+        <h2>7. Home-screen widgets</h2>
         <p>
           The widgets show today&apos;s habits, your week&apos;s time blocks
           and the focus timer (the running session or your next block). The
@@ -262,17 +317,20 @@ export default function PrivacyPage() {
           check-in. Nothing extra leaves your device because of the widgets.
         </p>
 
-        <h2>7. What we don&apos;t do</h2>
+        <h2>8. What we don&apos;t do</h2>
         <ul>
           <li>We don&apos;t sell or rent your personal data.</li>
-          <li>We don&apos;t use analytics or crash-reporting SDKs of our own.</li>
+          <li>
+            We don&apos;t use session recording, and our analytics (section 5)
+            never contains what you type.
+          </li>
           <li>
             We don&apos;t access your contacts, photos, microphone, camera or
             precise location.
           </li>
         </ul>
 
-        <h2 id="delete-account">8. How long we keep data, and deleting your account</h2>
+        <h2 id="delete-account">9. How long we keep data, and deleting your account</h2>
         <p>
           We keep your account and synced data for as long as you have an
           account. You can delete your account at any time:
@@ -296,7 +354,10 @@ export default function PrivacyPage() {
           tasks, time blocks, attended marks, focus sessions, session changes,
           goal setup answers, habits, check-ins, progress counters, saved
           quotes, profile and login from our backend. Deleting a single goal in
-          the app also deletes its setup answers.
+          the app also deletes its setup answers. Analytics events already sent
+          to PostHog are kept for a limited time (at most the retention of our
+          PostHog plan) and are no longer linked to a live account; ask us by
+          email to delete them sooner.
         </p>
         <p>
           If you can&apos;t use the app or the web page (for example, the
@@ -307,7 +368,7 @@ export default function PrivacyPage() {
           period after deletion.
         </p>
 
-        <h2>9. Your rights</h2>
+        <h2>10. Your rights</h2>
         <p>
           Depending on where you live (for example under the GDPR in the EU/UK
           or US state laws such as the CCPA), you may have the right to access,
@@ -321,12 +382,15 @@ export default function PrivacyPage() {
         <p>
           Legal bases (GDPR): running the app and syncing your account is
           necessary to provide the service you asked for (contract);
-          personalised ads rely on your consent, which you can withdraw;
+          personalised ads rely on your consent, which you can withdraw; usage
+          analytics and crash reports rely on your consent in the EEA and UK
+          (withdraw it in Settings) and elsewhere on our legitimate interest in
+          improving the app, which you can object to with the same switch;
           security logs rely on our legitimate interest in keeping the service
           safe.
         </p>
 
-        <h2>10. Children</h2>
+        <h2>11. Children</h2>
         <p>
           Perseveo is not directed at children under 13 (or the minimum age in
           your country), and we do not knowingly collect their data. If you
@@ -334,13 +398,13 @@ export default function PrivacyPage() {
           it.
         </p>
 
-        <h2>11. Changes to this policy</h2>
+        <h2>12. Changes to this policy</h2>
         <p>
           If we change this policy, we will update this page and its effective
           date. For significant changes we will also tell you in the app.
         </p>
 
-        <h2>12. Who we are</h2>
+        <h2>13. Who we are</h2>
         <p>
           VV Software, Romania.
           <br />

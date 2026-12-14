@@ -18,15 +18,25 @@ across other companies' apps/sites (needs the ATT prompt, which the app shows).
 | User Content → **Other User Content** | App Functionality | **Yes** | No | Projects, goals, plan tasks, time blocks and habits (incl. the linked goal) synced to the account; **goal setup answers** (personal: kind of goal, chosen obstacles and helps, optional free-text note) from the guided setup, deleted with the goal and the account |
 | Identifiers → **User ID** | App Functionality | **Yes** | No | Supabase account id |
 | Identifiers → **Device ID** | Third-Party Advertising, Analytics | No | **Yes** | IDFA (only if the user allows tracking) / IDFV, AdMob SDK |
-| Usage Data → **Product Interaction** | App Functionality (our sync); Third-Party Advertising, Analytics (AdMob) | **Yes** for our data; No for AdMob | No for our data; **Yes** for AdMob | Check-ins, attended marks, **focus sessions** (start, planned end, pauses, work / break lengths, skipped breaks, end, outcome), **session overrides** (moved / 10 minutes / let go), internal game state (not shown in Release A), quote loves (ours); app launches/taps (AdMob) |
+| Usage Data → **Product Interaction** | App Functionality (our sync); **Analytics (PostHog)**; Third-Party Advertising, Analytics (AdMob) | **Yes** for our data and PostHog; No for AdMob | No for our data and PostHog; **Yes** for AdMob | Check-ins, attended marks, **focus sessions** (start, planned end, pauses, work / break lengths, skipped breaks, end, outcome), **session overrides** (moved / 10 minutes / let go), internal game state (not shown in Release A), quote loves (ours); **app interactions sent to PostHog EU** (screens viewed, product events such as sign-in, project/goal/habit created, focus started/finished, plan exported; linked to the Supabase user id, no free text, no email; docs/ANALYTICS.md); app launches/taps (AdMob) |
 | Usage Data → **Advertising Data** | Third-Party Advertising | No | **Yes** | Ads seen / tapped, AdMob SDK |
 | Location → **Coarse Location** | Third-Party Advertising, Analytics | No | **Yes** | Derived from IP by AdMob |
-| Diagnostics → **Crash Data**, **Performance Data**, **Other Diagnostic Data** | Analytics, Third-Party Advertising | No | No | AdMob SDK |
+| Diagnostics → **Crash Data**, **Performance Data**, **Other Diagnostic Data** | Analytics, Third-Party Advertising (AdMob); **App Functionality, Analytics (PostHog)** | No for AdMob; **Yes** for PostHog | No | AdMob SDK; **PostHog error tracking** (Flutter/Dart errors and native crashes, app version, device model/OS), linked to the user id |
 
 App Store Connect asks per data type; when one type has both "ours" and
 "AdMob" uses (Product Interaction), tick the union: purposes App
 Functionality + Third-Party Advertising + Analytics, **linked: Yes**,
 **tracking: Yes**. Over-declaring is safe; under-declaring gets rejected.
+
+**PostHog (product analytics, EU)** arrives with the analytics PR and is
+active only in builds made with the `POSTHOG_API_KEY` secret. It is our own
+analytics (processor), **not used for tracking** (no data combined with other
+companies' data, no ads), and is **linked to the user** (Supabase user id).
+Users can turn it off in Settings → Privacy, and in the EEA/UK it is off
+until they agree. With it, Diagnostics (Crash Data, Other Diagnostic Data)
+moves to *Linked: Yes* (purposes App Functionality + Analytics, the union
+with AdMob's). **Update the App Privacy answers in App Store Connect by hand
+when the first build with the key ships.**
 
 **Not collected**: health & fitness, financial info, precise location,
 sensitive info, contacts, emails or text messages, photos/videos, audio,
@@ -49,8 +59,9 @@ the app syncs them once it is live.
 
 The resulting label will show three sections: **Data Used to Track You**
 (Device ID, Advertising Data, Coarse Location, Product Interaction),
-**Data Linked to You** (Contact Info, User Content, Identifiers, Usage Data),
-**Data Not Linked to You** (Diagnostics).
+**Data Linked to You** (Contact Info, User Content, Identifiers, Usage Data,
+and Diagnostics once PostHog ships), **Data Not Linked to You**
+(Diagnostics, only until PostHog ships; then this section disappears).
 
 ## Related Info.plist / privacy manifest facts
 

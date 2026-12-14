@@ -15,8 +15,8 @@ SDK changes.
 
 | Question | Answer | Why |
 |---|---|---|
-| Does your app collect or share any of the required user data types? | **Yes** | Account data synced to Supabase; AdMob SDK |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | Supabase Edge Functions over HTTPS only; the AdMob SDK uses HTTPS |
+| Does your app collect or share any of the required user data types? | **Yes** | Account data synced to Supabase; AdMob SDK; product analytics and crash reports (PostHog EU) |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | Supabase Edge Functions over HTTPS only; the AdMob SDK and PostHog use HTTPS |
 | Which account creation methods does your app support? | **Username and password**, **OAuth** (Sign in with Google, Sign in with Apple) | Login screen |
 | Do you provide a way for users to request that their data is deleted? | **Yes** | Profile → Delete account (in-app), the web page below, plus email request |
 | Delete account URL (required with account creation) | **`https://perseveo.csmf.ro/delete-account`** (live since 2026-12-07) | Play requires a **web** link where users can request deletion without reinstalling the app. The new page (`web-app/`) signs the user in with an email link, asks them to type DELETE and deletes the account and **all** its data (same `account-delete` function as the app), with the email fallback for "Hide My Email" addresses |
@@ -36,14 +36,22 @@ sharing). "Ephemeral" = No unless stated.
 | Personal info → **User IDs** | Yes | No | Required | App functionality, Account management | Supabase user id |
 | App activity → **Other user-generated content** | Yes | No | Required | App functionality | Projects, goals (title, deadline, status), plan tasks, time blocks, habits (name, emoji, colour, schedule, reminder time, linked goal) synced to the account; **goal setup answers** (personal: kind of goal, chosen obstacles and helps, optional free-text note) from the guided setup (`goal_profiles`, deleted with the goal and the account). The free text is optional; the rest are fixed choices |
 | App activity → **Other actions** | Yes | No | Required | App functionality | Check-ins, attended marks, **focus sessions** (block, day, start, planned end, pauses, work / break lengths, skipped breaks, end, finished/stopped; `focus_sessions`), **session overrides** (moved / done as 10 minutes / let go; `session_overrides`), the internal game state (XP ledger, achievements; not shown in Release A), quote loves |
-| App activity → **App interactions** | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | AdMob SDK: ad impressions/taps, app launches |
+| App activity → **App interactions** | Yes | **Yes** (Google, ads) | Required (AdMob); **Optional** (PostHog: can be turned off in Settings, off until consent in the EEA/UK) | Advertising or marketing, Analytics, Fraud prevention/security (AdMob); **Analytics** (PostHog) | AdMob SDK: ad impressions/taps, app launches. **PostHog (EU, our processor, so not "shared")**: screens viewed and product events (sign-in, project/goal/habit created, focus started/finished, plan exported…), linked to the Supabase user id; no free text, no email (docs/ANALYTICS.md) |
 | Location → **Approximate location** | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | AdMob SDK derives it from the IP address |
-| App info and performance → **Diagnostics** | Yes | **Yes** (Google, ads) | Required | Analytics, Fraud prevention/security | AdMob SDK |
-| App info and performance → **Crash logs** | Yes | **Yes** (Google, ads) | Required | Analytics | AdMob SDK (per Google's disclosure page) |
+| App info and performance → **Diagnostics** | Yes | **Yes** (Google, ads) | Required | Analytics, Fraud prevention/security | AdMob SDK; PostHog (app version, platform, device model/OS with each event) |
+| App info and performance → **Crash logs** | Yes | **Yes** (Google, ads) | Required (AdMob); Optional (PostHog) | Analytics | AdMob SDK (per Google's disclosure page); **PostHog error tracking** (Flutter/Dart errors and native crashes, linked to the user id) |
 | Device or other IDs | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | Advertising ID / App set ID, AdMob SDK |
 
 Notes:
 
+- **Product analytics (PostHog EU)**: added with the analytics PR, active
+  only in builds made with the `POSTHOG_API_KEY` secret. It is our
+  processor (data in the EU, used only to improve the app), so the PostHog
+  rows are *collected*, **not shared**, purpose **Analytics**, and
+  **optional** (Settings → Privacy → "Share anonymous usage analytics"; off
+  until the user agrees in the EEA/UK). Linked to the Supabase user id (the
+  *User IDs* row above), never the email or name. **Update these answers in
+  Play Console by hand when the first build with the key ships.**
 - **Not collected**: precise location, contacts, photos/videos, audio, files,
   calendar, messages, health & fitness data (a planner; the app doesn't read
   health sensors or Health Connect, and the setup's "Health or fitness" kind

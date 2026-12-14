@@ -723,6 +723,36 @@ everyone sees ads exactly as before; paid plans (later, behind
 consent defines), `AdPrivacySettings` (the Settings section). Widget tests override `adServiceProvider` with
 `test/helpers/fake_ad_service.dart`, which renders a placeholder box.
 
+## Product analytics (PostHog)
+
+The app sends product analytics to **PostHog EU cloud**
+(`https://eu.i.posthog.com`): screen views (by route template, never ids),
+a short list of product events (sign-up/in/out, onboarding, project / goal /
+time block / habit created, focus started / finished / abandoned, the
+"plans change" choice, plan export, account deletion) and errors/crashes.
+No session replay, no tap autocapture, no feature flags. Users are
+identified by their **Supabase user id only**, never the email or name.
+Full event list, properties and rules: **[docs/ANALYTICS.md](docs/ANALYTICS.md)**.
+
+- **Key**: `--dart-define=POSTHOG_API_KEY=phc_...`, read in
+  `lib/core/config/env.dart`. It is not in the repo. Without it (tests,
+  local runs) the app uses a no-op service and sends nothing. The release CI
+  passes the `POSTHOG_API_KEY` secret (see [Secrets](#secrets)).
+- **Consent**: in the EEA/UK (Google UMP says consent is required), and
+  wherever UMP did not run (web, ads off), analytics stays **off** until the
+  user says yes in a one-time prompt shown right after the UMP form;
+  elsewhere it is **on** by default. **Settings → Privacy → "Share anonymous
+  usage analytics"** opts out or back in at any time (stored on the device).
+- **Run locally with analytics**: `flutter run --dart-define=POSTHOG_API_KEY=phc_...`.
+- **Code**: `lib/core/analytics/` (the `Analytics` interface, PostHog
+  backend, no-op, fake, router observer, error handlers) and
+  `lib/features/analytics/` (consent, prompt, Settings switch, bootstrap).
+  Tests override `analyticsProvider` with `FakeAnalytics`.
+- **Privacy**: PostHog (EU) is listed as a processor in the privacy policy
+  (`web-app` `/privacy` and `confirm-pages/privacy.html`); the store
+  answers are in `docs/store/` and must be updated in Play Console and App
+  Store Connect by hand.
+
 ## Email confirmation
 
 The live Supabase project (`fwikodmrfoorbstmkedx`) has email confirmations
@@ -1893,6 +1923,7 @@ Never commit any of these files.
 | `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → *Users and Access* → *Integrations* → *App Store Connect API* → *Team Keys* → generate a key with the **App Manager** (or Admin) role. Copy its Key ID |
 | `ASC_ISSUER_ID` | The Issuer ID (a UUID) shown at the top of that page | Copy it from the page |
 | `ASC_PRIVATE_KEY_P8_BASE64` | The downloaded `AuthKey_<KEYID>.p8`, base64. Apple lets you download it **only once** | `base64 -i AuthKey_ABC123DEFG.p8 \| gh secret set ASC_PRIVATE_KEY_P8_BASE64` |
+| `POSTHOG_API_KEY` | *Optional.* The PostHog project API key (`phc_…`, EU project), passed to both release builds as `--dart-define=POSTHOG_API_KEY=…` ([Product analytics](#product-analytics-posthog)) | PostHog → Project settings → Project API key. `gh secret set POSTHOG_API_KEY`. If it is not set the builds still succeed, with analytics off (no-op) |
 
 The workflow reads each profile's name and UUID itself, and fails with a
 clear error if a secret is missing, a profile is for the wrong bundle ID, is

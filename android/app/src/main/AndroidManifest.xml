@@ -177,6 +177,12 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-5156448354942178~1318609576"/>
+        <!-- PostHog analytics: no native auto-init. The app sets PostHog up
+             in Dart, and only after the analytics consent allows it
+             (docs/ANALYTICS.md). -->
+        <meta-data
+            android:name="com.posthog.posthog.AUTO_INIT"
+            android:value="false"/>
         <!-- Sign in with Apple on Android (Apple's web flow, only used when
              appleServiceId / appleRedirectUri are set in env.dart): the return
              URL bounces back to the app through this callback

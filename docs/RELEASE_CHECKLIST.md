@@ -293,6 +293,21 @@ served at <https://csmf.ro/perseveo/privacy> (from the csmf.ro web app).
   service account and all seven Apple secrets are still missing (steps 2.10,
   2.11, 3.2–3.7).
 
+- [ ] **4.5 Optional: `POSTHOG_API_KEY`** (product analytics,
+  [docs/ANALYTICS.md](ANALYTICS.md)). The PostHog EU project's API key
+  (`phc_…`, PostHog → Project settings). Both release builds pass it as
+  `--dart-define=POSTHOG_API_KEY=…`. Without it the release still builds,
+  with analytics off.
+
+  ```sh
+  gh secret set POSTHOG_API_KEY      # prompts for the value
+  ```
+
+  When the first build **with** the key ships, update the store privacy
+  answers by hand (Play Console → Data safety, App Store Connect → App
+  Privacy) from `docs/store/play-data-safety.md` and
+  `docs/store/app-store-privacy.md`.
+
 ## 5. First release
 
 - [ ] **5.1 Privacy policy published** at `https://csmf.ro/perseveo/privacy`
