@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { RequestLinkForm } from "@/components/RequestLinkForm";
 import { SiteFooter } from "@/components/SiteFooter";
+import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
 import {
   CONSENT_KEY,
   classifyLink,
@@ -216,17 +217,41 @@ describe("events", () => {
     expect(classifyLink("/privacy")).toBeNull();
   });
 
-  it("tracks a click on a store link with its placement", async () => {
-    const user = userEvent.setup();
-    renderSite(
-      <div data-analytics-placement="hero">
-        <a href="https://play.google.com/store/apps/details?id=x" onClick={(e) => e.preventDefault()}>
-          Get it on Google Play
-        </a>
-      </div>,
-    );
-    await user.click(screen.getByRole("link", { name: /google play/i }));
-    expect(ph.capture).toHaveBeenCalledWith("store_link_clicked", { store: "google_play", placement: "hero" });
+  describe("store badges", () => {
+    // jsdom can't navigate: stop the click after the provider has seen it.
+    const stop = (e: Event) => e.preventDefault();
+    beforeEach(() => window.addEventListener("click", stop));
+    afterEach(() => window.removeEventListener("click", stop));
+
+    it("tracks clicks on the hero and band badges with store and placement", async () => {
+      const user = userEvent.setup();
+      renderSite(
+        <>
+          <HeroStoreCta />
+          <BandStoreCta />
+        </>,
+      );
+      const [heroIos, bandIos] = screen.getAllByRole("link", { name: "Download on the App Store" });
+      const [heroPlay, bandPlay] = screen.getAllByRole("link", { name: "Get it on Google Play" });
+      await user.click(heroIos);
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "app_store", placement: "hero" });
+      await user.click(heroPlay);
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "google_play", placement: "hero" });
+      await user.click(bandIos);
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "app_store", placement: "band" });
+      await user.click(bandPlay);
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "google_play", placement: "band" });
+    });
+
+    it("tracks the footer's Get the app links", async () => {
+      const user = userEvent.setup();
+      renderSite();
+      const footer = within(screen.getByRole("contentinfo"));
+      await user.click(footer.getByRole("link", { name: "App Store" }));
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "app_store", placement: "footer" });
+      await user.click(footer.getByRole("link", { name: "Google Play" }));
+      expect(ph.capture).toHaveBeenLastCalledWith("store_link_clicked", { store: "google_play", placement: "footer" });
+    });
   });
 
   it("tracks a support mailto click", async () => {

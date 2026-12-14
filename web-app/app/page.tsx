@@ -6,7 +6,7 @@ import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
 import { homeJsonLd, jsonLdString } from "@/lib/jsonld";
 import { FAQ, FEATURES, SCREEN, STEPS, TRUST } from "@/lib/landing";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/site";
-import { anyStoreLive, STORES } from "@/lib/stores";
+import { STORES } from "@/lib/stores";
 
 export const metadata: Metadata = pageMetadata({
   title: HOME_TITLE,
@@ -21,7 +21,6 @@ export const metadata: Metadata = pageMetadata({
   lives in lib/landing.ts; store links in lib/stores.ts.
 */
 export default function Home() {
-  const live = anyStoreLive(STORES);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(homeJsonLd()) }} />
@@ -160,16 +159,12 @@ export default function Home() {
         <section className="final-cta" aria-labelledby="final-title">
           <div className="final-card">
             <h2 id="final-title">Pick one goal. Book the first week tonight.</h2>
-            <p>
-              {live
-                ? "Setup takes a few minutes. It’s free."
-                : "Coming soon to iPhone, iPad and Android. Setup takes a few minutes, and it’s free."}
-            </p>
+            <p>Free on iPhone, iPad and Android. Setup takes a few minutes.</p>
             <BandStoreCta />
           </div>
         </section>
       </main>
-      {live && <StickyInstallBar stores={STORES} />}
+      <StickyInstallBar stores={STORES} />
     </>
   );
 }

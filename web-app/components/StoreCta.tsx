@@ -1,50 +1,45 @@
+import Image from "next/image";
 import { PlatformStores } from "@/components/PlatformStores";
 import { QR_TARGET, qrPath } from "@/lib/qr";
-import { anyStoreLive, NOTIFY_MAILTO, STORES, type Stores } from "@/lib/stores";
+import { STORES, type Stores } from "@/lib/stores";
 
-function AppleGlyph() {
-  return (
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 3c-1.2.1-2.6.9-3.3 2-.7.9-1.2 2.2-1 3.4 1.3.1 2.6-.7 3.4-1.7.7-1 1.1-2.2.9-3.7z" />
-      <path d="M19 16.5c-.6 1.4-1 2-1.8 3.2-1.1 1.6-2.7 1.6-3.6 1-.9-.4-1.6-.5-2.6 0-1.4.7-2.6.5-3.6-1C5 17 4.3 12.5 6.2 10c1-1.4 2.5-2 3.8-2 1.3 0 2.2.7 3.3.7 1.1 0 1.8-.7 3.4-.7 1.1 0 2.4.6 3.3 1.7-2.9 1.6-2.4 5.7 0 6.8z" />
-    </svg>
-  );
-}
+/*
+  Official store badges, unmodified (public/badges/):
+  - app-store.svg: Apple's "Download on the App Store", black, en-US, from
+    Apple's marketing tools (toolbox.marketingtools.apple.com). 119.66 x 40.
+  - google-play.png: Google's "Get it on Google Play", en, from
+    play.google.com/intl/en_us/badges. 646 x 250 with transparent padding
+    around the 564 x 168 badge; CSS offsets the padding so both badges have
+    the same visible height (globals.css, .store-badge).
+  Clicks are tracked by the AnalyticsProvider's click listener as
+  `store_link_clicked` (store + the closest data-analytics-placement).
+*/
 
-function PlayGlyph() {
-  return (
-    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-      <path d="M5 3.5v17l9-8.5z" />
-      <path d="M5 3.5l12 6.8-3 2.2M5 20.5l12-6.8-3-1.2" />
-      <path d="M17 10.3l3 1.7-3 1.7" />
-    </svg>
-  );
-}
+export type StoreKey = "ios" | "android";
 
-function Badge({ store, href }: { store: "ios" | "android"; href: string | null }) {
+type BadgeProps = { stores?: Stores; /** Above the fold: don't lazy-load. */ eager?: boolean };
+
+export function StoreBadge({ store, stores = STORES, eager = false }: BadgeProps & { store: StoreKey }) {
   const ios = store === "ios";
-  const name = ios ? "App Store" : "Google Play";
-  const lead = href ? (ios ? "Download on the" : "Get it on") : "Coming soon to";
-  const inner = (
-    <>
-      {ios ? <AppleGlyph /> : <PlayGlyph />}
-      <span className="badge-text">
-        <span className="badge-lead">{lead}</span>
-        <span className="badge-name">{name}</span>
-      </span>
-    </>
-  );
-  if (!href) {
-    return (
-      <span className="store-badge soon" data-store={store}>
-        {inner}
-      </span>
-    );
-  }
+  const loading = eager ? "eager" : "lazy";
   return (
-    <a className="store-badge" data-store={store} href={href}>
-      {inner}
+    <a className="store-badge" data-store={store} href={ios ? stores.appStoreUrl : stores.playStoreUrl} rel="noopener">
+      {ios ? (
+        <Image src="/badges/app-store.svg" alt="Download on the App Store" width={120} height={40} loading={loading} unoptimized />
+      ) : (
+        <Image src="/badges/google-play.png" alt="Get it on Google Play" width={646} height={250} loading={loading} unoptimized />
+      )}
     </a>
+  );
+}
+
+/** Both badges side by side; on phones CSS keeps only the phone's own store. */
+export function StoreBadges(props: BadgeProps) {
+  return (
+    <div className="store-row">
+      <StoreBadge store="ios" {...props} />
+      <StoreBadge store="android" {...props} />
+    </div>
   );
 }
 
@@ -61,63 +56,41 @@ function Qr() {
   );
 }
 
-/** The hero's call to action: store badges when live, "coming soon" and an email heads-up until then. */
+/** The hero's call to action: both badges and a QR code on a computer, the phone's own store on a phone. */
 export function HeroStoreCta({ stores = STORES }: { stores?: Stores }) {
-  const live = anyStoreLive(stores);
   return (
     <div id="get" className="hero-cta" data-analytics-placement="hero">
-      {live ? (
-        <PlatformStores>
-          <div className="store-row">
-            {stores.appStoreUrl && <Badge store="ios" href={stores.appStoreUrl} />}
-            {stores.playStoreUrl && <Badge store="android" href={stores.playStoreUrl} />}
-          </div>
-          <Qr />
-        </PlatformStores>
-      ) : (
-        <>
-          <div className="store-row">
-            <Badge store="ios" href={null} />
-            <Badge store="android" href={null} />
-          </div>
-          <a className="notify-cta" href={NOTIFY_MAILTO}>
-            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 6h16v12H4z" />
-              <path d="M4 7l8 6 8-6" />
-            </svg>
-            Email me when it’s out
-          </a>
-        </>
-      )}
+      <PlatformStores>
+        <StoreBadges stores={stores} eager />
+        <Qr />
+      </PlatformStores>
     </div>
   );
 }
 
-/** The closing band's buttons. */
+/** The closing band's badges. */
 export function BandStoreCta({ stores = STORES }: { stores?: Stores }) {
-  if (!anyStoreLive(stores)) {
-    return (
-      <div className="band-actions" data-analytics-placement="band">
-        <a className="band-button" href={NOTIFY_MAILTO}>
-          Email me when it’s out
-        </a>
-      </div>
-    );
-  }
   return (
-    <PlatformStores>
-      <div className="band-actions" data-analytics-placement="band">
-        {stores.appStoreUrl && (
-          <a className="band-button" data-store="ios" href={stores.appStoreUrl}>
-            Download on the App Store
-          </a>
-        )}
-        {stores.playStoreUrl && (
-          <a className="band-button" data-store="android" href={stores.playStoreUrl}>
-            Get it on Google Play
-          </a>
-        )}
-      </div>
-    </PlatformStores>
+    <div className="band-actions" data-analytics-placement="band">
+      <PlatformStores>
+        <StoreBadges stores={stores} />
+      </PlatformStores>
+    </div>
+  );
+}
+
+/** A small text line with both stores (footer). */
+export function GetTheAppLinks({ stores = STORES }: { stores?: Stores }) {
+  return (
+    <p className="get-the-app" data-analytics-placement="footer">
+      Get the app:{" "}
+      <a href={stores.appStoreUrl} rel="noopener">
+        App Store
+      </a>
+      <span aria-hidden="true"> · </span>
+      <a href={stores.playStoreUrl} rel="noopener">
+        Google Play
+      </a>
+    </p>
   );
 }

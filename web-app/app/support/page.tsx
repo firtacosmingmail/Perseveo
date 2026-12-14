@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StoreBadges } from "@/components/StoreCta";
 import { pageMetadata, SUPPORT_EMAIL } from "@/lib/site";
 
 const TITLE = "Support";
@@ -32,6 +33,15 @@ export default function SupportPage() {
         </p>
         <div className="actions">
           <a className="pill" href={MAIL}>Email support</a>
+        </div>
+
+        <h2 id="get-the-app">Get the app</h2>
+        <p>
+          Perseveo is free on iPhone, iPad and Android. Install it from your
+          phone&apos;s store:
+        </p>
+        <div className="support-stores" data-analytics-placement="support">
+          <StoreBadges />
         </div>
 
         <h2 id="faq">Frequently asked questions</h2>

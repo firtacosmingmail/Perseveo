@@ -933,6 +933,12 @@ Vercel's (Let's Encrypt, renewed automatically).
   `https://perseveo.csmf.ro/delete-account`; privacy policy
   `https://perseveo.csmf.ro/privacy` (`https://csmf.ro/perseveo/privacy`
   still works too).
+- Live store listings, linked from the site with the official badges (hero,
+  closing band, `/support`, footer) and the Safari Smart App Banner:
+  App Store https://apps.apple.com/app/perseveo/id6840350118 (app id
+  `6840350118`), Google Play
+  https://play.google.com/store/apps/details?id=ro.csm.perseveo. Config:
+  `web-app/lib/stores.ts`.
 
 ## Quotes
 

@@ -42,8 +42,8 @@ export const metadata: Metadata = {
     images: [OG_IMAGE],
   },
   twitter: { card: "summary_large_image", images: [OG_IMAGE] },
-  // Smart App Banner in iPhone Safari, once the App Store listing is live.
-  ...(STORES.appStoreId ? { itunes: { appId: STORES.appStoreId } } : {}),
+  // Smart App Banner in iPhone Safari: <meta name="apple-itunes-app" content="app-id=…">.
+  itunes: { appId: STORES.appStoreId },
 };
 
 export const viewport: Viewport = {
