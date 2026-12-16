@@ -40,7 +40,11 @@ Today opens Profile.
   the Profile button; the **quote of the day** (a quiet card; tap it for
   the Quotes screen, ♥ to save it; nothing shows when there is no quote,
   e.g. offline with nothing cached); the **next block** with its **Start
-  focus** button on the day; the plan **tasks due** today (and overdue
+  focus** button on the day; **Toward the date**: for each active goal
+  with a date ahead (at most 3, soonest first) its countdown ("37 days
+  left"), "9 of 24 sessions done" with a thin bar and the hours so far
+  (tap: the goal screen, whose top card adds the hours bank "31 hours toward
+  Exam"; [docs/PROJECTS.md](docs/PROJECTS.md#progress-toward-the-date-issue-58)); the plan **tasks due** today (and overdue
   ones) of the active goals; and today's **habits** of the active goals,
   grouped by goal with "Not linked to a goal" last, with big check-in
   buttons and a done count. The **+** next to the Habits title opens the
@@ -303,7 +307,23 @@ costs 100, 2→3 costs 200, and so on). Level *L* starts at 50·L·(L−1) total
 | Sharpshooter 🏹 | 5 goals done |
 | Mission Complete 🏆 | a project with at least one goal and every goal done |
 
-(The Quest tab that showed them is gone.) The achievement ids
+(The Quest tab that showed them is gone.)
+
+*Review for missed days (issue #58, 2026-12-16).* The four streak badges
+(Warming Up / On Fire / Unstoppable / Centurion) unlock on the best streak
+**ever** (`GameState.bestStreakEver`) and are never revoked, so a missed day
+takes nothing away, but they do reward a run of days that a missed day
+resets, and so does the check-in **streak bonus** (+1…+10 XP, smaller after
+a break). Every other achievement and every project grant is cumulative
+(check-ins, sessions attended, tasks and goals done) and never resets.
+Nothing was changed: the layer is hidden (no badge, XP or streak bonus is
+shown), and changing amounts or retiring persisted ids would make synced
+ledgers disagree between app versions. If the layer comes back, retire the
+streak badges and the streak bonus first (in one release that recomputes
+the ledger). The calm progress views (countdown, sessions done, hours bank)
+replace them as the reason to come back.
+
+The achievement ids
 `first_target_done` and `targets_5` predate the goals rename and are kept, so
 badges already earned stay earned.
 
@@ -1063,6 +1083,11 @@ iOS).
 version 2), rewritten on every focus event; the countdown ticks natively
 (a RemoteViews `Chronometer` on Android, `Text(timerInterval:)` on iOS) with
 no app running ([docs/WIDGETS.md › Focus widget](docs/WIDGETS.md#focus-widget)).
+Since snapshot version 4 it also shows the soonest active goal's
+**countdown** ("37 days left · Exam", the same rule as Today) as a last
+line in its stacked layout (Android: three rows, or the empty state; iOS:
+medium, and small's empty state); tapping it opens that goal's screen
+([docs/WIDGETS.md › Countdown](docs/WIDGETS.md#countdown-snapshot-v4)).
 
 ### Android widgets
 

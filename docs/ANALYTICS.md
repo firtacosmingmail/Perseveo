@@ -42,6 +42,7 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 | `missed_block_choice` | `choice`: `move` / `shrink` / `let_go` | A choice on the "plans change" sheet succeeds |
 | `plan_exported` | none | "Export my plan" succeeds |
 | `account_deleted` | none | Sent (and flushed) right before the account is deleted, while the user is still identified; then `reset()` |
+| `progress_view_opened` | `where`: `today` / `goal` / `widget_tap` | A goal's screen opens (its progress card: countdown, sessions done, hours bank; docs/PROJECTS.md "Progress toward the date"), once per opening of an existing goal: `today` from a goal's card in "Toward the date" on the Today tab, `widget_tap` from the Focus widget's countdown line (`perseveo://projects/<id>/goals/<id>`), `goal` any other way (Goals tab, project screen). Seeing the Today tab itself is the `$screen` `today`. No goal id or title. |
 | `$exception` | PostHog's exception properties; `fatal`: `yes` / `no` | An uncaught Flutter/Dart error, or a native crash (Android exceptions, iOS signals; sent on the next launch) |
 | `Application Opened` / `Application Backgrounded` / `Application Installed` / `Application Updated` | PostHog's defaults | App lifecycle (iOS/Android SDKs) |
 

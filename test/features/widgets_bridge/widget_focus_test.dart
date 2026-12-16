@@ -351,7 +351,7 @@ void main() {
       now: now,
     );
 
-    test('version 3 with the focus object; round-trips', () {
+    test('version 4 (focus object + countdowns); round-trips', () {
       final focus = buildWidgetFocus(
         enabled: true,
         data: data(),
@@ -361,8 +361,8 @@ void main() {
       );
       final s = snapshot(focus);
       final json = jsonDecode(s.encode()) as Map<String, dynamic>;
-      expect(json['version'], 3);
-      expect(WidgetConstants.snapshotSchemaVersion, 3);
+      expect(json['version'], 4);
+      expect(WidgetConstants.snapshotSchemaVersion, 4);
       final f = json['focus'] as Map<String, dynamic>;
       expect(f['enabled'], isTrue);
       expect(f['uri'], WidgetConstants.focusUri);
