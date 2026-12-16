@@ -16,6 +16,31 @@ abstract final class AnalyticsEvents {
   static const missedBlockChoice = 'missed_block_choice';
   static const planExported = 'plan_exported';
   static const accountDeleted = 'account_deleted';
+  static const reminderTestPassed = 'reminder_test_passed';
+  static const reminderTestFailed = 'reminder_test_failed';
+  static const reminderTestSkipped = 'reminder_test_skipped';
+  static const reminderRecheckWarningShown = 'reminder_recheck_warning_shown';
+}
+
+/// Where the reminder test ran.
+enum ReminderTestSource {
+  /// The last step of the onboarding wizard.
+  setup,
+
+  /// Settings › "Check that reminders arrive".
+  settings,
+}
+
+/// The user's answer to the reminder test.
+enum ReminderTestResult {
+  /// "I got it".
+  passed,
+
+  /// "It didn't arrive".
+  failed,
+
+  /// "Skip this check" (or "Not now" for reminders in setup).
+  skipped,
 }
 
 /// How the user signed in or up.
@@ -98,6 +123,33 @@ extension AnalyticsEventsX on Analytics {
   void planExported() => capture(AnalyticsEvents.planExported);
 
   void accountDeleted() => capture(AnalyticsEvents.accountDeleted);
+
+  /// [platform]: `android`, `ios`, `web` or `other`.
+  void reminderTest(
+    ReminderTestResult result, {
+    required ReminderTestSource source,
+    required String platform,
+  }) => capture(
+    switch (result) {
+      ReminderTestResult.passed => AnalyticsEvents.reminderTestPassed,
+      ReminderTestResult.failed => AnalyticsEvents.reminderTestFailed,
+      ReminderTestResult.skipped => AnalyticsEvents.reminderTestSkipped,
+    },
+    {'platform': platform, 'source': source.name},
+  );
+
+  /// The week-2 re-check raised its Today warning. [issue]: the main
+  /// reason (a fixed `ReminderIssue` name, snake_case); [shows]: 1 the
+  /// first time, 2 when shown again after a dismissal.
+  void reminderRecheckWarningShown({
+    required String platform,
+    required String issue,
+    required int shows,
+  }) => capture(AnalyticsEvents.reminderRecheckWarningShown, {
+    'platform': platform,
+    'issue': _snake(issue),
+    'shows': shows,
+  });
 }
 
 /// `letGo` → `let_go`.

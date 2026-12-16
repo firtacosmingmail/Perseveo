@@ -125,6 +125,8 @@ void main() {
       final fake = FakeAdService(privacyRequired: true);
       await pumpSettings(tester, fake);
       expect(key('settings-ad-privacy'), findsOneWidget);
+      await tester.ensureVisible(key('settings-ad-privacy'));
+      await tester.pumpAndSettle();
       await tester.tap(key('settings-ad-privacy'));
       await tester.pumpAndSettle();
       expect(fake.showPrivacyOptionsCalls, 1);
@@ -143,6 +145,8 @@ void main() {
       final fake = FakeAdService(managesConsent: true);
       await pumpSettings(tester, fake);
       expect(key('settings-ad-privacy'), findsNothing);
+      await tester.ensureVisible(key('settings-ad-consent-reset'));
+      await tester.pumpAndSettle();
       await tester.tap(key('settings-ad-consent-reset'));
       await tester.pumpAndSettle();
       expect(fake.resetConsentCalls, 1);

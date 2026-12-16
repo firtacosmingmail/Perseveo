@@ -16,6 +16,7 @@ import '../goal_habits/goal_habits.dart';
 import '../goal_habits/goal_habits_providers.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/schedule_summary.dart';
+import '../notifications/reminder_check/ui/reminder_warning_card.dart';
 import '../projects/models/projects_data.dart';
 import '../projects/models/session.dart';
 import '../projects/projects_providers.dart';
@@ -32,6 +33,8 @@ String greetingFor(DateTime now) {
 }
 
 /// Today tab (`/today`), the app's home:
+/// * the reminder warning of the week-2 re-check, only when it found a
+///   problem ([ReminderWarningCard]);
 /// * today's quote ([TodayQuoteCard]; nothing when there is none);
 /// * the next block, with its "Start focus" button on the day;
 /// * the plan tasks due today (and overdue ones) of the active goals;
@@ -120,6 +123,8 @@ class _TodayList extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 32),
       children: [
         _Header(greeting: greetingFor(now)),
+        // The week-2 reminder re-check found a problem (dismissible).
+        const ReminderWarningCard(),
         const TodayQuoteCard(),
         const _SectionTitle('Next block'),
         _NextBlockCard(
