@@ -3,9 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/analytics/analytics_providers.dart';
 import '../../domain/providers.dart';
+import '../analytics/analytics_consent.dart';
 import '../focus/domain/focus_service.dart' show kFocusPayloadPrefix;
 import 'notification_taps.dart';
+import 'reminder_opened.dart';
 import 'reminder_check/reminder_check_providers.dart';
 import 'notifications_controller.dart';
 import 'scheduler/mobile_notification_scheduler.dart';
@@ -28,11 +31,14 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
 );
 
 /// Notification taps from the platform scheduler, routed by
-/// `NotificationsBootstrap` through `notificationTapLocation`.
-final notificationTapsProvider = Provider<NotificationTapHub>(
-  (ref) => NotificationTapHub(
-    // A tapped habit or Projects reminder was delivered (week-2 re-check).
+/// `NotificationsBootstrap` through `notificationTapLocation`. Every tap
+/// (focus timer flag or not) is also counted as `reminder_opened`.
+final notificationTapsProvider = Provider<NotificationTapHub>((ref) {
+  final opened = ref.watch(reminderOpenedTrackerProvider);
+  return NotificationTapHub(
     observer: (tap) {
+      opened.onTap(tap);
+      // A tapped habit or Projects reminder was delivered (week-2 re-check).
       final payload = tap.payload;
       if (payload == null ||
           payload.isEmpty ||
@@ -44,8 +50,30 @@ final notificationTapsProvider = Provider<NotificationTapHub>(
           .read(reminderCheckStoreProvider)
           .recordDelivered(ref.read(clockProvider)());
     },
-  ),
-);
+  );
+});
+
+/// Sends `reminder_opened` (see [ReminderOpenedTracker]).
+final reminderOpenedTrackerProvider = Provider<ReminderOpenedTracker>((ref) {
+  final tracker = ReminderOpenedTracker(
+    analytics: () => ref.read(analyticsProvider),
+    platform: () => ref.read(reminderAnalyticsPlatformProvider),
+    now: () => ref.read(clockProvider)(),
+    mayEnableSoon: () {
+      if (!ref.read(analyticsAvailableProvider)) return false;
+      final consent = ref.read(analyticsConsentProvider);
+      return switch (consent.choice) {
+        AnalyticsChoice.granted => true,
+        AnalyticsChoice.denied => false,
+        null =>
+          consent.region == ConsentRegion.pending ||
+              consent.region == ConsentRegion.notRequired,
+      };
+    },
+  );
+  ref.onDispose(tracker.dispose);
+  return tracker;
+});
 
 /// Android's exact-alarm permission: `true` / `false`, or `null` where it
 /// does not apply (iOS, web, tests with a fake scheduler). Invalidate it to

@@ -51,10 +51,30 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 | `checkin_answered` | `choice`: `lighter` / `keep_going` | An answer on the two-week check-in (closing it without an answer sends nothing). No goal id, no quoted text. |
 | `fresh_start_taken` | `boundary`: `monday` / `four_weeks_left` | "Start fresh" on the fresh-start offer. |
 | `progress_view_opened` | `where`: `today` / `goal` / `widget_tap` | A goal's screen opens (its progress card: countdown, sessions done, hours bank; docs/PROJECTS.md "Progress toward the date"), once per opening of an existing goal: `today` from a goal's card in "Toward the date" on the Today tab, `widget_tap` from the Focus widget's countdown line (`perseveo://projects/<id>/goals/<id>`), `goal` any other way (Goals tab, project screen). Seeing the Today tab itself is the `$screen` `today`. No goal id or title. |
+| `reminder_opened` | `platform`: `ios` / `android`; `kind`: `lead` / `start` / `deadline` / `plan_task` / `project_unknown` / `habit` / `test` / `block_done` / `phase`; `action`: `tap` / `start_focus`; `minutes_from_block_start`: number, rounded, negative before the start (only for `lead` / `start`, and only when the payload carries the start) | A notification is opened, by a plain tap or its "Start focus" action. This includes the tap that launched the app from a cold start (`getNotificationAppLaunchDetails`), which counts once per app run. Sent from the one tap handler (`NotificationTapHub` observer → `ReminderOpenedTracker`) whether or not the focus timer flag is on. `project_unknown` is a Projects reminder scheduled by an older version (`project:<id>`, could be a lead, deadline or plan task); an old three-part payload counts as `start` without minutes. A launch tap that arrives before consent is applied is held for up to 2 minutes: it is sent if sending turns on, and dropped if consent ends up off. No ids, titles or dates. |
 | `$exception` | PostHog's exception properties; `fatal`: `yes` / `no` | An uncaught Flutter/Dart error, or a native crash (Android exceptions, iOS signals; sent on the next launch) |
 | `Application Opened` / `Application Backgrounded` / `Application Installed` / `Application Updated` | PostHog's defaults | App lifecycle (iOS/Android SDKs) |
 
 Focus sessions that arrive from another device (sync) are not counted again.
+
+### Insight: reminders opened at block start, by phone type (#57)
+
+Ticket #57's success goal is answered by one PostHog **Trends** insight,
+"Reminders opened at block start by phone":
+
+- Series: `reminder_opened`, total count, filtered on `kind` = `start`
+  (add a second series with `kind` = `lead` to compare with the 15-minute
+  lead reminder).
+- Breakdown: `platform` (`ios` / `android`).
+- Optional filter: `minutes_from_block_start` between -15 and 10, to count
+  only opens around the start; the `action` breakdown shows how many went
+  straight to **Start focus**.
+- The insight counts opens, not delivered reminders: the app does not
+  report how many reminders were shown, so this is a count, not a rate.
+
+Opens counted as `project_unknown` come from reminders that older app
+versions scheduled before the update. They stop once every phone has
+re-planned, which happens on the next app open.
 
 ## Consent
 

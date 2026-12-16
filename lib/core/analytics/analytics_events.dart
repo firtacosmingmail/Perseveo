@@ -25,6 +25,47 @@ abstract final class AnalyticsEvents {
   static const shrinkAccepted = 'shrink_accepted';
   static const checkinAnswered = 'checkin_answered';
   static const freshStartTaken = 'fresh_start_taken';
+  static const reminderOpened = 'reminder_opened';
+}
+
+/// Which notification was opened (`reminder_opened`).
+enum ReminderOpenedKind {
+  /// The Projects reminder 15 minutes before a session.
+  lead,
+
+  /// The Projects reminder at a session's start.
+  start,
+
+  /// A goal deadline reminder.
+  deadline,
+
+  /// A plan task delivery reminder.
+  planTask,
+
+  /// A Projects reminder scheduled by an older version (`project:<id>`):
+  /// lead, deadline or plan task, not known.
+  projectUnknown,
+
+  /// A habit reminder.
+  habit,
+
+  /// The reminder check's test notification.
+  test,
+
+  /// The focus timer's "Block done".
+  blockDone,
+
+  /// A focus timer phase change (break / back to work).
+  phase,
+}
+
+/// How a notification was opened.
+enum ReminderOpenedAction {
+  /// A plain tap on the notification.
+  tap,
+
+  /// Its "Start focus" action.
+  startFocus,
 }
 
 /// Why the "make the plan lighter" sheet opened (bad-day kit).
@@ -210,6 +251,23 @@ extension AnalyticsEventsX on Analytics {
     AnalyticsEvents.freshStartTaken,
     {'boundary': _snake(boundary.name)},
   );
+
+  /// A notification was opened (tap or action, also the one that launched
+  /// the app). [platform]: `ios` / `android`; [minutesFromBlockStart]: for
+  /// lead and start reminders only, when known (negative before the start).
+  void reminderOpened(
+    ReminderOpenedKind kind, {
+    required ReminderOpenedAction action,
+    required String platform,
+    int? minutesFromBlockStart,
+  }) => capture(AnalyticsEvents.reminderOpened, {
+    'platform': platform,
+    'kind': _snake(kind.name),
+    'action': _snake(action.name),
+    if (minutesFromBlockStart != null &&
+        (kind == ReminderOpenedKind.lead || kind == ReminderOpenedKind.start))
+      'minutes_from_block_start': minutesFromBlockStart,
+  });
 }
 
 /// `letGo` → `let_go`.

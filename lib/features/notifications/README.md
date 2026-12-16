@@ -55,8 +55,11 @@ action taps (also the one that launched the app) to `NotificationTapHub`
 (`notificationTapsProvider`); `NotificationsBootstrap` routes them when
 `FeatureFlags.focusTimer` is on. `ExactAlarmAccess` (mobile scheduler, fake)
 backs the Settings "Alarms & reminders" row (`exactAlarmsAllowedProvider`).
-The hub's `observer` sees every tap: a tapped habit / Projects reminder is
-recorded as delivered for the reminder check.
+The hub's `observer` sees every tap, with or without the flag. A tapped
+habit or Projects reminder is recorded as delivered for the reminder check,
+and every tap is counted as `reminder_opened` by `ReminderOpenedTracker`
+(`reminder_opened.dart`, docs/ANALYTICS.md). Projects payloads are a
+`ProjectPayload`; see the README "Projects notifications" for the format.
 
 ## Reminder check
 

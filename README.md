@@ -563,13 +563,24 @@ included):
 
 | Payload | Tap / action | Opens |
 |---|---|---|
-| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>` (session start) | Plain tap or **Start focus** | `/focus/start?block=…&date=…` |
-| `project:<projectId>` (lead, deadline, task) | Plain tap | The project |
+| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>\|k=start\|s=<start>` (session start) | Plain tap or **Start focus** | `/focus/start?block=…&date=…` |
+| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>\|k=lead\|s=<start>` (lead) | Plain tap | The project |
+| `project:<projectId>\|\|<yyyy-MM-dd>\|k=deadline` / `k=plan_task` | Plain tap | The project |
 | `focus:<sessionId>` ("Block done", "Break time — N min", "Back to work") | Plain tap | `/focus` |
 | A habit id | Plain tap | Nothing (the app opens) |
 
-With the flag off, payloads are `project:<projectId>`, there is no action
-and taps do not navigate (as before). The action is an
+Projects payloads are written and parsed by one class, `ProjectPayload`
+(`notification_taps.dart`). `k=` is the kind and `s=` the session start in
+minutes since the epoch; both are used only for the `reminder_opened`
+analytics event (docs/ANALYTICS.md). The date is the session's original
+date, or the deadline or delivery date. Unknown `key=value` parts are
+ignored. The older forms `project:<projectId>` (any Projects reminder) and
+`project:<projectId>|<timeBlockId>|<date>` (session start) still parse and
+route as before. They stay on phones until the next re-plan, which runs on
+every app open.
+
+With the flag off there is no action, no lead reminder, and taps do not
+navigate (as before). The action is an
 `AndroidNotificationAction` (`showsUserInterface`) on Android and the
 `session_start` `DarwinNotificationCategory` on iOS, registered by
 `MobileNotificationScheduler`. The same targets exist as deep links:

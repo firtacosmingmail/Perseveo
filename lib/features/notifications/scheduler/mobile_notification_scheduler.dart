@@ -157,7 +157,7 @@ class MobileNotificationScheduler
       final launch = await _plugin.getNotificationAppLaunchDetails();
       final response = launch?.notificationResponse;
       if ((launch?.didNotificationLaunchApp ?? false) && response != null) {
-        _onResponse(response);
+        _onResponse(response, launch: true);
       }
     } catch (e) {
       debugPrint('Notifications: plugin init failed: $e');
@@ -205,9 +205,14 @@ class MobileNotificationScheduler
     return false;
   }
 
-  void _onResponse(NotificationResponse response) {
+  void _onResponse(NotificationResponse response, {bool launch = false}) {
     onTap?.call(
-      NotificationTap(payload: response.payload, actionId: response.actionId),
+      NotificationTap(
+        payload: response.payload,
+        actionId: response.actionId,
+        id: response.id,
+        launch: launch,
+      ),
     );
   }
 
