@@ -19,6 +19,9 @@ abstract final class AppRoutes {
 
   /// Settings (notification toggles), reached from Profile.
   static const settings = '/profile/settings';
+
+  /// The reminder test and fix guide (Settings, Today's reminder warning).
+  static const reminderCheck = '/profile/settings/reminders';
   static const splash = '/splash';
 
   /// Today's quote and the past days' quotes (reached from Saved quotes).

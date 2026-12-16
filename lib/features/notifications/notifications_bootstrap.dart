@@ -8,6 +8,7 @@ import '../focus/focus_providers.dart';
 import '../projects/notifications/project_notifications_providers.dart';
 import 'notification_taps.dart';
 import 'notifications_providers.dart';
+import 'reminder_check/reminder_check_providers.dart';
 
 /// Starts reminder syncing once the app is up and resyncs on resume (which
 /// also tops up every-N-days one-shot reminders). Also runs the Projects
@@ -56,9 +57,13 @@ class _NotificationsBootstrapState
         if (location != null) ref.read(routerProvider).go(location);
       });
     }
+    final reminderCheck = ref.read(reminderCheckProvider.notifier);
     // Sequential: the scheduler's one-time init runs in the first start.
+    // The week-2 reminder re-check runs before the Projects controller
+    // re-plans, so it sees what the system still had waiting.
     controller
         .start()
+        .then((_) => reminderCheck.runIfDue())
         .then((_) => projects.start())
         .then((_) => focus?.init())
         .then((_) => silencer?.start());
@@ -68,6 +73,8 @@ class _NotificationsBootstrapState
         projects.resync();
         focus?.refresh();
         silencer?.sync();
+        // Back from the system settings: a fixed problem hides the warning.
+        reminderCheck.runIfDue(checkPending: false);
       },
     );
     ref.listenManual<bool>(

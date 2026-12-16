@@ -21,6 +21,8 @@ import 'features/game/game_providers.dart';
 import 'features/game/game_repository.dart';
 import 'features/goal_habits/goal_habits_bootstrap.dart';
 import 'features/notifications/notifications_bootstrap.dart';
+import 'features/notifications/reminder_check/reminder_check_providers.dart';
+import 'features/notifications/reminder_check/reminder_check_store.dart';
 import 'features/onboarding/data/onboarding_store.dart';
 import 'features/onboarding/onboarding_providers.dart';
 import 'features/projects/data/goal_habits_migration.dart';
@@ -81,6 +83,11 @@ Future<void> main() async {
   final onboardingStore = OnboardingStore(
     await HiveStringStore.open(OnboardingStore.boxName),
   );
+  // The reminder check: setup time, week-2 re-check, delivery evidence
+  // (device-local, docs/NOTIFICATIONS.md "Reminder check").
+  final reminderCheckStore = ReminderCheckStore(
+    await HiveStringStore.open(ReminderCheckStore.boxName),
+  );
   // Today's quote and the saved quotes, for offline use.
   final quotesCache = QuotesCache(
     await HiveStringStore.open(QuotesCache.boxName),
@@ -101,6 +108,7 @@ Future<void> main() async {
         quotesCacheProvider.overrideWithValue(quotesCache),
         missedBlockPromptStoreProvider.overrideWithValue(missedBlockPrompts),
         onboardingStoreProvider.overrideWithValue(onboardingStore),
+        reminderCheckStoreProvider.overrideWithValue(reminderCheckStore),
         projectNotificationSettingsStoreProvider.overrideWithValue(
           projectNotificationSettings,
         ),

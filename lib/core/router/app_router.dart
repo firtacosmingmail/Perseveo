@@ -12,6 +12,7 @@ import '../../features/habit_details/habit_details_screen.dart';
 import '../../features/habits/habit_form_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/notifications/in_app_reminder.dart';
+import '../../features/notifications/reminder_check/ui/reminder_check_screen.dart';
 import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -142,6 +143,12 @@ GoRouter createRouter({
           GoRoute(
             path: 'settings',
             builder: (_, _) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'reminders',
+                builder: (_, _) => const ReminderCheckScreen(),
+              ),
+            ],
           ),
         ],
       ),

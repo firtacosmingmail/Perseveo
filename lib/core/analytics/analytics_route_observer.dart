@@ -21,6 +21,7 @@ const Map<String, String> analyticsScreenNames = {
   '/focus/end': 'focus',
   '/profile': 'profile',
   '/profile/settings': 'settings',
+  '/profile/settings/reminders': 'reminder_check',
   '/welcome': 'welcome',
   '/login': 'login',
   '/quotes': 'quotes',
