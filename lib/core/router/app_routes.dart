@@ -19,6 +19,9 @@ abstract final class AppRoutes {
 
   /// Settings (notification toggles), reached from Profile.
   static const settings = '/profile/settings';
+
+  /// Settings › Privacy: calendar, ads and analytics in plain words.
+  static const privacy = '/profile/settings/privacy';
   static const splash = '/splash';
 
   /// Today's quote and the past days' quotes (reached from Saved quotes).

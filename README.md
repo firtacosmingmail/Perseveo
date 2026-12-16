@@ -674,8 +674,9 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
   non-personalised ads automatically (the SDK reads the IAB TCF consent string
   UMP stores).
 - **Privacy options entry**: when UMP reports that a privacy options entry
-  point is required (EEA/UK, regulated US states), **Settings > Ads &
-  privacy > Ad privacy choices** re-opens the UMP form
+  point is required (EEA/UK, regulated US states), **Settings > Privacy >
+  Ad privacy choices** (also on the **Your privacy** screen) re-opens the
+  UMP form
   (`ConsentForm.showPrivacyOptionsForm`), so users can change or withdraw
   consent, or opt out of "sale/sharing" in the US.
 - If an **IDFA explainer** is published, UMP shows it and then Apple's ATT
@@ -720,7 +721,7 @@ everyone sees ads exactly as before; paid plans (later, behind
 `platform_ad_service_mobile.dart`, only compiled off the web), `AdSlot` /
 `AdFrame` (the widget and its look), `AdsBootstrap` (starts consent from
 `main.dart`), `ConsentDebugConfig` (`ad_consent_debug.dart`, the debug-only
-consent defines), `AdPrivacySettings` (the Settings section). Widget tests override `adServiceProvider` with
+consent defines), `AdPrivacyTiles` (the ad rows of Settings › Privacy). Widget tests override `adServiceProvider` with
 `test/helpers/fake_ad_service.dart`, which renders a placeholder box.
 
 ## Product analytics (PostHog)
@@ -882,8 +883,17 @@ behind a confirmation.
 - **Settings** (🔔 Notifications → `/profile/settings`): the Projects
   notification toggles (see [Projects notifications](#projects-notifications)),
   the Android exact-alarm warning row, **Your data → Export my plan**
-  ([docs/EXPORT.md](docs/EXPORT.md)) and, when Google's consent tool asks
-  for one, the ad privacy options entry.
+  ([docs/EXPORT.md](docs/EXPORT.md)) and **Privacy**: the analytics switch,
+  the ad privacy options entry (when Google's consent tool asks for one)
+  and **Your privacy** (`/profile/settings/privacy`,
+  `lib/features/settings/privacy_screen.dart`), a plain-language screen:
+  Calendar (the app doesn't access the device calendar), Ads (what AdMob
+  may collect, personalised vs non-personalised, how to turn ad tracking
+  off: the UMP form when required, iOS Tracking, Android ad ID), Analytics
+  (the same switch) and links to `https://perseveo.csmf.ro/privacy` and
+  `/delete-account` (opened with `url_launcher` through
+  `externalLinkOpenerProvider`, faked in tests). Keep its text in line with
+  the privacy policy and `docs/store/`.
 - **Header**: avatar initials (from the display name, else the email), the
   display name with an inline ✏️ edit (trimmed, 1–50 characters), and the
   email.
@@ -948,7 +958,7 @@ Vercel's (Let's Encrypt, renewed automatically).
   then calls the same `account-delete` function as the app and signs out.
   Fallback for "Hide My Email" addresses: email vvsoftware2022@gmail.com.
 - `/privacy`: the privacy policy (same text as `confirm-pages/privacy.html`;
-  section 8 also names the web page).
+  section 10 also names the web page).
 - Env (Vercel → Production): `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon key only, never the service-role key).
 - **Done on the live project on 2026-12-07:**

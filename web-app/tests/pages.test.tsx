@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import Home, { metadata as homeMetadata } from "@/app/page";
 import SupportPage, { metadata as supportMetadata } from "@/app/support/page";
 import TermsPage, { metadata as termsMetadata } from "@/app/terms/page";
+import PrivacyPage from "@/app/privacy/page";
 import DeleteAccountPage from "@/app/delete-account/page";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -190,6 +191,34 @@ describe("Support page", () => {
     expect(supportMetadata.alternates).toEqual({ canonical: "/support" });
     expect(supportMetadata.openGraph).toMatchObject({ url: "/support", title: "Perseveo support" });
     expect(supportMetadata.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+});
+
+describe("Privacy page", () => {
+  it("states that the app does not access the calendar", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /your calendar/i })).toHaveAttribute("id", "calendar");
+    expect(screen.getAllByText(/does not access your (device )?calendar/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/not available yet: calendar sync/i)).toBeInTheDocument();
+  });
+
+  it("says what ads track and how to turn it off", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /what they track and how to turn it off/i })).toHaveAttribute("id", "ads");
+    for (const name of [/what the ads may track/i, /personalised and non-personalised ads/i, /how to turn ad tracking off/i]) {
+      expect(screen.getByRole("heading", { level: 3, name })).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/ad privacy choices/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/privacy & security → tracking/i)).toBeInTheDocument();
+    expect(screen.getByText(/delete or reset your advertising id/i)).toBeInTheDocument();
+  });
+
+  it("keeps the PostHog sections and links the deletion page", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /usage analytics and crash reports \(posthog\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /this website .* and its analytics/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /deleting your account/i })).toHaveAttribute("id", "delete-account");
+    expect(link(/perseveo\.csmf\.ro\/delete-account/i)).toHaveAttribute("href", "/delete-account");
   });
 });
 
