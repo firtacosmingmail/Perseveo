@@ -101,7 +101,14 @@ class NotificationTapHub {
   final List<NotificationTap> _pending = [];
   void Function(NotificationTap)? _listener;
 
+  /// Sees every tap as it arrives, listener or not (the reminder check
+  /// counts a tapped reminder as delivered).
+  final void Function(NotificationTap)? observer;
+
+  NotificationTapHub({this.observer});
+
   void add(NotificationTap tap) {
+    observer?.call(tap);
     final listener = _listener;
     if (listener == null) {
       // Bounded: with the focus timer off nobody listens.
