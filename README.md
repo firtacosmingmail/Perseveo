@@ -100,8 +100,10 @@ Today opens Profile.
   keep going?") quotes the user's own setup answers. On a Monday (to
   Wednesday) or with four weeks left before a goal's date, a **fresh start**
   tucks away the earlier sessions that did not happen (UI only, nothing is
-  deleted). At most one of them per app open, each shown once; the memory
-  is device-local. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
+  deleted). At most one of them per app open, each shown once per account:
+  the memory (prompts shown, the check-in answer, fresh starts) **syncs**,
+  so a prompt seen on one phone is not shown on another and a fresh start
+  hides the same sessions everywhere. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
 - **Habits linked to goals**: a habit can serve a goal (the habit form's
   "Goal" picker, "Habits for this goal" in the goal editor and the new-goal
   wizard). Finishing or deleting a goal archives its habits. Older goals'
@@ -228,7 +230,8 @@ Today opens Profile.
   [Home-screen widgets](#home-screen-widgets).
 - **Offline-first sync**: everything works offline; when signed in and
   online, habits, check-ins, the game state and the Projects records
-  (including focus sessions, session overrides and goal profiles) sync
+  (including focus sessions, session overrides, goal profiles and the
+  bad-day kit's plan prompts) sync
   with your account in the background (the ☁️ indicator in the Today
   header; tap it to sync now). See [Sync](#sync).
 - **Light and dark mode** follow the system setting (the status bar
@@ -1538,9 +1541,20 @@ Edge Functions in the background.
 What syncs: habits (with their optional `goalId`), check-ins, the game
 state, and the **Projects** records (projects, goals, plan tasks, time
 blocks, consistent actions, session marks and, since Release A, **focus
-sessions**, **session overrides** and **goal profiles**; see
-docs/PROJECTS.md and supabase/API.md "Projects"). Projects follow exactly
-the same rules as habits below. **The Release A backend is live since
+sessions**, **session overrides** and **goal profiles**, and the bad-day
+kit's **plan prompts**; see docs/PROJECTS.md and supabase/API.md
+"Projects"). Projects follow exactly the same rules as habits below.
+**Plan prompts** (backend not deployed yet: migration
+`20261216120000_plan_prompts.sql`, function `plan-prompts`, updated
+`account-delete`; see [Backend](#backend-supabase) "Deploy status") are the
+bad-day kit's facts: a prompt shown, the check-in answer, a fresh start
+taken. Their id is derived from the fact (UUID v5 of its key), so the same
+fact seen on two devices is one record and merging devices is a union: a
+prompt seen on either device counts as seen, and the latest fresh start
+applies everywhere. Deploy the backend before (or with) the app release
+that contains it. If the app meets a backend without the function (`404`),
+the rest still syncs and the plan prompts wait in the queue without an
+error until it exists; older app versions do not call it. **The Release A backend is live since
 2026-12-01** (`habits.goal_id`, the `focus_sessions`, `session_overrides`
 and `goal_profiles` tables, the new `focus-sessions`, `session-overrides`
 and `goal-profiles` functions, and the updated `habits` and
@@ -1564,7 +1578,7 @@ blocks rework (migration `20261127120000_goals_time_blocks.sql`, functions
   `completed: false` so the un-check syncs too.
 - **Projects** records (`Project`, `Goal`, `PlanTask`, `TimeBlock`,
   `ConsistentAction`, `SessionMark`, `FocusSession`, `SessionOverride`,
-  `GoalProfile`) carry the same `updatedAt` / `deletedAt`. Deleting a project, goal, task, time block or consistent
+  `GoalProfile`, `PlanPrompt`) carry the same `updatedAt` / `deletedAt`. Deleting a project, goal, task, time block or consistent
   action tombstones it **and its children** (the server does not cascade soft deletes); un-marking a
   session keeps the mark with `attended: false`.
 - **Upgrading**: data written by the previous version is still readable.
@@ -1574,7 +1588,10 @@ blocks rework (migration `20261127120000_goals_time_blocks.sql`, functions
   rework (`project_targets`, `project_actions`) is converted once on launch
   (`migrateHiveProjectsStorage`, docs/PROJECTS.md "Local data migration"),
   including the pending sync queue entries; the Projects pull cursors are
-  reset so the next sync is a full pull of the renamed resources.
+  reset so the next sync is a full pull of the renamed resources. The
+  bad-day kit's device-only box (`bad_day_kit`) is copied once into plan
+  prompt records on launch (`BadDayStore.migrateLegacy`, idempotent), so
+  prompts already seen are not shown again.
 
 ### Sync queue
 
@@ -1610,7 +1627,9 @@ sync time.
    whose parent it does not know (`409 habit_not_found` /
    `parent_not_found`; a tombstoned parent counts): habits → check-ins,
    then projects → goals and time blocks → plan tasks, consistent
-   actions and session marks. Through the batch endpoints (≤ 500 per call).
+   actions, session marks, focus sessions, session overrides and goal
+   profiles → plan prompts (which may reference a project or a goal).
+   Through the batch endpoints (≤ 500 per call).
    An entry is dropped once the server acknowledges it, whether it was
    applied or refused because the server has something newer (the pull
    brings that). If a batch is refused for a validation reason, its items
@@ -2230,6 +2249,27 @@ supabase functions deploy profile auth-change-password account-delete --no-verif
 supabase functions deploy projects goals time-blocks plan-tasks consistent-actions session-marks --no-verify-jwt
 # or all at once (uses config.toml): supabase functions deploy
 ```
+
+**Deploy status (bad-day kit sync: plan prompts): deployed: no (code
+only).** Migration `20261216120000_plan_prompts.sql` (additive: the
+`plan_prompts` table, RLS, the LWW functions `upsert_plan_prompt(s)`,
+`soft_delete_plan_prompt`, `pull_plan_prompts`), the new function
+`plan-prompts`, and `account-delete` (it now empties `plan_prompts`; the
+`23505` → `409 conflict` mapping is shared code). Checked locally with
+`supabase db reset --local`. Deploy before or with the app release that
+syncs them (an app that meets a backend without the function keeps the
+records queued, without an error; older apps never call it):
+
+```bash
+supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # must list ONLY 20261216120000_plan_prompts
+supabase db push --project-ref fwikodmrfoorbstmkedx --skip-vault
+supabase migration list
+supabase functions deploy plan-prompts account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
+supabase functions list
+```
+
+Then `plan-prompts`, `habits` and `check-ins` must answer `401` without a
+token.
 
 **Deploy status (functions resync with `main` after PRs #31, #36, #37,
 #38): deployed: yes, live since 2026-12-05** on `fwikodmrfoorbstmkedx`.

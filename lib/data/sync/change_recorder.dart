@@ -27,6 +27,10 @@ enum SyncEntityType {
   sessionOverride,
   /// The onboarding answers of a goal (`GoalProfile`, docs/PROJECTS.md).
   goalProfile,
+
+  /// A bad-day kit fact: a prompt shown or a fresh start taken
+  /// (`PlanPrompt`, docs/PROJECTS.md "Bad-day kit").
+  planPrompt,
 }
 
 /// Receives "this entity changed locally" notes from the repositories, so

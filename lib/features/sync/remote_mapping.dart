@@ -12,6 +12,7 @@ import '../onboarding/models/goal_profile.dart';
 import '../projects/data/project_repository.dart';
 import '../projects/models/consistent_action.dart';
 import '../projects/models/goal.dart';
+import '../projects/models/plan_prompt.dart';
 import '../projects/models/plan_task.dart';
 import '../projects/models/project.dart';
 import '../projects/models/session_mark.dart';
@@ -113,6 +114,7 @@ SyncEntityType syncTypeOf(ProjectResource r) => switch (r) {
   ProjectResource.focusSessions => SyncEntityType.focusSession,
   ProjectResource.sessionOverrides => SyncEntityType.sessionOverride,
   ProjectResource.goalProfiles => SyncEntityType.goalProfile,
+  ProjectResource.planPrompts => SyncEntityType.planPrompt,
 };
 
 /// `(timeBlockId, date)` of a session mark key `timeBlockId|yyyy-MM-dd`,
@@ -151,6 +153,7 @@ RemoteProjectRecord? localProjectRecord(
       null => null,
     },
     ProjectResource.goalProfiles => repo.getGoalProfileRecord(id)?.toJson(),
+    ProjectResource.planPrompts => repo.getPlanPromptRecord(id)?.toJson(),
   };
   return json == null ? null : RemoteProjectRecord.fromJson(resource, json);
 }
@@ -178,6 +181,9 @@ Iterable<String> localProjectIds(
   ProjectResource.goalProfiles => repo.getAllGoalProfileRecords().map(
     (x) => x.id,
   ),
+  ProjectResource.planPrompts => repo.getAllPlanPromptRecords().map(
+    (x) => x.id,
+  ),
 };
 
 /// Pulled records grouped into one [ProjectRecords] batch. Throws
@@ -192,6 +198,7 @@ ProjectRecords projectRecordsFromRemote(Iterable<RemoteProjectRecord> records) {
   final focus = <FocusSession>[];
   final overrides = <SessionOverride>[];
   final profiles = <GoalProfile>[];
+  final prompts = <PlanPrompt>[];
   for (final r in records) {
     switch (r.resource) {
       case ProjectResource.projects:
@@ -212,6 +219,8 @@ ProjectRecords projectRecordsFromRemote(Iterable<RemoteProjectRecord> records) {
         overrides.add(SessionOverride.fromJson(r.json));
       case ProjectResource.goalProfiles:
         profiles.add(GoalProfile.fromJson(r.json));
+      case ProjectResource.planPrompts:
+        prompts.add(PlanPrompt.fromJson(r.json));
     }
   }
   return ProjectRecords(
@@ -224,5 +233,6 @@ ProjectRecords projectRecordsFromRemote(Iterable<RemoteProjectRecord> records) {
     focusSessions: focus,
     sessionOverrides: overrides,
     goalProfiles: profiles,
+    planPrompts: prompts,
   );
 }

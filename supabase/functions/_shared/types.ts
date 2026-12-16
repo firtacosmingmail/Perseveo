@@ -177,6 +177,26 @@ export interface GoalProfile {
   deletedAt: string | null;
 }
 
+export type PlanPromptKind = "shrink" | "checkin" | "fresh" | "fresh_start";
+
+/**
+ * One fact of the bad-day kit (docs/PROJECTS.md "Bad-day kit"): a prompt
+ * shown, or a fresh start taken. The app derives `id` from `promptKey`, so
+ * every device writes the same row for the same fact.
+ */
+export interface PlanPrompt {
+  id: string;
+  promptKey: string;
+  kind: PlanPromptKind;
+  projectId: string | null;
+  goalId: string | null;
+  choice: string | null;
+  freshStartOn: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
 export interface GameState {
   state: JsonObject;
   updatedAt: string;

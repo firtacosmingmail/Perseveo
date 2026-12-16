@@ -73,6 +73,8 @@ export function mapDbError(err: DbError, foreignKey?: ApiError): ApiError {
         "habit_not_found",
         "The habit of this check-in does not exist on the server; push the habit first",
       );
+    case "23505": // unique_violation (plan_prompts: same prompt_key, another id)
+      return new ApiError(409, "conflict", message);
     case "23514": // check_violation
     case "23502": // not_null_violation
     case "22P02": // invalid_text_representation

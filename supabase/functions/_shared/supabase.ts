@@ -23,6 +23,8 @@ import {
   goalProfileToRow,
   type GoalRow,
   goalToRow,
+  type PlanPromptRow,
+  planPromptToRow,
   type PlanTaskRow,
   planTaskToRow,
   type ProjectRow,
@@ -31,6 +33,7 @@ import {
   rowToFocusSession,
   rowToGoal,
   rowToGoalProfile,
+  rowToPlanPrompt,
   rowToPlanTask,
   rowToProject,
   rowToSessionMark,
@@ -65,6 +68,7 @@ import type {
   Goal,
   GoalProfile,
   Habit,
+  PlanPrompt,
   PlanTask,
   Project,
   SessionMark,
@@ -412,6 +416,20 @@ export function goalProfileStore(client: SupabaseClient): ResourceStore<GoalProf
     softDelete: "soft_delete_goal_profile",
     pullArgs: (q) => ({ p_since: q.since, p_goal_id: q.parentId }),
     foreignKey: pushParentFirst("goal profile", "goal"),
+  });
+}
+
+export function planPromptStore(client: SupabaseClient): ResourceStore<PlanPrompt> {
+  return new SqlResourceStore<PlanPrompt, PlanPromptRow>(client, {
+    table: "plan_prompts",
+    toRow: planPromptToRow,
+    fromRow: rowToPlanPrompt,
+    pull: "pull_plan_prompts",
+    upsert: "upsert_plan_prompt",
+    upsertMany: "upsert_plan_prompts",
+    softDelete: "soft_delete_plan_prompt",
+    pullArgs: (q) => ({ p_since: q.since }),
+    foreignKey: pushParentFirst("plan prompt", "project or goal"),
   });
 }
 

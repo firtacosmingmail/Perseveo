@@ -53,6 +53,7 @@ One UTF-8 JSON object, pretty-printed with a 2-space indent:
   "sessionOverrides": [ ... ],
   "focusSessions": [ ... ],
   "goalProfiles": [ ... ],
+  "planPrompts": [ ... ],
   "habits": [ ... ]
 }
 ```
@@ -91,6 +92,7 @@ docs/PROJECTS.md, docs/FOCUS.md and `supabase/API.md`):
 | `sessionOverrides` | `timeBlockId`, `date` (the session's original day), `kind` (`moved` / `shrunk` / `skipped`), `newDate`, `startTime`, `endTime` (only for `moved`, else `null`), `updatedAt`, `deletedAt` | by `date`, then block |
 | `focusSessions` | `id`, `timeBlockId`, `date`, `startedAt`, `plannedEnd`, `pausedAt`, `pausedSeconds`, `endedAt`, `outcome` (`finished` / `abandoned` / `null` while active), `workMinutes`, `breakMinutes`, `skippedBreaks` (the work / break plan; `null` = none, a plain timer; absent in exports made before 2026-12-04, which still read), `createdAt`, `updatedAt`, `deletedAt` | by `startedAt` |
 | `goalProfiles` | `id`, `goalId`, `goalType`, `obstacles` (option ids), `obstacleNote`, `helps` (option ids), `createdAt`, `updatedAt`, `deletedAt` | in goal order |
+| `planPrompts` | `id`, `promptKey`, `kind` (`shrink` / `checkin` / `fresh` / `fresh_start`), `projectId`, `goalId` (or `null`), `choice` (an option id or `null`), `freshStartOn` (day, only for `fresh_start`), `createdAt`, `updatedAt`, `deletedAt`: the bad-day kit's memory, a prompt shown or a fresh start taken (docs/PROJECTS.md "Bad-day kit"; absent in exports made before 2026-12-16, which still read) | by `createdAt` |
 | `habits` | the habit (below) plus `checkIns` | by `createdAt` |
 
 `recurrence` is `{"type": "weekly", "weekdays": [1, 3, 5]}` (ISO weekdays,

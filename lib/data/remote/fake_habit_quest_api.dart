@@ -251,16 +251,27 @@ class FakeHabitQuestApi implements HabitQuestApi {
   }
 
   void _requireParents(List<RemoteProjectRecord> records) {
+    void require(ProjectResource parent, Object? id) {
+      if (_projects[parent]!.containsKey(id)) return;
+      throw ApiException(
+        status: 409,
+        code: ApiException.parentNotFound,
+        message: '${parent.function} $id does not exist',
+      );
+    }
+
     for (final r in records) {
+      if (r.resource == ProjectResource.planPrompts) {
+        // Optional references (composite foreign keys on the server).
+        final projectId = r.json['projectId'];
+        final goalId = r.json['goalId'];
+        if (projectId != null) require(ProjectResource.projects, projectId);
+        if (goalId != null) require(ProjectResource.goals, goalId);
+        continue;
+      }
       final parent = r.resource.parent;
       if (parent == null) continue;
-      if (!_projects[parent]!.containsKey(r.parentId)) {
-        throw ApiException(
-          status: 409,
-          code: ApiException.parentNotFound,
-          message: '${parent.function} ${r.parentId} does not exist',
-        );
-      }
+      require(parent, r.parentId);
     }
   }
 
@@ -285,6 +296,7 @@ class FakeHabitQuestApi implements HabitQuestApi {
       ProjectResource.focusSessions ||
       ProjectResource.sessionOverrides ||
       ProjectResource.goalProfiles => blank(r.resource.parentField!),
+      ProjectResource.planPrompts => blank('promptKey') ?? blank('kind'),
     };
   }
 

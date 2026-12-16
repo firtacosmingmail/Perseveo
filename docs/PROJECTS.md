@@ -74,7 +74,8 @@ lib/features/projects/
     hive_project_repository.dart HiveProjectRepository
     projects_storage_migration.dart migrateProjectsStorage, migrateHiveProjectsStorage (v1 → v2)
     missed_block_prompt_store.dart MissedBlockPromptStore (sessions already offered on app open)
-    bad_day_store.dart      BadDayStore (bad-day prompts shown, last fresh start; device-local)
+    bad_day_store.dart      BadDayStore (bad-day prompts shown, fresh starts; synced as PlanPrompt,
+                            one-time migration of the old device-only box)
   ui/
     missed_block_sheet.dart MissedBlockSheet, showMissedBlockSheet, offerMissedBlocks
     bad_day_sheets.dart     ShrinkPlanSheet, CheckInSheet, FreshStartSheet, offerBadDayKit
@@ -375,8 +376,9 @@ parameter; `test/features/projects/bad_day_test.dart`), sheets in
 frame and every resume, only while the tabs are on top and no focus session
 runs). It shows **at most one** prompt per app open
 (`nextBadDayPrompt`), in this order, and remembers it as shown BEFORE it
-opens (`BadDayStore`, Hive box `bad_day_kit`), so closing it without an
-answer does not bring it back:
+opens (`BadDayStore`, a synced `PlanPrompt` record, see "Synced across
+devices" below), so closing it without an answer does not bring it back,
+on this device or any other of the account:
 
 1. **Make the plan lighter** after two sessions in a row did not happen.
    For each non-archived project with a block that still has sessions after
@@ -455,10 +457,53 @@ sessions before that day that were not attended (attended ones stay), the
 lighter-plan run starts after it. No record changes; the Week tab, the
 progress line and the hours bank are unchanged.
 
-**Stored on the device only** (no backend change): the prompts shown and the
-fresh-start day. Another device may show a prompt once more, and a fresh
-start only hides sessions on the device where it was taken. If this should
-follow the user across devices, it needs a synced field (not built).
+**Synced across devices** (decided 2026-12-16, set qs-c3cde373). The kit's
+memory is a list of **facts**, one `PlanPrompt` record each (model
+`models/plan_prompt.dart`, Hive box `project_plan_prompts`, sync type
+`planPrompt`, Edge Function `plan-prompts`, table `plan_prompts` from
+`supabase/migrations/20261216120000_plan_prompts.sql`; contract in
+`supabase/API.md` "PlanPrompt"):
+
+| `kind` | `promptKey` | Written when |
+|---|---|---|
+| `shrink` | `shrink\|<projectId>\|<runKey>` (+ `projectId`) | the lighter-plan offer is shown for a run |
+| `checkin` | `checkin\|<goalId>` (+ `goalId`; `choice` = `lighter` / `keep_going` once answered) | the check-in is shown, then answered |
+| `fresh` | `fresh\|monday\|<day>` / `fresh\|4w\|<goalId>` (+ `goalId`) | a fresh-start offer is shown |
+| `fresh_start` | `fresh_start\|<day>` (+ `freshStartOn`) | "Start fresh" is tapped |
+
+The prompt kinds reuse the `BadDayPrompt.id`. The record `id` is derived
+from the key (`PlanPrompt.idFor`, UUID v5), so two devices that record the
+same fact write the **same** record and last-write-wins per record merges
+them (e.g. the check-in answer, the newest write); different facts are
+different records, so merging two devices is a **union**: a prompt seen on
+either device counts as seen (`ProjectService.wasPlanPromptShown`: any
+record, even a tombstone), and the fresh-start day is the latest
+`freshStartOn` of the live `fresh_start` records
+(`ProjectService.freshStart`). A fresh start taken on one device therefore
+hides the same sessions on the others after their next pull.
+`freshStartProvider` and the prompts are recomputed on every projects
+snapshot, local or pulled (`ProjectService.applyRemote` also announces
+`planPrompt` changes on `remoteChanges`).
+
+Push order: after projects and goals (`ProjectResource.planPrompts` is
+last), because `projectId` / `goalId` are checked by composite foreign keys
+on the server; they are only set when the project / goal is known on the
+device. Account switch: the records are wiped with the other projects
+records (`clearLocalData`) and the new account's are pulled; first login
+adopts the records made before any account. Export: the `planPrompts` list
+(docs/EXPORT.md). Records are never tombstoned by the app today.
+
+**Migration from the device-only store** (app 1.0.3 and earlier kept it in
+the Hive box `bad_day_kit`: `shown:<promptId>` keys and `fresh_start`).
+`main.dart` runs `BadDayStore.migrateLegacy` once at start, before the
+providers: every `shown:` key becomes its record and `fresh_start` a
+`fresh_start` record, then the marker `migrated_to_plan_prompts` is
+written (last). It is idempotent (existing records, e.g. pulled from
+another device, are kept; ids come from the keys) and queues the records
+for sync like any local write, so the user does not see those prompts again
+on any device. Until the marker exists the old keys are still read as a
+fallback; after it they are ignored (so an account switch never inherits
+them). The old box is left in place.
 
 **Analytics** ([ANALYTICS.md](ANALYTICS.md)): `shrink_offered {source:
 after_skips | check_in}`, `shrink_accepted {kind: shorter | fewer}`,
