@@ -94,6 +94,14 @@ abstract final class AppRoutes {
   static String newGoal(String projectId) => '/projects/$projectId/goals/new';
 
   /// Goal editor: title, deadline, status, plan and consistent actions.
-  static String goalEditor(String projectId, String goalId) =>
-      '/projects/$projectId/goals/$goalId';
+  /// [from] (`today` / `widget`) only tells the progress analytics where it
+  /// was opened from ([goalFromParam]).
+  static String goalEditor(String projectId, String goalId, {String? from}) =>
+      '/projects/$projectId/goals/$goalId'
+      '${from == null ? '' : '?$goalFromParam=$from'}';
+
+  /// Query parameter of [goalEditor]: where the goal screen was opened from.
+  static const goalFromParam = 'from';
+  static const goalFromToday = 'today';
+  static const goalFromWidget = 'widget';
 }

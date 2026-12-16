@@ -51,11 +51,11 @@ Runner already has the App Group entitlement
 Native code only **reads** `hq_widget_snapshot`. It must never write either
 key. Check-offs go through the interactive callback (see below).
 
-## Snapshot JSON (`version` 3)
+## Snapshot JSON (`version` 4)
 
 ```json
 {
-  "version": 3,
+  "version": 4,
   "date": "2026-10-17",
   "generatedAt": "2026-10-17T06:00:00.000Z",
   "state": "ok",
@@ -90,13 +90,18 @@ key. Check-offs go through the interactive callback (see below).
         "color": 4286336511, "colorHex": "#7C4DFF", "date": "2026-10-17", "start": "09:00", "end": "10:30",
         "startsAt": "2026-10-17T06:00:00.000Z", "endsAt": "2026-10-17T07:30:00.000Z" }
     ]
-  }
+  },
+  "countdowns": [
+    { "goalId": "c81e…", "projectId": "9b2d…", "title": "Exam", "project": "Study",
+      "color": 4286336511, "colorHex": "#7C4DFF", "deadline": "2026-11-23",
+      "daysLeft": 37, "text": "37 days left", "uri": "perseveo://projects/9b2d…/goals/c81e…" }
+  ]
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `version` | Schema version: **3** since the focus session's work / break phases (2026-12-02, backward compatible: only new optional fields in `focus.session`); **2** since the `focus` object (2026-11-30); 1 before. Readers must accept any version and ignore unknown fields (the iOS and Android widgets do; neither checks it). A snapshot rewritten by the background refresh or a widget check-off keeps the version it was read with. |
+| `version` | Schema version: **4** since the `countdowns` list (2026-12-16, issue #58, backward compatible: one new optional top-level field); **3** since the focus session's work / break phases (2026-12-02, backward compatible: only new optional fields in `focus.session`); **2** since the `focus` object (2026-11-30); 1 before. Readers must accept any version and ignore unknown fields (the iOS and Android widgets do; neither checks it). A snapshot rewritten by the background refresh or a widget check-off keeps the version it was read with. |
 | `date` | The local calendar day (`yyyy-MM-dd`) that the habits and `done` flags belong to. If it is **before today** (the app has not run since midnight), show every habit as not done. A check-off still works and rolls the snapshot over. |
 | `generatedAt` | When the snapshot was written (ISO-8601 UTC). Informational only. |
 | `state` | `ok`: signed in with at least one habit due today. `signedOut`: show an **"Open Perseveo"** prompt (tap opens `perseveo://open`). `noHabits`: signed in but nothing is due today; show an "Open Perseveo" prompt too, e.g. "No habits today". An unknown or missing value counts as `signedOut`. |
@@ -107,6 +112,7 @@ key. Check-offs go through the interactive callback (see below).
 | `upcoming` | The due habits (same shape as `habits`, `done: false`) of the next 7 days after `date`, precomputed by the app from local data (habits, schedules, the completion log). When `date` is before today, a widget shows the entry for today if there is one (Android: `WidgetSnapshot.kt`), so Today's habits rolls over at midnight even before anything rewrote the snapshot. Empty when signed out. "N times per week" habits are computed with the check-ins known when the snapshot was written. |
 
 | `focus` | The Focus widget's data, see [Focus widget](#focus-widget). `null` when signed out, and missing in version 1 snapshots (show the Focus widget's empty state). |
+| `countdowns` | v4. The active goals' dates, see [Countdown](#countdown-snapshot-v4). Empty when signed out; missing before v4 (show no countdown). |
 
 When no snapshot exists yet (the app has never run), treat it as `signedOut`.
 
@@ -353,6 +359,7 @@ stack):
 | `perseveo://quotes` | Today tab (the Quotes card and widget are retired) |
 | `perseveo://calendar/work-split?date=yyyy-MM-dd` | Week tab on the work split, on the ISO week of `date` (Work split widget: a day or the header). Missing or invalid `date` (strict `yyyy-MM-dd`, e.g. `2026-02-30` is invalid): this week. In-app route: `/week?date=…`. |
 | `perseveo://projects/<projectId>` | The project's details, stacked on the Goals list (Back returns to the list). Work split widget: a session tap. An unknown id shows the screen's "Project not found" state. `perseveo://projects` alone: the Goals list. |
+| `perseveo://projects/<projectId>/goals/<goalId>` | That goal's screen, `/projects/<id>/goals/<id>?from=widget` (Focus widget: the countdown line, snapshot v4). Same `projects` host, so no new intent filter. |
 | `perseveo://focus` | The focus timer, `/focus` (Focus widget tap): the running or paused session, or its calm empty state. |
 | `perseveo://focus/start?block=<timeBlockId>&date=<yyyy-MM-dd>` | `/focus/start` for that block session (the same target as the start reminder's **Start focus** action). |
 | `perseveo://widget/toggle?habitId=<id>` | Toggles today's check-in of `<id>` through `HabitService.toggleCompletion`, then shows the Today tab. Use this as the fallback on iOS < 17. Duplicate deliveries within 3 s are ignored. |
@@ -654,6 +661,49 @@ end, and at local midnight, so it moves along without the app. The project
 name is shown under the label when it differs (like the Work split widget).
 Light and dark follow the system on both platforms; the project colour is
 the accent.
+
+### Countdown (snapshot v4)
+
+Issue #58: the days left to a goal's date, on the Focus widget (the Today
+tab shows the same countdown). `countdowns` lists at most **3** goals:
+live, not done, in a non-archived project, deadline **today or later** at
+the write time, soonest first (`countdownGoals` / `buildWidgetCountdowns`).
+
+| Field | Meaning |
+|---|---|
+| `goalId`, `projectId` | Ids. |
+| `title`, `project` | Goal title and project name, cut to 40 characters. |
+| `color`, `colorHex` | The project colour (as elsewhere). |
+| `deadline` | The goal's date, `yyyy-MM-dd` (local day). **Recompute the days left from it and the device's local date** (calendar days, never elapsed time), so the line rolls over at midnight without the app. |
+| `daysLeft`, `text` | The same at the write time, for readers that do not recompute. |
+| `uri` | `perseveo://projects/<projectId>/goals/<goalId>`: opens that goal's screen (its progress card) and records `progress_view_opened {where: widget_tap}`. |
+
+**Rule (both platforms):** take the first entry whose `deadline` is not
+before the local date; `days = deadline − today` in calendar days. Text:
+`days > 1` → "N days left", `1` → "1 day left", `0` → "Due today" (the app's
+`countdownForDays`; "The date has passed" is never needed since passed
+entries are skipped). No entry left → no line. Shown as a last line
+"37 days left · Exam" (small: "37 days left") in the project colour:
+
+* **Android** (`FocusSnapshot.countdownOn`, `FocusWidget.CountdownLine`):
+  in the stacked layout when it is at least **150 dp** tall (three rows;
+  new responsive sizes `TALL_SMALL` 110×150 and `TALL` 250×150), or in the
+  short empty state at two rows. The one-row layout never shows it. The
+  line has its own click action (the goal `uri`); the rest of the widget
+  still opens `/focus`. The midnight re-render already armed by the
+  receiver updates the days. Unit-tested in `FocusSnapshotTest`.
+* **iOS** (`FocusCountdown.from`): every timeline entry computes it for
+  its own date (the midnight entry included). Medium: under the status line
+  (session), under the block's times (next block) and in the empty state,
+  as a `Link` to the goal `uri`. Small: only in the empty state (no `Link`
+  in small widgets: the whole widget opens `/focus`). Not on the lock
+  screen.
+
+> **Not verified on a device.** Built (`flutter build apk --debug`,
+> `flutter build ios --debug --no-codesign`) and unit-tested only. To
+> check: give a goal a date, place the Focus widget at 4×3 (Android) or
+> medium (iOS); the line reads "N days left · <goal>", changes at midnight
+> with the app closed, and a tap opens the goal.
 
 ### iOS (`ios/HabitQuestWidgets/FocusWidget.swift`)
 
