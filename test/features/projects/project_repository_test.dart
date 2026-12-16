@@ -85,6 +85,7 @@ void main() {
         ProjectEntityKind.focusSession: 'focus_sessions',
         ProjectEntityKind.sessionOverride: 'project_session_overrides',
         ProjectEntityKind.goalProfile: 'goal_profiles',
+        ProjectEntityKind.planPrompt: 'project_plan_prompts',
       });
     });
 

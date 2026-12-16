@@ -541,3 +541,6 @@ verify_jwt = false
 
 [functions.goal-profiles]
 verify_jwt = false
+
+[functions.plan-prompts]
+verify_jwt = false

@@ -8,6 +8,8 @@ import type {
   Goal,
   GoalProfile,
   GoalStatus,
+  PlanPrompt,
+  PlanPromptKind,
   PlanTask,
   Project,
   SessionMark,
@@ -381,6 +383,49 @@ export function rowToGoalProfile(r: GoalProfileRow): GoalProfile {
     obstacles: [...(r.obstacles ?? [])],
     obstacleNote: r.obstacle_note ?? null,
     helps: [...(r.helps ?? [])],
+    createdAt: toIsoMillis(r.created_at),
+    updatedAt: toIsoMillis(r.updated_at),
+    deletedAt: tsOrNull(r.deleted_at),
+  };
+}
+
+export interface PlanPromptRow extends Server {
+  id: string;
+  prompt_key: string;
+  kind: string;
+  project_id: string | null;
+  goal_id: string | null;
+  choice: string | null;
+  fresh_start_on: string | null;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+}
+
+export function planPromptToRow(p: PlanPrompt): PlanPromptRow {
+  return {
+    id: p.id,
+    prompt_key: p.promptKey,
+    kind: p.kind,
+    project_id: p.projectId,
+    goal_id: p.goalId,
+    choice: p.choice,
+    fresh_start_on: p.freshStartOn,
+    created_at: p.createdAt,
+    updated_at: p.updatedAt,
+    deleted_at: p.deletedAt,
+  };
+}
+
+export function rowToPlanPrompt(r: PlanPromptRow): PlanPrompt {
+  return {
+    id: r.id,
+    promptKey: r.prompt_key,
+    kind: r.kind as PlanPromptKind,
+    projectId: r.project_id ?? null,
+    goalId: r.goal_id ?? null,
+    choice: r.choice ?? null,
+    freshStartOn: dayOrNull(r.fresh_start_on),
     createdAt: toIsoMillis(r.created_at),
     updatedAt: toIsoMillis(r.updated_at),
     deletedAt: tsOrNull(r.deleted_at),

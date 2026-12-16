@@ -9,6 +9,7 @@ import '../onboarding/models/goal_profile.dart';
 import '../projects/data/project_repository.dart';
 import '../projects/models/consistent_action.dart';
 import '../projects/models/goal.dart';
+import '../projects/models/plan_prompt.dart';
 import '../projects/models/plan_task.dart';
 import '../projects/models/project.dart';
 import '../projects/models/session_mark.dart';
@@ -52,6 +53,9 @@ class PlanExport {
   final List<SessionOverride> sessionOverrides;
   final List<FocusSession> focusSessions;
   final List<GoalProfile> goalProfiles;
+
+  /// The bad-day kit's memory: prompts shown, fresh starts taken.
+  final List<PlanPrompt> planPrompts;
   final List<ExportedHabit> habits;
 
   PlanExport({
@@ -65,6 +69,7 @@ class PlanExport {
     List<SessionOverride> sessionOverrides = const [],
     List<FocusSession> focusSessions = const [],
     List<GoalProfile> goalProfiles = const [],
+    List<PlanPrompt> planPrompts = const [],
     List<ExportedHabit> habits = const [],
   }) : exportedAt = exportedAt.toUtc(),
        projects = List.unmodifiable(projects),
@@ -76,6 +81,7 @@ class PlanExport {
        sessionOverrides = List.unmodifiable(sessionOverrides),
        focusSessions = List.unmodifiable(focusSessions),
        goalProfiles = List.unmodifiable(goalProfiles),
+       planPrompts = List.unmodifiable(planPrompts),
        habits = List.unmodifiable(habits);
 
   /// Collects the visible records from both repositories.
@@ -83,8 +89,8 @@ class PlanExport {
   /// Order: projects, goals and time blocks by creation, plan tasks by
   /// position, consistent actions by sort order (as the app shows them);
   /// session marks and overrides by date then time block; focus sessions
-  /// by start; goal profiles by goal order; habits by creation, their
-  /// check-ins by date.
+  /// by start; goal profiles by goal order; plan prompts by creation;
+  /// habits by creation, their check-ins by date.
   factory PlanExport.collect({
     required ProjectRepository projects,
     required HabitRepository habits,
@@ -128,6 +134,13 @@ class PlanExport {
             return c != 0 ? c : a.id.compareTo(b.id);
           });
 
+    final prompts =
+        projects.getAllPlanPromptRecords().where((p) => !p.isDeleted).toList()
+          ..sort((a, b) {
+            final c = a.createdAt.compareTo(b.createdAt);
+            return c != 0 ? c : a.promptKey.compareTo(b.promptKey);
+          });
+
     final liveHabits = habits.getHabits();
     final doneByHabit = <String, List<CheckIn>>{};
     for (final c in habits.getAllCheckIns()) {
@@ -152,6 +165,7 @@ class PlanExport {
       sessionOverrides: overrides,
       focusSessions: focus,
       goalProfiles: profiles,
+      planPrompts: prompts,
       habits: exportedHabits,
     );
   }
@@ -172,6 +186,7 @@ class PlanExport {
     'sessionOverrides': [for (final x in sessionOverrides) x.toJson()],
     'focusSessions': [for (final x in focusSessions) x.toJson()],
     'goalProfiles': [for (final x in goalProfiles) x.toJson()],
+    'planPrompts': [for (final x in planPrompts) x.toJson()],
     'habits': [
       for (final h in habits)
         {
@@ -212,6 +227,7 @@ class PlanExport {
       sessionOverrides: list('sessionOverrides', SessionOverride.fromJson),
       focusSessions: list('focusSessions', FocusSession.fromJson),
       goalProfiles: list('goalProfiles', GoalProfile.fromJson),
+      planPrompts: list('planPrompts', PlanPrompt.fromJson),
       habits: list(
         'habits',
         (h) => ExportedHabit(Habit.fromJson(h), [

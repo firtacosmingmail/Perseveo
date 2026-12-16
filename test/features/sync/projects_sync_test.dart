@@ -195,11 +195,12 @@ void main() {
         {for (final e in b.remoteProjectEvents) (e.kind, e.type)},
         {
           for (final k in ProjectEntityKind.values)
-            // Focus sessions, session overrides and goal profiles have
-            // their own tests.
+            // Focus sessions, session overrides, goal profiles and plan
+            // prompts have their own tests.
             if (k != ProjectEntityKind.focusSession &&
                 k != ProjectEntityKind.sessionOverride &&
-                k != ProjectEntityKind.goalProfile)
+                k != ProjectEntityKind.goalProfile &&
+                k != ProjectEntityKind.planPrompt)
               (k, ProjectChangeType.created),
         },
       );

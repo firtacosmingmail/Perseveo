@@ -10,6 +10,7 @@ import '../data/project_repository.dart';
 import '../models/clock_time.dart';
 import '../models/consistent_action.dart';
 import '../models/goal.dart';
+import '../models/plan_prompt.dart';
 import '../models/plan_task.dart';
 import '../models/project.dart';
 import '../models/projects_data.dart';
@@ -697,6 +698,101 @@ class ProjectService {
     return live.isEmpty ? null : live.first;
   }
 
+  // Bad-day kit memory (plan prompts) ---------------------------------------
+
+  /// The record of a bad-day prompt id / fact key (tombstones included), or
+  /// `null`.
+  PlanPrompt? planPromptOf(String promptKey) =>
+      _repository.getPlanPromptRecord(PlanPrompt.idFor(promptKey));
+
+  /// Whether the bad-day prompt [promptKey] was shown, on this device or on
+  /// another one of the account (any record counts, even a tombstone).
+  bool wasPlanPromptShown(String promptKey) => planPromptOf(promptKey) != null;
+
+  /// The day of the latest fresh start taken (live records), or `null`.
+  DateTime? get freshStart {
+    DateTime? latest;
+    for (final x in _repository.getAllPlanPromptRecords()) {
+      final day = x.freshStartOn;
+      if (x.isDeleted || x.kind != PlanPromptKind.freshStart || day == null) {
+        continue;
+      }
+      if (latest == null || day.isAfter(latest)) latest = day;
+    }
+    return latest;
+  }
+
+  /// Records that the bad-day prompt [promptKey] was shown (once: an
+  /// existing record is kept). [projectId] / [goalId] are stored only when
+  /// the project / goal is known here, so the server can check them.
+  /// Returns `false` (nothing written) for an id of an unknown shape.
+  Future<bool> markPlanPromptShown(
+    String promptKey, {
+    String? projectId,
+    String? goalId,
+  }) async {
+    if (wasPlanPromptShown(promptKey)) return true;
+    final p = PlanPrompt.shown(
+      promptKey,
+      at: _now(),
+      projectId: projectId != null && _repository.getProjectRecord(projectId) != null
+          ? projectId
+          : null,
+      goalId: goalId != null && _repository.getGoalRecord(goalId) != null
+          ? goalId
+          : null,
+    );
+    if (p == null) return false;
+    await _repository.save(ProjectRecords(planPrompts: [p]));
+    _emit(ProjectChangeType.created, ProjectEntityKind.planPrompt, p);
+    return true;
+  }
+
+  /// Stores the answer ([choice], an option id) of the shown prompt
+  /// [promptKey] (the check-in).
+  Future<void> answerPlanPrompt(String promptKey, String choice) async {
+    final previous = planPromptOf(promptKey);
+    if (previous == null || previous.choice == choice) return;
+    final p = previous.copyWith(
+      choice: () => choice,
+      updatedAt: nextStamp(_now(), previous.updatedAt),
+    );
+    await _repository.save(ProjectRecords(planPrompts: [p]));
+    _emit(ProjectChangeType.updated, ProjectEntityKind.planPrompt, p, previous);
+  }
+
+  /// Records a fresh start taken on [day] (sessions that did not happen
+  /// before it are hidden on every device).
+  Future<void> takeFreshStart(DateTime day) async {
+    final key = PlanPrompt.freshStartKey(day);
+    final previous = planPromptOf(key);
+    if (previous != null && !previous.isDeleted) return;
+    final now = _now();
+    final p = previous == null
+        ? PlanPrompt.freshStartTaken(day, at: now)
+        : previous.copyWith(
+            updatedAt: nextStamp(now, previous.updatedAt),
+            deletedAt: () => null,
+          );
+    await _repository.save(ProjectRecords(planPrompts: [p]));
+    _emit(ProjectChangeType.created, ProjectEntityKind.planPrompt, p, previous);
+  }
+
+  /// Writes several bad-day kit facts at once, skipping those already
+  /// stored (the one-time local migration, `migrateBadDayStore`).
+  Future<int> addPlanPrompts(List<PlanPrompt> prompts) async {
+    final fresh = <String, PlanPrompt>{
+      for (final p in prompts)
+        if (_repository.getPlanPromptRecord(p.id) == null) p.id: p,
+    };
+    if (fresh.isEmpty) return 0;
+    await _repository.save(ProjectRecords(planPrompts: fresh.values.toList()));
+    for (final p in fresh.values) {
+      _emit(ProjectChangeType.created, ProjectEntityKind.planPrompt, p);
+    }
+    return fresh.length;
+  }
+
   // The onboarding wizard ----------------------------------------------------
 
   /// Creates a whole plan in ONE repository write (the onboarding wizard,
@@ -819,6 +915,7 @@ class ProjectService {
       ],
       sessionOverrides: r.sessionOverrides,
       goalProfiles: r.goalProfiles,
+      planPrompts: r.planPrompts,
     );
   }
 
@@ -861,6 +958,10 @@ class ProjectService {
     final profilesBefore = {
       for (final x in records.goalProfiles)
         x.id: _repository.getGoalProfileRecord(x.id),
+    };
+    final promptsBefore = {
+      for (final x in records.planPrompts)
+        x.id: _repository.getPlanPromptRecord(x.id),
     };
     await _repository.applyRemote(records);
     void announce(ProjectEntityKind kind, String id, Object record,
@@ -949,6 +1050,21 @@ class ProjectService {
                   ? ProjectChangeType.created
                   : ProjectChangeType.updated),
           kind: ProjectEntityKind.goalProfile,
+          record: x,
+          previous: previous));
+    }
+    // Bad-day kit facts from another device: the prompts and the fresh
+    // start refresh (projectsDataProvider emits after every write).
+    for (final x in records.planPrompts) {
+      final previous = promptsBefore[x.id];
+      if (x.isDeleted && previous == null) continue;
+      _remoteChanges.add(ProjectChangeEvent(
+          type: x.isDeleted
+              ? ProjectChangeType.deleted
+              : (previous == null
+                  ? ProjectChangeType.created
+                  : ProjectChangeType.updated),
+          kind: ProjectEntityKind.planPrompt,
           record: x,
           previous: previous));
     }

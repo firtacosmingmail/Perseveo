@@ -3,11 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_quest/core/router/app_router.dart';
 import 'package:habit_quest/core/router/app_routes.dart';
-import 'package:habit_quest/data/sync/string_store.dart';
-import 'package:habit_quest/features/projects/data/bad_day_store.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
 import 'package:habit_quest/features/projects/models/clock_time.dart';
 import 'package:habit_quest/features/projects/models/goal.dart';
+import 'package:habit_quest/features/projects/models/plan_prompt.dart';
 import 'package:habit_quest/features/projects/models/plan_task.dart';
 import 'package:habit_quest/features/projects/models/session_mark.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
@@ -244,10 +243,15 @@ void main() {
               updatedAt: DateTime.utc(2026, 11, 12),
             ),
           ],
+          // A fresh start taken on 17 Nov (here or on another device).
+          planPrompts: [
+            PlanPrompt.freshStartTaken(
+              DateTime(2026, 11, 17),
+              at: DateTime.utc(2026, 11, 17, 9),
+            ),
+          ],
         ),
       );
-      final store = BadDayStore(MemoryStringStore());
-      await store.setFreshStart(DateTime(2026, 11, 17));
       await pumpHabitQuestApp(
         tester,
         projectRepository: repo,
@@ -255,7 +259,6 @@ void main() {
         initialLocation: '/projects/p1',
         overrides: [
           flagsOffOverride,
-          badDayStoreProvider.overrideWithValue(store),
         ],
       );
       expect(find.text('Past week'), findsOneWidget);

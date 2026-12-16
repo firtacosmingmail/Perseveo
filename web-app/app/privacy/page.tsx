@@ -141,6 +141,13 @@ export default function PrivacyPage() {
             session, or let go).
           </li>
           <li>
+            <strong>Plan check-ins</strong>: which of the app&apos;s gentle
+            suggestions you were already shown (make the plan lighter, the
+            two-week check-in, a fresh start), your check-in answer (lighter
+            or keep going) and the days you chose a fresh start, so you see
+            each suggestion only once on all your devices.
+          </li>
+          <li>
             <strong>Goal setup answers</strong> (personal): when you set up a
             goal with the guided setup, the kind of goal, what you said usually
             gets in the way and what would help (chosen from fixed lists), and
@@ -451,7 +458,7 @@ export default function PrivacyPage() {
         <p>
           Either way, this permanently deletes your projects, goals, plan
           tasks, time blocks, attended marks, focus sessions, session changes,
-          goal setup answers, habits, check-ins, progress counters, saved
+          plan check-ins, goal setup answers, habits, check-ins, progress counters, saved
           quotes, profile and login from our backend. Deleting a single goal in
           the app also deletes its setup answers. Analytics events already sent
           to PostHog are kept for a limited time (at most the retention of our

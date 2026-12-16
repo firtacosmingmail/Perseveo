@@ -5,6 +5,7 @@ import 'package:habit_quest/core/utils/dates.dart';
 import 'package:habit_quest/data/repositories/in_memory_habit_repository.dart';
 import 'package:habit_quest/features/export/plan_export.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/models/plan_prompt.dart';
 
 import 'export_fixture.dart';
 
@@ -48,6 +49,30 @@ void main() {
       ]);
       expect(h1.checkIns.every((c) => c.isDone), isTrue);
       expect(export.habits.last.checkIns, isEmpty);
+    });
+
+    test('the bad-day kit memory: live plan prompts by creation, round '
+        'trip', () async {
+      final repo = InMemoryProjectRepository(seed: fixtureProjectRecords());
+      final at = DateTime.utc(2026, 11, 10, 9);
+      final fresh = PlanPrompt.freshStartTaken(DateTime(2026, 11, 9), at: at);
+      final checkin = PlanPrompt.shown(
+        'checkin|g1',
+        at: at.subtract(const Duration(days: 1)),
+        goalId: 'g1',
+      )!.copyWith(choice: () => 'keep_going');
+      final gone = PlanPrompt.shown('fresh|monday|2026-11-02', at: at)!
+          .copyWith(deletedAt: () => at);
+      await repo.save(ProjectRecords(planPrompts: [fresh, checkin, gone]));
+      final e = PlanExport.collect(
+        projects: repo,
+        habits: InMemoryHabitRepository(),
+        now: exportTime,
+      );
+      expect(e.planPrompts, [checkin, fresh]);
+      expect(e.toJson()['planPrompts'], [checkin.toJson(), fresh.toJson()]);
+      expect(PlanExport.parse(e.toJsonString()).planPrompts, [checkin, fresh]);
+      expect(PlanExport.formatVersion, 1, reason: 'adding a list is not breaking');
     });
 
     test('an empty plan exports empty lists', () {
@@ -182,5 +207,6 @@ const _listKeys = [
   'sessionOverrides',
   'focusSessions',
   'goalProfiles',
+  'planPrompts',
   'habits',
 ];

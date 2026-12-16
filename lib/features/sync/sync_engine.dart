@@ -64,7 +64,9 @@ enum AccountChange {
 /// * Push: parents before children, because the server rejects a child
 ///   whose parent it does not have: habits → check-ins, then projects →
 ///   goals and time blocks → plan tasks, consistent actions, session
-///   marks, focus sessions and goal profiles ([ProjectResource] order). Through the batch endpoints in chunks of
+///   marks, focus sessions and goal profiles, then plan prompts (they may
+///   reference a project or a goal; [ProjectResource] order). Through the
+///   batch endpoints in chunks of
 ///   [batchSize] (the server's limit). Every acknowledged entry is dropped,
 ///   whether the server applied it or kept a newer row (which the pull then
 ///   brings). A batch refused for a validation reason is retried item by
@@ -146,7 +148,11 @@ class SyncEngine {
     await _pushHabits(report);
     await _pushCheckIns(report);
     for (final r in ProjectResource.values) {
-      await _pushProjectRecords(r, report);
+      try {
+        await _pushProjectRecords(r, report);
+      } on _MissingFunction {
+        // Not deployed yet (see _pullProjects): stays queued, no error.
+      }
     }
     final applied = await _pull(userId, report);
     final appliedProjects = await _pullProjects(userId, report);
@@ -191,7 +197,16 @@ class SyncEngine {
         report,
         entries: queue.entriesOf(syncTypeOf(r)),
         load: (e) => localProjectRecord(projects.repository, r, e.id),
-        batch: (items) => api.batchProjectRecords(r, items),
+        batch: (items) async {
+          try {
+            return await api.batchProjectRecords(r, items);
+          } on ApiException catch (e) {
+            if (r == ProjectResource.planPrompts && e.status == 404) {
+              throw const _MissingFunction();
+            }
+            rethrow;
+          }
+        },
         put: api.putProjectRecord,
         delete: (id, {required updatedAt}) =>
             api.deleteProjectRecord(r, id, updatedAt: updatedAt),
@@ -322,10 +337,19 @@ class SyncEngine {
     final winners = <RemoteProjectRecord>[];
     final cursors = <ProjectResource, DateTime>{};
     for (final r in ProjectResource.values) {
-      final page = await api.listProjectRecords(
-        r,
-        since: meta.projectsCursor(userId, r.function),
-      );
+      final DeltaPage<RemoteProjectRecord> page;
+      try {
+        page = await api.listProjectRecords(
+          r,
+          since: meta.projectsCursor(userId, r.function),
+        );
+      } on ApiException catch (e) {
+        // A backend without the newest function yet (plan prompts, deployed
+        // with the release): skip it rather than fail the whole run. Its
+        // records stay local and queued until it exists.
+        if (r == ProjectResource.planPrompts && e.status == 404) continue;
+        rethrow;
+      }
       for (final item in page.items) {
         final local = localProjectRecord(repo, r, item.id);
         if (_remoteWins(item.updatedAt, local?.updatedAt)) winners.add(item);
@@ -346,7 +370,8 @@ class SyncEngine {
         records.sessionMarks.length +
         records.focusSessions.length +
         records.sessionOverrides.length +
-        records.goalProfiles.length;
+        records.goalProfiles.length +
+        records.planPrompts.length;
     return records;
   }
 
@@ -446,4 +471,10 @@ class SyncEngine {
     if (b == null) return a;
     return a.isAfter(b) ? a : b;
   }
+}
+
+/// The newest Projects function (`plan-prompts`) is not deployed on this
+/// backend yet: its queue entries wait, without an error.
+class _MissingFunction implements Exception {
+  const _MissingFunction();
 }

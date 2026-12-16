@@ -309,7 +309,7 @@ signs in again with the new password right after the `204`.
 
 Body: `{ "confirm": "DELETE" }` (exactly; anything else → `400 invalid_input`).
 
-- `204`: the caller's `focus_sessions`, `session_overrides`, `goal_profiles`, `session_marks`,
+- `204`: the caller's `focus_sessions`, `session_overrides`, `goal_profiles`, `plan_prompts`, `session_marks`,
   `plan_tasks`, `consistent_actions`,
   `time_blocks`, `goals`, `projects`, `check_ins`, `habits`, `game_state` and
   `profiles`
@@ -324,17 +324,19 @@ Body: `{ "confirm": "DELETE" }` (exactly; anything else → `400 invalid_input`)
 ## Projects
 
 The Projects feature (`docs/PROJECTS.md` is the data contract: field
-meanings, recurrence and overlap rules). Eight functions, one per entity,
+meanings, recurrence and overlap rules). Ten functions, one per entity,
 with **exactly the semantics of `habits` / `check-ins`**: same routes, LWW,
 tombstones, batch, delta pull and cursor, CORS, error shape and `401
 unauthorized` contract (JWT checked in code with `auth.getUser`). Tables:
 `projects`, `goals`, `time_blocks`, `plan_tasks`, `consistent_actions`,
-`session_marks`, `focus_sessions`, `session_overrides`, `goal_profiles`
+`session_marks`, `focus_sessions`, `session_overrides`, `goal_profiles`,
+`plan_prompts`
 (`migrations/20261114120000_projects.sql`,
 reworked by `migrations/20261127120000_goals_time_blocks.sql`;
 `focus_sessions` from `migrations/20261201120000_focus_sessions.sql`;
 `session_overrides` from `migrations/20261202093000_session_overrides.sql`;
-`goal_profiles` from `migrations/20261203120000_goal_profiles.sql`), RLS per `auth.uid()`, LWW
+`goal_profiles` from `migrations/20261203120000_goal_profiles.sql`;
+`plan_prompts` from `migrations/20261216120000_plan_prompts.sql`), RLS per `auth.uid()`, LWW
 SQL functions `upsert_<entity>`, `upsert_<entities>`, `soft_delete_<entity>`,
 `pull_<entities>` (SECURITY INVOKER).
 
@@ -345,6 +347,8 @@ Project ─┬─ Goal ─┬─ PlanTask
          └─ TimeBlock ─┬─ SessionMark      (recurring blocks of time)
                        ├─ FocusSession     (focus timer runs)
                        └─ SessionOverride  (moved / shrunk / skipped sessions)
+
+PlanPrompt  (bad-day kit memory; optional projectId / goalId)
 ```
 
 | Function | Resource | Id | List filter |
@@ -358,6 +362,7 @@ Project ─┬─ Goal ─┬─ PlanTask
 | `focus-sessions` | FocusSession | UUID | `?timeBlockId=<uuid>` |
 | `session-overrides` | SessionOverride | `<timeBlockId>\|<yyyy-MM-dd>` | `?timeBlockId=<uuid>` |
 | `goal-profiles` | GoalProfile | UUID | `?goalId=<uuid>` |
+| `plan-prompts` | PlanPrompt | UUID (derived from `promptKey`) | – |
 
 **Rework of 2026-11-27 (breaking).** `targets` was renamed `goals` (the
 function `/targets` is **removed**: old app builds calling it get `404`);
@@ -402,8 +407,9 @@ Routes, for each function `<f>` (see [Function `habits`](#function-habits)):
   a message such as "The project of this time block does not exist on the
   server; push the project first" (a batch is one transaction: nothing is
   written). Push projects → goals and time blocks → plan tasks, consistent
-  actions, session marks, focus sessions, session overrides and goal profiles. A focus
-  session or session override needs its time block, a goal profile its goal.
+  actions, session marks, focus sessions, session overrides and goal profiles,
+  then plan prompts. A focus session or session override needs its time block,
+  a goal profile its goal, a plan prompt its `projectId` / `goalId` when set.
 - The server does **not** cascade soft deletes: the app tombstones the
   children itself (`docs/PROJECTS.md`) and pushes every tombstone. Hard
   deletes (account deletion only) cascade through the foreign keys.
@@ -633,6 +639,47 @@ foreign key `(user_id, goal_id)` → `goals`, on delete cascade).
   can add options without a migration.
 - `obstacleNote`: the only free text; `null` (default) or a non-blank string
   of at most 500 characters.
+- Any violation → `400 invalid_input` (the table has the same checks).
+
+### PlanPrompt (`plan-prompts`)
+
+The bad-day kit's memory (`docs/PROJECTS.md` "Bad-day kit"), so it is the
+same on every device of the account: one row per **fact**, a prompt shown
+or a fresh start taken. Routes as above (`/plan-prompts`,
+`/plan-prompts/<uuid>`, `/plan-prompts/batch`), no list filter. Table
+`plan_prompts` (constraint `plan_prompts_pkey` = `(user_id, id)`, unique
+`plan_prompts_user_prompt_key_key` = `(user_id, prompt_key)`, foreign keys
+`(user_id, project_id)` → `projects` and `(user_id, goal_id)` → `goals`, on
+delete cascade). Deleted by `account-delete` and with the auth user.
+
+```json
+{ "id": "5d1b…", "promptKey": "checkin|c41a…", "kind": "checkin",
+  "projectId": null, "goalId": "c41a…", "choice": "keep_going",
+  "freshStartOn": null,
+  "createdAt": "…Z", "updatedAt": "…Z", "deletedAt": null }
+```
+
+| `kind` | `promptKey` | Meaning |
+|---|---|---|
+| `shrink` | `shrink\|<projectId>\|<timeBlockId>\|<yyyy-MM-dd>` | the lighter-plan offer was shown for the run of sessions starting there |
+| `checkin` | `checkin\|<goalId>` | the two-week check-in was shown (`choice`: `lighter` / `keep_going` once answered) |
+| `fresh` | `fresh\|monday\|<yyyy-MM-dd>` or `fresh\|4w\|<goalId>` | a fresh-start offer was shown at that boundary |
+| `fresh_start` | `fresh_start\|<yyyy-MM-dd>` | a fresh start was taken that day (`freshStartOn`) |
+
+- `id`: the app derives it from `promptKey` (UUID v5, URL namespace, name
+  `https://perseveo.csmf.ro/plan-prompts/<promptKey>`), so two devices that
+  record the same fact write the same row and LWW merges them; different
+  facts are different rows. The merged state is the union: a prompt is
+  shown once per account, and the active fresh start is the latest
+  `freshStartOn` of the live rows.
+- `promptKey`: `<kind>|<part>[|<part>…]`, 1 to 4 parts of `[A-Za-z0-9_-]`
+  (at most 64 each), at most 200 characters, starting with `kind`. It and
+  `kind` never change: a write with the same `id` but another key is not
+  applied. Another `id` with a stored key → `409 conflict`.
+- `projectId`, `goalId`: UUID or `null`; when set, `409 parent_not_found`
+  if the project / goal is not on the server.
+- `choice`: an option id (`^[a-z][a-z0-9_]{0,39}$`) or `null`. No free text.
+- `freshStartOn`: a day, required for `fresh_start` and `null` otherwise.
 - Any violation → `400 invalid_input` (the table has the same checks).
 
 ## Quotes
@@ -978,6 +1025,6 @@ only the days inside the range). Other methods → `405`, other sub-paths →
 | 403 | `email_not_confirmed`, `signup_disabled`, `forbidden` |
 | 404 | `not_found` |
 | 405 | `method_not_allowed` |
-| 409 | `email_taken`, `habit_not_found`, `parent_not_found`, `no_password`, `day_taken` |
+| 409 | `email_taken`, `habit_not_found`, `parent_not_found`, `no_password`, `day_taken`, `conflict` |
 | 429 | `rate_limited` (Supabase Auth rate limit) |
 | 500 | `internal_error` |

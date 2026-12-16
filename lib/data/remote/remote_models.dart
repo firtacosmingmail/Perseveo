@@ -284,7 +284,8 @@ bool _jsonEquals(Object? a, Object? b) {
 /// The Projects Edge Functions (`supabase/API.md` "Projects"), in
 /// parent-first push order: project, then goals and time blocks, then
 /// their children (plan tasks, consistent actions, session marks, focus
-/// sessions, session overrides, goal profiles).
+/// sessions, session overrides, goal profiles), then the bad-day kit's plan
+/// prompts (which may reference a project or a goal).
 enum ProjectResource {
   projects('projects'),
   goals('goals'),
@@ -294,24 +295,27 @@ enum ProjectResource {
   sessionMarks('session-marks'),
   focusSessions('focus-sessions'),
   sessionOverrides('session-overrides'),
-  goalProfiles('goal-profiles');
+  goalProfiles('goal-profiles'),
+  planPrompts('plan-prompts');
 
   const ProjectResource(this.function);
 
   /// The Edge Function name.
   final String function;
 
-  /// The parent's id field (`null` for projects).
+  /// The parent's id field (`null` for projects and plan prompts, whose
+  /// optional `projectId` / `goalId` are checked separately).
   String? get parentField => switch (this) {
-    projects => null,
+    projects || planPrompts => null,
     goals || timeBlocks => 'projectId',
     planTasks || consistentActions || goalProfiles => 'goalId',
     sessionMarks || focusSessions || sessionOverrides => 'timeBlockId',
   };
 
-  /// The resource the parent lives in (`null` for projects).
+  /// The resource the parent lives in (`null` for projects and plan
+  /// prompts).
   ProjectResource? get parent => switch (this) {
-    projects => null,
+    projects || planPrompts => null,
     goals || timeBlocks => projects,
     planTasks || consistentActions || goalProfiles => goals,
     sessionMarks || focusSessions || sessionOverrides => timeBlocks,

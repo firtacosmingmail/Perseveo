@@ -203,21 +203,35 @@ final missedBlockPromptStoreProvider = Provider<MissedBlockPromptStore>(
   (ref) => MissedBlockPromptStore(MemoryStringStore()),
 );
 
-/// The bad-day kit's device-local memory (prompts shown, last fresh start).
-/// `main.dart` overrides it with a hive-backed store.
-final badDayStoreProvider = Provider<BadDayStore>(
-  (ref) => BadDayStore(MemoryStringStore()),
+/// The bad-day kit's old device-only box (`bad_day_kit`), read as a
+/// fallback until it is migrated into synced records. `main.dart` overrides
+/// it with the hive-backed store.
+final badDayLegacyStoreProvider = Provider<StringStore>(
+  (ref) => MemoryStringStore(),
 );
 
-/// The day of the last fresh start taken on this device (sessions that did
-/// not happen before it are hidden), or `null`.
+/// The bad-day kit's memory (prompts shown, fresh starts taken), synced as
+/// plan prompts records (docs/PROJECTS.md "Bad-day kit").
+final badDayStoreProvider = Provider<BadDayStore>(
+  (ref) => BadDayStore(
+    ref.watch(projectServiceProvider),
+    ref.watch(badDayLegacyStoreProvider),
+  ),
+);
+
+/// The day of the last fresh start taken on any device of the account
+/// (sessions that did not happen before it are hidden), or `null`.
+/// Recomputed on every projects write, local or pulled by sync.
 final freshStartProvider = NotifierProvider<FreshStartNotifier, DateTime?>(
   FreshStartNotifier.new,
 );
 
 class FreshStartNotifier extends Notifier<DateTime?> {
   @override
-  DateTime? build() => ref.watch(badDayStoreProvider).freshStart;
+  DateTime? build() {
+    ref.watch(projectsDataProvider);
+    return ref.watch(badDayStoreProvider).freshStart;
+  }
 
   /// Takes a fresh start on [day].
   Future<void> take(DateTime day) async {

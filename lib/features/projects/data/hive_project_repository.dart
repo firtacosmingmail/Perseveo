@@ -8,6 +8,7 @@ import '../../focus/models/focus_session.dart';
 import '../../onboarding/models/goal_profile.dart';
 import '../models/consistent_action.dart';
 import '../models/goal.dart';
+import '../models/plan_prompt.dart';
 import '../models/plan_task.dart';
 import '../models/project.dart';
 import '../models/session_mark.dart';
@@ -29,6 +30,7 @@ import 'project_repository.dart';
 /// | `focus_sessions` | `id` | `FocusSession.toJson()` (docs/FOCUS.md) |
 /// | `project_session_overrides` | `timeBlockId\|yyyy-MM-dd` | `SessionOverride.toJson()` |
 /// | `goal_profiles` | `id` | `GoalProfile.toJson()` (onboarding answers) |
+/// | `project_plan_prompts` | `id` | `PlanPrompt.toJson()` (bad-day kit) |
 ///
 /// Data written before the rework (boxes `project_targets` and
 /// `project_actions`) is converted once by `migrateProjectsStorage` (see
@@ -48,6 +50,7 @@ class HiveProjectRepository extends CachedProjectRepository {
     ProjectEntityKind.focusSession: 'focus_sessions',
     ProjectEntityKind.sessionOverride: 'project_session_overrides',
     ProjectEntityKind.goalProfile: 'goal_profiles',
+    ProjectEntityKind.planPrompt: 'project_plan_prompts',
   };
 
   final Map<ProjectEntityKind, Box<String>> _boxes;
@@ -100,6 +103,7 @@ class HiveProjectRepository extends CachedProjectRepository {
       sessionOverrides: read(
           ProjectEntityKind.sessionOverride, SessionOverride.fromJson),
       goalProfiles: read(ProjectEntityKind.goalProfile, GoalProfile.fromJson),
+      planPrompts: read(ProjectEntityKind.planPrompt, PlanPrompt.fromJson),
     ));
   }
 

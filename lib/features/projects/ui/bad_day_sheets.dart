@@ -391,6 +391,14 @@ Future<void> showCheckInSheet(
   );
   if (choice == null) return;
   ref.read(analyticsProvider).checkinAnswered(choice);
+  // Synced with the prompt's record (docs/PROJECTS.md "Bad-day kit").
+  await ref.read(badDayStoreProvider).answer(
+    CheckInPrompt(goal).id,
+    switch (choice) {
+      CheckInChoice.lighter => 'lighter',
+      CheckInChoice.keepGoing => 'keep_going',
+    },
+  );
   if (choice == CheckInChoice.lighter && context.mounted) {
     await showShrinkPlanSheet(
       context,
@@ -625,7 +633,14 @@ Future<void> offerBadDayKit(BuildContext context, WidgetRef ref) async {
       freshStart: ref.read(freshStartProvider),
     );
     if (prompt == null) return;
-    await store.markShown(prompt.id);
+    // Synced: the prompt is not shown again on another device either.
+    await switch (prompt) {
+      ShrinkOfferPrompt(:final projectId) =>
+        store.markShown(prompt.id, projectId: projectId),
+      CheckInPrompt(:final goal) => store.markShown(prompt.id, goalId: goal.id),
+      FreshStartPrompt(:final offer) =>
+        store.markShown(prompt.id, goalId: offer.goal?.id),
+    };
     if (!context.mounted) return;
     switch (prompt) {
       case ShrinkOfferPrompt(:final projectId, :final timeBlockId):
