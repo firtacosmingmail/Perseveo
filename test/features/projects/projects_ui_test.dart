@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_quest/core/router/app_router.dart';
 import 'package:habit_quest/core/router/app_routes.dart';
+import 'package:habit_quest/data/sync/string_store.dart';
+import 'package:habit_quest/features/projects/data/bad_day_store.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
 import 'package:habit_quest/features/projects/models/clock_time.dart';
 import 'package:habit_quest/features/projects/models/goal.dart';
 import 'package:habit_quest/features/projects/models/plan_task.dart';
+import 'package:habit_quest/features/projects/models/session_mark.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
 import 'package:habit_quest/features/projects/projects_providers.dart';
 import 'package:habit_quest/features/projects/ui/goal_editor_screen.dart';
@@ -223,6 +226,45 @@ void main() {
       // Only this project's blocks.
       expect(key('time-block-tile-a2'), findsNothing);
       expect(key('work-split-view'), findsOneWidget);
+    });
+
+    testWidgets('after a fresh start the past week hides the sessions before '
+        'it that did not happen (attended ones stay)', (tester) async {
+      tester.view.physicalSize = const Size(900, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      repo = seededRepo();
+      await repo.save(
+        ProjectRecords(
+          sessionMarks: [
+            SessionMark(
+              timeBlockId: 'a1',
+              date: DateTime(2026, 11, 12),
+              attended: true,
+              updatedAt: DateTime.utc(2026, 11, 12),
+            ),
+          ],
+        ),
+      );
+      final store = BadDayStore(MemoryStringStore());
+      await store.setFreshStart(DateTime(2026, 11, 17));
+      await pumpHabitQuestApp(
+        tester,
+        projectRepository: repo,
+        clock: clock,
+        initialLocation: '/projects/p1',
+        overrides: [
+          flagsOffOverride,
+          badDayStoreProvider.overrideWithValue(store),
+        ],
+      );
+      expect(find.text('Past week'), findsOneWidget);
+      expect(key('session-a1|2026-11-12'), findsOneWidget); // attended
+      expect(key('session-a1|2026-11-13'), findsNothing); // tucked away
+      expect(key('session-a1|2026-11-16'), findsNothing);
+      expect(key('session-a1|2026-11-17'), findsOneWidget); // since the start
+      // Nothing was deleted.
+      expect(repo.getData().timeBlocksOf('p1'), hasLength(1));
     });
 
     testWidgets('the status chip sets the status manually', (tester) async {

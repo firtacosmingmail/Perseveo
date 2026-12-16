@@ -10,6 +10,7 @@ import '../../../core/utils/dates.dart';
 import '../../../domain/providers.dart';
 import '../../focus/domain/focus_events.dart';
 import '../../focus/focus_providers.dart';
+import '../domain/bad_day.dart';
 import '../domain/missed_block.dart';
 import '../domain/overlap.dart';
 import '../models/session.dart';
@@ -101,6 +102,9 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
         ),
   );
 
+  /// "Do 10 minutes now": ONE session becomes a 10-minute focus session; the
+  /// plan itself is unchanged. (Making the plan lighter from tomorrow is the
+  /// bad-day kit's `ShrinkPlanSheet`.)
   Future<void> _shrink() {
     final router = GoRouter.maybeOf(context);
     return _run(MissedBlockChoice.shrunk, () async {
@@ -273,11 +277,20 @@ Future<bool> offerMissedBlocks(BuildContext context, WidgetRef ref) async {
     final store = ref.read(missedBlockPromptStoreProvider);
     final now = ref.read(clockProvider)();
     await store.prune(now);
-    final pending = recentMissedSessions(
-      ref.read(projectServiceProvider).data,
-      now: now,
-      hasFocusSession: focus.hasFocusSession,
-    ).where((s) => !store.wasOffered(s.key)).toList();
+    // A fresh start (bad-day kit) tucks away the sessions before it.
+    final freshStart = ref.read(freshStartProvider);
+    final pending =
+        recentMissedSessions(
+              ref.read(projectServiceProvider).data,
+              now: now,
+              hasFocusSession: focus.hasFocusSession,
+            )
+            .where(
+              (s) =>
+                  !store.wasOffered(s.key) &&
+                  !hiddenByFreshStart(s.date, freshStart),
+            )
+            .toList();
     for (final s in pending) {
       if (!context.mounted) return true;
       if (!_isOnTop(context)) return false;

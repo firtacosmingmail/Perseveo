@@ -40,7 +40,11 @@ Today opens Profile.
   the Profile button; the **quote of the day** (a quiet card; tap it for
   the Quotes screen, ♥ to save it; nothing shows when there is no quote,
   e.g. offline with nothing cached); the **next block** with its **Start
-  focus** button on the day; the plan **tasks due** today (and overdue
+  focus** button on the day; **Toward the date**: for each active goal
+  with a date ahead (at most 3, soonest first) its countdown ("37 days
+  left"), "9 of 24 sessions done" with a thin bar and the hours so far
+  (tap: the goal screen, whose top card adds the hours bank "31 hours toward
+  Exam"; [docs/PROJECTS.md](docs/PROJECTS.md#progress-toward-the-date-issue-58)); the plan **tasks due** today (and overdue
   ones) of the active goals; and today's **habits** of the active goals,
   grouped by goal with "Not linked to a goal" last, with big check-in
   buttons and a done count. The **+** next to the Habits title opens the
@@ -86,6 +90,18 @@ Today opens Profile.
   session) and **Let it go**. No "missed", "failed" or streak wording, and
   no notification for it. Also reachable from the session sheet on the
   Week tab. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#missed-blocks-ff_missed_block).
+- **Bad-day kit** (issue #59, same flag): after two sessions in a row of a
+  project did not happen (let go or slipped by), the next app open offers
+  once per run to **make the plan lighter** (shorter sessions, e.g.
+  45 → 30 min, or fewer days) instead of more reminders; it changes the
+  blocks from tomorrow only, so past sessions and attended marks stay, and
+  the "N of M sessions done" line is recalculated. 10–14 days after a goal
+  was created, a **check-in** ("Two weeks in. Want to make this lighter or
+  keep going?") quotes the user's own setup answers. On a Monday (to
+  Wednesday) or with four weeks left before a goal's date, a **fresh start**
+  tucks away the earlier sessions that did not happen (UI only, nothing is
+  deleted). At most one of them per app open, each shown once; the memory
+  is device-local. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
 - **Habits linked to goals**: a habit can serve a goal (the habit form's
   "Goal" picker, "Habits for this goal" in the goal editor and the new-goal
   wizard). Finishing or deleting a goal archives its habits. Older goals'
@@ -303,7 +319,23 @@ costs 100, 2→3 costs 200, and so on). Level *L* starts at 50·L·(L−1) total
 | Sharpshooter 🏹 | 5 goals done |
 | Mission Complete 🏆 | a project with at least one goal and every goal done |
 
-(The Quest tab that showed them is gone.) The achievement ids
+(The Quest tab that showed them is gone.)
+
+*Review for missed days (issue #58, 2026-12-16).* The four streak badges
+(Warming Up / On Fire / Unstoppable / Centurion) unlock on the best streak
+**ever** (`GameState.bestStreakEver`) and are never revoked, so a missed day
+takes nothing away, but they do reward a run of days that a missed day
+resets, and so does the check-in **streak bonus** (+1…+10 XP, smaller after
+a break). Every other achievement and every project grant is cumulative
+(check-ins, sessions attended, tasks and goals done) and never resets.
+Nothing was changed: the layer is hidden (no badge, XP or streak bonus is
+shown), and changing amounts or retiring persisted ids would make synced
+ledgers disagree between app versions. If the layer comes back, retire the
+streak badges and the streak bonus first (in one release that recomputes
+the ledger). The calm progress views (countdown, sessions done, hours bank)
+replace them as the reason to come back.
+
+The achievement ids
 `first_target_done` and `targets_5` predate the goals rename and are kept, so
 badges already earned stay earned.
 
@@ -674,8 +706,9 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
   non-personalised ads automatically (the SDK reads the IAB TCF consent string
   UMP stores).
 - **Privacy options entry**: when UMP reports that a privacy options entry
-  point is required (EEA/UK, regulated US states), **Settings > Ads &
-  privacy > Ad privacy choices** re-opens the UMP form
+  point is required (EEA/UK, regulated US states), **Settings > Privacy >
+  Ad privacy choices** (also on the **Your privacy** screen) re-opens the
+  UMP form
   (`ConsentForm.showPrivacyOptionsForm`), so users can change or withdraw
   consent, or opt out of "sale/sharing" in the US.
 - If an **IDFA explainer** is published, UMP shows it and then Apple's ATT
@@ -720,7 +753,7 @@ everyone sees ads exactly as before; paid plans (later, behind
 `platform_ad_service_mobile.dart`, only compiled off the web), `AdSlot` /
 `AdFrame` (the widget and its look), `AdsBootstrap` (starts consent from
 `main.dart`), `ConsentDebugConfig` (`ad_consent_debug.dart`, the debug-only
-consent defines), `AdPrivacySettings` (the Settings section). Widget tests override `adServiceProvider` with
+consent defines), `AdPrivacyTiles` (the ad rows of Settings › Privacy). Widget tests override `adServiceProvider` with
 `test/helpers/fake_ad_service.dart`, which renders a placeholder box.
 
 ## Product analytics (PostHog)
@@ -882,8 +915,17 @@ behind a confirmation.
 - **Settings** (🔔 Notifications → `/profile/settings`): the Projects
   notification toggles (see [Projects notifications](#projects-notifications)),
   the Android exact-alarm warning row, **Your data → Export my plan**
-  ([docs/EXPORT.md](docs/EXPORT.md)) and, when Google's consent tool asks
-  for one, the ad privacy options entry.
+  ([docs/EXPORT.md](docs/EXPORT.md)) and **Privacy**: the analytics switch,
+  the ad privacy options entry (when Google's consent tool asks for one)
+  and **Your privacy** (`/profile/settings/privacy`,
+  `lib/features/settings/privacy_screen.dart`), a plain-language screen:
+  Calendar (the app doesn't access the device calendar), Ads (what AdMob
+  may collect, personalised vs non-personalised, how to turn ad tracking
+  off: the UMP form when required, iOS Tracking, Android ad ID), Analytics
+  (the same switch) and links to `https://perseveo.csmf.ro/privacy` and
+  `/delete-account` (opened with `url_launcher` through
+  `externalLinkOpenerProvider`, faked in tests). Keep its text in line with
+  the privacy policy and `docs/store/`.
 - **Header**: avatar initials (from the display name, else the email), the
   display name with an inline ✏️ edit (trimmed, 1–50 characters), and the
   email.
@@ -948,7 +990,7 @@ Vercel's (Let's Encrypt, renewed automatically).
   then calls the same `account-delete` function as the app and signs out.
   Fallback for "Hide My Email" addresses: email vvsoftware2022@gmail.com.
 - `/privacy`: the privacy policy (same text as `confirm-pages/privacy.html`;
-  section 8 also names the web page).
+  section 10 also names the web page).
 - Env (Vercel → Production): `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_ANON_KEY` (anon key only, never the service-role key).
 - **Done on the live project on 2026-12-07:**
@@ -1053,6 +1095,11 @@ iOS).
 version 2), rewritten on every focus event; the countdown ticks natively
 (a RemoteViews `Chronometer` on Android, `Text(timerInterval:)` on iOS) with
 no app running ([docs/WIDGETS.md › Focus widget](docs/WIDGETS.md#focus-widget)).
+Since snapshot version 4 it also shows the soonest active goal's
+**countdown** ("37 days left · Exam", the same rule as Today) as a last
+line in its stacked layout (Android: three rows, or the empty state; iOS:
+medium, and small's empty state); tapping it opens that goal's screen
+([docs/WIDGETS.md › Countdown](docs/WIDGETS.md#countdown-snapshot-v4)).
 
 ### Android widgets
 
@@ -1708,7 +1755,7 @@ lib/
     habit_details/        details screen
     calendar/             Week tab (/week): work split week + month grid
     projects/             Projects tab, project/goal screens, time blocks, sessions,
-                          missed-block sheet (docs/PROJECTS.md)
+                          missed-block sheet, bad-day kit (docs/PROJECTS.md)
     projects/notifications/  Projects notifications: planner, controller, toggles
     focus/                focus timer: FocusSession, FocusService, /focus (docs/FOCUS.md)
     onboarding/           guided setup /welcome, GoalProfile, draft store
@@ -1780,7 +1827,9 @@ Release A features have their own folders: `test/features/today/`,
 `test/features/focus/` (rules, model, `FocusService` with a fake clock and
 `FakeNotificationScheduler`, the screen), `test/features/onboarding/`
 (goal profile, block proposal, the wizard), `test/features/export/`, the
-missed-block sheet and session overrides in `test/features/projects/`, and
+missed-block sheet, session overrides and the bad-day kit
+(`bad_day_test.dart`: triggers with a fixed clock and the block rewrite;
+`bad_day_sheets_test.dart`: the sheets) in `test/features/projects/`, and
 the goal habits in `test/features/goal_habits/`. Features under a flag are
 tested with `featureFlagsProvider` overridden.
 

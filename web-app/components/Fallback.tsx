@@ -1,6 +1,6 @@
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/config";
 
-/** The no-link route: the same promise as privacy policy section 8. */
+/** The no-link route: the same promise as privacy policy section 10. */
 export function Fallback() {
   return (
     <p className="fallback" data-testid="fallback">

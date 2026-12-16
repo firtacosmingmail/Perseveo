@@ -61,6 +61,11 @@ lib/features/projects/
                             TimeBlockClash, TimeBlockOverlapException, describeRecurrence, ordinal,
                             findSessionClashes, SessionOverlapException (moves)
     missed_block.dart       isMissedSession, recentMissedSessions, freeSlotsThisWeek, SessionSlot
+    goal_progress.dart      daysLeftUntil, countdownText, goalSessionProgress, goalHoursBank,
+                            goalProgress, countdownGoals (progress toward the date, issue #58)
+    bad_day.dart            pastSessionOutcomes, trailingSkipRun, lightenableBlocks, shorterLengths,
+                            fewerDays, inCheckInWindow, checkInQuoteLines, openBoundaries,
+                            sessionsToTuckAway, hiddenByFreshStart, nextBadDayPrompt (bad-day kit, #59)
     project_events.dart     ProjectChangeEvent, ProjectChangeType, SessionAttendanceEvent
     project_service.dart    ProjectService (every mutation + event streams)
   data/
@@ -69,8 +74,10 @@ lib/features/projects/
     hive_project_repository.dart HiveProjectRepository
     projects_storage_migration.dart migrateProjectsStorage, migrateHiveProjectsStorage (v1 → v2)
     missed_block_prompt_store.dart MissedBlockPromptStore (sessions already offered on app open)
+    bad_day_store.dart      BadDayStore (bad-day prompts shown, last fresh start; device-local)
   ui/
     missed_block_sheet.dart MissedBlockSheet, showMissedBlockSheet, offerMissedBlocks
+    bad_day_sheets.dart     ShrinkPlanSheet, CheckInSheet, FreshStartSheet, offerBadDayKit
   projects_providers.dart   Riverpod providers
 ```
 
@@ -207,7 +214,8 @@ data; see "Onboarding" below for what is stored and why. Model:
 Option ids are stable snake_case words (`onboarding_options.dart`), never
 the label; unknown ids (a newer app's) are kept. Written only by
 `ProjectService.createPlanFromWizard`; read with `goalProfileOf(goalId)`.
-Not part of `ProjectsData` (no screen shows it yet; the later review will).
+Not part of `ProjectsData`. The two-week check-in (see "Bad-day kit")
+quotes it back to its owner; the later review will use it too.
 
 ### SessionOverride (the missed-block path)
 
@@ -281,6 +289,181 @@ Its prompt: "Plans change. What would help with this block now?"
 `sessionOverride`), which re-plans the notifications: a moved session gets
 its start (and lead) reminder at the new time, a skipped one loses its
 reminders. There is no notification for a missed block.
+
+## Progress toward the date (issue #58)
+
+A reason to come back that survives a missed day: nothing here is a
+streak, nothing resets. Derived on the device from already-synced records
+(goals, time blocks, session marks, session overrides, focus sessions); no
+new field, no backend change. Pure functions in `domain/goal_progress.dart`
+(unit-tested with a fake clock in `test/features/projects/goal_progress_test.dart`).
+
+**Countdown** (`daysLeftUntil(deadline, today)`, `countdownText`): calendar
+days from today to the goal's deadline (`daysBetween`, DST-safe; `null`
+without a deadline). "37 days left", "1 day left", "Due today", "The date
+has passed". The ONE days-left rule: the Today tab, the goal screen, the
+project screen's "Due in N days" (`deadlineText`), the widget snapshot and
+the deadline reminders (the title for 3 / 1 / 0 days before is picked with
+it) all call it.
+
+**Sessions done of needed** (`goalSessionProgress`), "9 of 24 sessions
+done":
+
+* *Window*: from the local day the goal was **created** to its
+  **deadline**, inclusive (a time block that starts later counts from its own
+  start date, one that ended earlier up to its end date). Empty when the goal
+  was created after its date.
+* *Needed*: every session of the goal's **project's** time blocks in the
+  window, with the session overrides applied exactly as on the Week tab
+  (`expandSessions`): **skipped** sessions are not needed; a **moved**
+  session counts on the day it now takes place (moved past the deadline: out;
+  moved in from after it: in); **shrunk** ones stay. Goals of the same
+  project share its blocks, each with its own window.
+* *Done*: those of them marked **attended** (by hand, or a focus session
+  that met the attended rule).
+* It never depends on the clock, so a missed day changes neither number;
+  it changes when a block is attended (or un-marked), skipped, moved, or a
+  block / goal date changes. "No sessions planned before the date" when 0.
+
+**Hours bank** (`goalHoursBank`), "31 hours toward Exam": for the project's
+block sessions whose day (the ORIGINAL day, the identity of marks and focus
+sessions) is in the same window:
+
+* each **focus session** run on it (finished, abandoned or still running;
+  not deleted) adds its focused time, `FocusSession.focusedAt(now)`: elapsed
+  time minus pauses, **breaks included**, never past its planned end (the
+  time the attended rule measures);
+* a session **marked attended with no focus session** adds its planned
+  length (the block's times, or the moved session's new times).
+
+It is a sum of what was done, so it **never decreases** when a day is
+missed or time passes; it only goes down if the user un-marks a session or
+deletes the block / project / goal. Shown as "45 minutes", "2.5 hours"
+(one decimal under 10 hours, rounded down) or "31 hours".
+
+**Where.**
+
+* **Goal screen** (`GoalEditorScreen`, existing goals): a card at the top
+  (`GoalProgressCard`): the countdown ("Done" for a goal marked done), the
+  progress line with a bar, and the hours bank.
+* **Today tab**: "Toward the date", one card per goal of `countdownGoals`
+  (live, not done, non-archived project, deadline today or later), soonest
+  first, at most 3 (`TodayGoalProgressTile`): title and countdown, a thin
+  bar, "9 of 24 sessions done · 31 hours so far". Tap: the goal screen.
+* **Focus widget** (Android and iOS): the soonest goal's countdown line,
+  snapshot v4 `countdowns` ([WIDGETS.md › Countdown](WIDGETS.md#countdown-snapshot-v4)).
+
+**Updates.** `goalProgressProvider(goalId)` and `countdownProgressProvider`
+(`projects_providers.dart`) recompute on every `projectsDataProvider`
+snapshot, i.e. after every write the repository announces (an attended mark
+from the session tile, a focus session finishing, an override, a sync
+pull), and on day change (`todayProvider`). The widget bridge already
+rewrites the snapshot on those changes.
+
+**Analytics**: `progress_view_opened {where: today | goal | widget_tap}`
+when a goal's screen opens ([ANALYTICS.md](ANALYTICS.md)).
+
+## Bad-day kit (issue #59)
+
+Turns quitting into adjusting. Behind `FeatureFlags.missedBlock` (it builds
+on the missed-block path). Pure rules in `domain/bad_day.dart` (clock as a
+parameter; `test/features/projects/bad_day_test.dart`), sheets in
+`ui/bad_day_sheets.dart`. Same wording rule as the "plans change" sheet: no
+"missed", "failed" or streak wording.
+
+**When.** `AppShell` runs `offerBadDayKit` after `offerMissedBlocks` (first
+frame and every resume, only while the tabs are on top and no focus session
+runs). It shows **at most one** prompt per app open
+(`nextBadDayPrompt`), in this order, and remembers it as shown BEFORE it
+opens (`BadDayStore`, Hive box `bad_day_kit`), so closing it without an
+answer does not bring it back:
+
+1. **Make the plan lighter** after two sessions in a row did not happen.
+   For each non-archived project with a block that still has sessions after
+   today (`lightenableBlocks`): its past sessions of the last 28 days, by end
+   time (`pastSessionOutcomes`), each *kept* (attended, a focus session run
+   on it, or shrunk to 10 minutes) or not (*skipped* via "Let it go", or
+   *missed* by the missed rule, `isMissedSession`). When the run of not-kept
+   sessions at the end is 2 or longer (`trailingSkipRun`), the offer is made
+   **once per run**: its id is `shrink|<projectId>|<first session key of the
+   run>`, so a third session in the same run brings nothing new and a kept
+   session starts a new run. Sessions before a fresh start are not looked at.
+2. **Two-week check-in**, once per goal: a live, not-done goal of such a
+   project, 10 to 14 days (inclusive) after the local day it was created
+   (`inCheckInWindow`). Id `checkin|<goalId>`.
+3. **Fresh start**, once per boundary, only when something can be tucked
+   away (`sessionsToTuckAway`: sessions of the last 7 days before today that
+   slipped by and are not hidden yet). Boundaries (`openBoundaries`): **four
+   weeks left** before a goal's date (28 to 22 days left, goals of
+   `countdownGoals`; id `4w|<goalId>`), and **a new week**, Monday to
+   Wednesday so a user who skips Monday still gets it (id
+   `monday|<yyyy-MM-dd of the Monday>`).
+
+**Make the plan lighter** (`ShrinkPlanSheet`). "The last two <project>
+sessions did not fit your days. A lighter plan can help more than another
+reminder." (from the check-in: "Pick what feels doable for <project>.")
+The user picks the block (when the project has several; the block of the
+run's last session is preselected) and one of:
+
+* **Shorter sessions**: same start, a shorter length (`shorterLengths`: up
+  to three of 15/20/25/30/45/60/75/90/120 min below the current length,
+  the next one down suggested: 45 → 30);
+* **Fewer days**: keep some of the block's weekdays (or month days), at
+  least one, fewer than now (`fewerDays`; the last day is unticked by
+  default).
+
+A preview line shows "From tomorrow: Mon, Wed · 19:00–19:30". **Make it
+lighter** calls `ProjectService.lightenTimeBlock`; **Keep my plan** closes.
+It changes FUTURE sessions only:
+
+* a block with sessions on or before today is ended today (`endDate`) and a
+  new block (same project and label, the old end date kept) starts
+  tomorrow, in one write; past sessions, their attended marks, overrides and
+  focus sessions stay on the old block;
+* a block that has not started yet is edited in place;
+* the overlap rule applies (the old block is left out, since it ends the day
+  before); a clash throws `TimeBlockOverlapException` and nothing is saved
+  ("That would overlap another block. Try another option.");
+* the `updated` + `created` time-block events re-plan the reminders; the
+  progress line ("N of M sessions done", `goalSessionProgress`) and the hours
+  bank recompute from the new snapshot (fewer days → fewer sessions needed);
+* an override of the old block on a day after today (a session moved ahead
+  of time) no longer applies.
+
+How it differs from **Do 10 minutes now** on the "plans change" sheet: that
+one turns ONE session into a 10-minute focus session (a `shrunk` override)
+and leaves the plan as it is; both are kept.
+
+**Check-in** (`CheckInSheet`): "Two weeks in. Want to make this lighter or
+keep going?", the goal's title, and the user's own words from the setup
+wizard (`checkInQuoteLines` over the goal's `GoalProfile`): "When you set
+this up, you said:" then "What gets in the way: “Not enough time”, …", "In
+your words: “<note>”", "What would help: “Shorter sessions”" (option ids
+shown with their wizard label; unknown ids left out). Without answers a
+neutral line: "Two weeks is a good moment to check that the plan still fits
+your days." **Make it lighter** opens the lighter-plan sheet for the goal's
+project; **Keep going** closes it.
+
+**Fresh start** (`FreshStartSheet`): "New week, fresh start" (or "Four weeks
+to go" with the goal's title): "Want a clean slate? Earlier sessions that did
+not happen are tucked away from your lists, and today starts fresh. Nothing
+is deleted. Your progress and hours stay." **Start fresh** stores today as
+the fresh-start day (`freshStartProvider`); **Not now** closes. From then on
+(`hiddenByFreshStart`, UI only): the project screen's "Past week" hides the
+sessions before that day that were not attended (attended ones stay), the
+"plans change" sheet is no longer offered on app open for them, and the
+lighter-plan run starts after it. No record changes; the Week tab, the
+progress line and the hours bank are unchanged.
+
+**Stored on the device only** (no backend change): the prompts shown and the
+fresh-start day. Another device may show a prompt once more, and a fresh
+start only hides sessions on the device where it was taken. If this should
+follow the user across devices, it needs a synced field (not built).
+
+**Analytics** ([ANALYTICS.md](ANALYTICS.md)): `shrink_offered {source:
+after_skips | check_in}`, `shrink_accepted {kind: shorter | fewer}`,
+`checkin_answered {choice: lighter | keep_going}`, `fresh_start_taken
+{boundary: monday | four_weeks_left}`. No ids, no free text.
 
 ## JSON shape (storage and sync contract)
 
@@ -555,6 +738,8 @@ stays consistent").
 | `goalByIdProvider(id)` | `Provider<AsyncValue<Goal?>>` |
 | `planTasksOfGoalProvider(goalId)` | `Provider<AsyncValue<List<PlanTask>>>` |
 | `planProgressProvider(goalId)` | `Provider<({int done, int total})>` (display only) |
+| `goalProgressProvider(goalId)` | `Provider<GoalProgress?>`: countdown, sessions done / needed, hours bank ("Progress toward the date") |
+| `countdownProgressProvider` | `Provider<List<GoalProgress>>`: the Today tab's goals, soonest date first |
 | `consistentActionsOfGoalProvider(goalId)` | `Provider<AsyncValue<List<ConsistentAction>>>` (by `sortOrder`) |
 | `timeBlocksOfProjectProvider(projectId)` | `Provider<AsyncValue<List<TimeBlock>>>` |
 | `timeBlockByIdProvider(id)` | `Provider<AsyncValue<TimeBlock?>>` |

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/providers.dart';
+import '../../features/projects/ui/bad_day_sheets.dart';
 import '../../features/projects/ui/missed_block_sheet.dart';
 
 /// Bottom-navigation shell for the Today / Week / Projects tabs.
@@ -63,6 +64,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (!mounted) return;
       final done = await offerMissedBlocks(context, ref);
       _offerWhenOnTop = !done;
+      // Then at most one bad-day prompt (a lighter plan, the two-week
+      // check-in or a fresh start; docs/PROJECTS.md "Bad-day kit").
+      if (done && mounted) await offerBadDayKit(context, ref);
     });
     WidgetsBinding.instance.scheduleFrame();
   }

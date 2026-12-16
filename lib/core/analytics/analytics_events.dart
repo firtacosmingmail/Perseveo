@@ -16,6 +16,42 @@ abstract final class AnalyticsEvents {
   static const missedBlockChoice = 'missed_block_choice';
   static const planExported = 'plan_exported';
   static const accountDeleted = 'account_deleted';
+  static const progressViewOpened = 'progress_view_opened';
+  static const shrinkOffered = 'shrink_offered';
+  static const shrinkAccepted = 'shrink_accepted';
+  static const checkinAnswered = 'checkin_answered';
+  static const freshStartTaken = 'fresh_start_taken';
+}
+
+/// Why the "make the plan lighter" sheet opened (bad-day kit).
+enum ShrinkSource {
+  /// Two sessions in a row of a project did not happen.
+  afterSkips,
+
+  /// "Make it lighter" on the two-week check-in.
+  checkIn,
+}
+
+/// How the plan was made lighter.
+enum ShrinkKind { shorter, fewer }
+
+/// The answer on the two-week check-in.
+enum CheckInChoice { lighter, keepGoing }
+
+/// The natural boundary a fresh start was taken at.
+enum FreshStartBoundaryName { monday, fourWeeksLeft }
+
+/// Where the goal's progress view (countdown, sessions done, hours bank on
+/// the goal screen) was opened from.
+enum ProgressViewSource {
+  /// A goal's progress card on the Today tab.
+  today,
+
+  /// The goal screen opened any other way (Goals tab, project screen).
+  goal,
+
+  /// The countdown line of the Focus widget.
+  widgetTap,
 }
 
 /// How the user signed in or up.
@@ -98,6 +134,30 @@ extension AnalyticsEventsX on Analytics {
   void planExported() => capture(AnalyticsEvents.planExported);
 
   void accountDeleted() => capture(AnalyticsEvents.accountDeleted);
+
+  /// [where]: `today`, `goal` or `widget_tap`.
+  void progressViewOpened(ProgressViewSource where) => capture(
+    AnalyticsEvents.progressViewOpened,
+    {'where': _snake(where.name)},
+  );
+
+  /// [source]: `after_skips` or `check_in`.
+  void shrinkOffered(ShrinkSource source) =>
+      capture(AnalyticsEvents.shrinkOffered, {'source': _snake(source.name)});
+
+  /// [kind]: `shorter` or `fewer`.
+  void shrinkAccepted(ShrinkKind kind) =>
+      capture(AnalyticsEvents.shrinkAccepted, {'kind': kind.name});
+
+  /// [choice]: `lighter` or `keep_going`.
+  void checkinAnswered(CheckInChoice choice) =>
+      capture(AnalyticsEvents.checkinAnswered, {'choice': _snake(choice.name)});
+
+  /// [boundary]: `monday` or `four_weeks_left`.
+  void freshStartTaken(FreshStartBoundaryName boundary) => capture(
+    AnalyticsEvents.freshStartTaken,
+    {'boundary': _snake(boundary.name)},
+  );
 }
 
 /// `letGo` → `let_go`.

@@ -12,9 +12,11 @@ import 'package:habit_quest/data/remote/fake_quotes_api.dart';
 import 'package:habit_quest/data/remote/session.dart';
 import 'package:habit_quest/data/repositories/habit_repository.dart';
 import 'package:habit_quest/data/repositories/in_memory_habit_repository.dart';
+import 'package:habit_quest/data/sync/string_store.dart';
 import 'package:habit_quest/domain/providers.dart';
 import 'package:habit_quest/features/auth/auth_providers.dart';
 import 'package:habit_quest/features/auth/session_store.dart';
+import 'package:habit_quest/features/projects/data/bad_day_store.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
 import 'package:habit_quest/features/projects/projects_providers.dart';
 import 'package:habit_quest/features/quotes/quotes_providers.dart';
@@ -42,6 +44,20 @@ final backendConfigOverride = backendConfigProvider.overrideWithValue(
 final flagsOffOverride = featureFlagsProvider.overrideWithValue(
   FeatureFlags.off,
 );
+
+/// A bad-day kit store on which every prompt was already shown, so app
+/// tests about something else are not covered by a lighter-plan, check-in
+/// or fresh-start sheet on app open (docs/PROJECTS.md "Bad-day kit").
+class AllShownBadDayStore extends BadDayStore {
+  AllShownBadDayStore() : super(MemoryStringStore());
+
+  @override
+  bool wasShown(String promptId) => true;
+}
+
+/// Pass in `overrides` to keep the bad-day kit quiet.
+Override badDayQuietOverride() =>
+    badDayStoreProvider.overrideWithValue(AllShownBadDayStore());
 
 /// Overrides that start the app signed in as [session] (no storage read,
 /// no refresh timer) on a [FakeAuthApi] and an [InMemorySessionStore].

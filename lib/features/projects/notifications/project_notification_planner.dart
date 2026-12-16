@@ -11,6 +11,7 @@ export '../../notifications/notification_taps.dart' show kProjectPayloadPrefix;
 import '../../notifications/notification_taps.dart';
 import '../../notifications/reminder_ids.dart';
 import '../../notifications/reminder_request.dart';
+import '../domain/goal_progress.dart';
 import '../domain/sessions.dart';
 import '../models/projects_data.dart';
 import 'project_notification_messages.dart';
@@ -212,13 +213,16 @@ List<ProjectNotification> planProjectNotifications(
         final key = 'deadline|${t.id}|$daysBefore';
         final seed = stableHash(key);
         final values = {'project': project.name, 'goal': t.title};
+        // The shared days-left rule (goal_progress.dart), as on Today and
+        // the widgets: on the reminder's day it equals [daysBefore].
+        final left = daysLeftUntil(t.deadline, at)!;
         out.add(
           ProjectNotification(
             kind: ProjectNotificationKind.deadline,
             key: key,
             projectId: project.id,
             fireAt: at,
-            title: fill(pick(kDeadlineTitles[daysBefore]!, seed), values),
+            title: fill(pick(kDeadlineTitles[left]!, seed), values),
             body: fill(pick(kDeadlineBodies, seed >> 3), values),
             payload: '$kProjectPayloadPrefix${project.id}',
           ),

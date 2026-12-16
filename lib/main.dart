@@ -25,6 +25,7 @@ import 'features/onboarding/data/onboarding_store.dart';
 import 'features/onboarding/onboarding_providers.dart';
 import 'features/projects/data/goal_habits_migration.dart';
 import 'features/projects/data/hive_project_repository.dart';
+import 'features/projects/data/bad_day_store.dart';
 import 'features/projects/data/missed_block_prompt_store.dart';
 import 'features/projects/data/projects_storage_migration.dart';
 import 'features/projects/notifications/project_notification_settings.dart';
@@ -77,6 +78,8 @@ Future<void> main() async {
   final missedBlockPrompts = MissedBlockPromptStore(
     await HiveStringStore.open(MissedBlockPromptStore.boxName),
   );
+  // The bad-day kit's prompts shown and last fresh start (device-local).
+  final badDay = BadDayStore(await HiveStringStore.open(BadDayStore.boxName));
   // The onboarding wizard's draft and status (device-local).
   final onboardingStore = OnboardingStore(
     await HiveStringStore.open(OnboardingStore.boxName),
@@ -100,6 +103,7 @@ Future<void> main() async {
         syncMetaProvider.overrideWithValue(meta),
         quotesCacheProvider.overrideWithValue(quotesCache),
         missedBlockPromptStoreProvider.overrideWithValue(missedBlockPrompts),
+        badDayStoreProvider.overrideWithValue(badDay),
         onboardingStoreProvider.overrideWithValue(onboardingStore),
         projectNotificationSettingsStoreProvider.overrideWithValue(
           projectNotificationSettings,

@@ -143,4 +143,35 @@ class FocusSnapshotTest {
         assertEquals(2100, c.session.frozenSeconds())
         assertEquals("work", c.session.phase)
     }
+
+    @Test
+    fun countdownsPickTheFirstDateNotPastAndCountCalendarDays() {
+        val raw = """
+            {"version": 4, "state": "noHabits",
+             "countdowns": [
+               {"goalId": "g1", "projectId": "p1", "title": "Exam", "color": 4286336511, "deadline": "2026-12-20"},
+               {"goalId": "g2", "projectId": "p2", "title": "Book", "color": 4281255094, "deadline": "2027-01-25"}
+             ]}
+        """
+        val s = FocusSnapshot.parse(raw)
+        assertEquals(2, s.countdowns.size)
+        val (c, days) = s.countdownOn(java.time.LocalDate.parse("2026-12-16"))!!
+        assertEquals("g1", c.goalId)
+        assertEquals(4L, days)
+        assertEquals("perseveo://projects/p1/goals/g1", c.uri)
+        assertEquals("Due today", FocusSnapshot.countdownText(s.countdownOn(java.time.LocalDate.parse("2026-12-20"))!!.second))
+        // After the first date the next goal's countdown shows (no app run needed).
+        val (next, left) = s.countdownOn(java.time.LocalDate.parse("2026-12-21"))!!
+        assertEquals("g2", next.goalId)
+        assertEquals("35 days left", FocusSnapshot.countdownText(left))
+        assertEquals(null, s.countdownOn(java.time.LocalDate.parse("2027-02-01")))
+        assertEquals("1 day left", FocusSnapshot.countdownText(1))
+    }
+
+    @Test
+    fun aSnapshotWithoutCountdownsHasNone() {
+        val s = FocusSnapshot.parse(json())
+        assertTrue(s.countdowns.isEmpty())
+        assertEquals(null, s.countdownOn(java.time.LocalDate.parse("2026-11-29")))
+    }
 }

@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sync/string_store.dart';
 import '../../domain/providers.dart';
+import 'data/bad_day_store.dart';
 import 'data/missed_block_prompt_store.dart';
 import 'data/project_repository.dart';
+import 'domain/goal_progress.dart';
 import 'domain/project_events.dart';
 import 'domain/project_service.dart';
 import 'domain/sessions.dart';
@@ -112,6 +114,42 @@ final planProgressProvider =
   return (done: tasks.where((t) => t.done).length, total: tasks.length);
 });
 
+/// A goal's progress toward its date (countdown, sessions done of needed,
+/// hours bank; `domain/goal_progress.dart`), or `null` while loading or for
+/// an unknown goal. Recomputed on every projects write (attended marks,
+/// overrides, time blocks, focus sessions: the repository emits a new
+/// snapshot for each, local or synced) and on day change ([todayProvider]).
+final goalProgressProvider = Provider.family<GoalProgress?, String>((
+  ref,
+  goalId,
+) {
+  final data = ref.watch(projectsDataProvider).value;
+  ref.watch(todayProvider);
+  final goal = data?.goal(goalId);
+  if (data == null || goal == null) return null;
+  return goalProgress(
+    goal,
+    data,
+    ref.read(projectRepositoryProvider).getAllFocusSessionRecords(),
+    now: ref.read(clockProvider)(),
+  );
+});
+
+/// The progress of the goals counted down to on Today and on the widgets
+/// ([countdownGoals]: active, not done, deadline today or later, soonest
+/// first). Empty while loading.
+final countdownProgressProvider = Provider<List<GoalProgress>>((ref) {
+  final data = ref.watch(projectsDataProvider).value;
+  final today = ref.watch(todayProvider);
+  if (data == null) return const [];
+  final focus = ref.read(projectRepositoryProvider).getAllFocusSessionRecords();
+  final now = ref.read(clockProvider)();
+  return [
+    for (final g in countdownGoals(data, today))
+      goalProgress(g, data, focus, now: now),
+  ];
+});
+
 /// A date range for [sessionsProvider]; bounds are normalised to dates
 /// and inclusive. Optional [projectId] / [timeBlockId] narrow the result.
 typedef SessionQuery = ({
@@ -164,3 +202,26 @@ final sessionAttendanceEventsProvider =
 final missedBlockPromptStoreProvider = Provider<MissedBlockPromptStore>(
   (ref) => MissedBlockPromptStore(MemoryStringStore()),
 );
+
+/// The bad-day kit's device-local memory (prompts shown, last fresh start).
+/// `main.dart` overrides it with a hive-backed store.
+final badDayStoreProvider = Provider<BadDayStore>(
+  (ref) => BadDayStore(MemoryStringStore()),
+);
+
+/// The day of the last fresh start taken on this device (sessions that did
+/// not happen before it are hidden), or `null`.
+final freshStartProvider = NotifierProvider<FreshStartNotifier, DateTime?>(
+  FreshStartNotifier.new,
+);
+
+class FreshStartNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => ref.watch(badDayStoreProvider).freshStart;
+
+  /// Takes a fresh start on [day].
+  Future<void> take(DateTime day) async {
+    await ref.read(badDayStoreProvider).setFreshStart(day);
+    state = ref.read(badDayStoreProvider).freshStart;
+  }
+}

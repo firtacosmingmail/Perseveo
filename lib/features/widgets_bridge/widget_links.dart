@@ -63,6 +63,15 @@ String? widgetDeepLinkLocation(Uri uri) {
     case WidgetConstants.projectsHost:
       final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
       if (segments.isEmpty) return AppRoutes.projects;
+      // `perseveo://projects/<projectId>/goals/<goalId>`: the Focus widget's
+      // countdown line opens that goal's screen (its progress view).
+      if (segments.length >= 3 && segments[1] == 'goals') {
+        return AppRoutes.goalEditor(
+          Uri.encodeComponent(segments.first),
+          Uri.encodeComponent(segments[2]),
+          from: AppRoutes.goalFromWidget,
+        );
+      }
       return AppRoutes.projectDetails(Uri.encodeComponent(segments.first));
     case kFocusLinkHost:
       // `perseveo://focus` (the Focus widget, or any other path) opens the

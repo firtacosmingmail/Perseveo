@@ -21,6 +21,7 @@ import '../../features/projects/ui/goal_editor_screen.dart';
 import '../../features/projects/ui/new_goal_wizard_screen.dart';
 import '../../features/quotes/quotes_screen.dart';
 import '../../features/quotes/saved_quotes_screen.dart';
+import '../../features/settings/privacy_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/today/today_screen.dart';
 import '../../features/widgets_bridge/widget_bridge.dart';
@@ -142,6 +143,12 @@ GoRouter createRouter({
           GoRoute(
             path: 'settings',
             builder: (_, _) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'privacy',
+                builder: (_, _) => const PrivacyScreen(),
+              ),
+            ],
           ),
         ],
       ),
@@ -300,6 +307,9 @@ GoRouter createRouter({
                         builder: (_, state) => GoalEditorScreen(
                           projectId: state.pathParameters['id']!,
                           goalId: state.pathParameters['gid']!,
+                          openedFrom: state
+                              .uri
+                              .queryParameters[AppRoutes.goalFromParam],
                         ),
                       ),
                     ],

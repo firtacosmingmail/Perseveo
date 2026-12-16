@@ -28,9 +28,10 @@ abstract final class WidgetConstants {
   /// Version of the snapshot JSON. Bumped on breaking schema changes.
   /// 2: the `focus` object (Focus widget) was added. 3: the focus
   /// session's work / break phases (`phased`, `phase`, `phaseEndsAt`,
-  /// `phases`, …), backward compatible. Readers accept any version and
-  /// ignore unknown fields.
-  static const snapshotSchemaVersion = 3;
+  /// `phases`, …), backward compatible. 4: the `countdowns` list (days left
+  /// to each active goal's date), backward compatible. Readers accept any
+  /// version and ignore unknown fields.
+  static const snapshotSchemaVersion = 4;
 
   /// Key of the Work split widget snapshot: ONE JSON string (schema in
   /// `docs/WIDGETS.md`, "Work split widget"). Separate from [snapshotKey]
@@ -149,6 +150,11 @@ abstract final class WidgetConstants {
   /// The project link for [projectId].
   static String projectUri(String projectId) =>
       'perseveo://$projectsHost/${Uri.encodeComponent(projectId)}';
+
+  /// A goal's screen (its progress view), from the Focus widget's countdown
+  /// line: `perseveo://projects/<projectId>/goals/<goalId>`.
+  static String goalUri(String projectId, String goalId) =>
+      '${projectUri(projectId)}/goals/${Uri.encodeComponent(goalId)}';
 
   /// The toggle URI for [habitId].
   static String toggleUri(String habitId) =>

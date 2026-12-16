@@ -1,6 +1,6 @@
 /**
  * What account-delete removes. Matches the app's DeleteAccountDialog
- * (lib/features/profile/profile_screen.dart) and privacy policy section 8;
+ * (lib/features/profile/profile_screen.dart) and privacy policy section 10;
  * keep the three in step.
  */
 export const DELETED_ITEMS: ReadonlyArray<readonly [emoji: string, text: string]> = [

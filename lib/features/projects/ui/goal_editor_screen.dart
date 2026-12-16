@@ -14,6 +14,7 @@ import '../models/consistent_action.dart';
 import '../models/plan_task.dart';
 import '../models/goal.dart';
 import '../projects_providers.dart';
+import 'widgets/goal_progress_card.dart';
 import 'widgets/project_widgets.dart';
 
 /// Goal edit (`/projects/:id/goals/:gid`). New goals use the 4-step
@@ -30,7 +31,17 @@ class GoalEditorScreen extends ConsumerStatefulWidget {
   final String projectId;
   final String? goalId;
 
-  const GoalEditorScreen({super.key, required this.projectId, this.goalId});
+  /// Where it was opened from (`AppRoutes.goalFromToday` /
+  /// `goalFromWidget`), for the `progress_view_opened` event; `null`: from
+  /// the Goals tab or the project screen.
+  final String? openedFrom;
+
+  const GoalEditorScreen({
+    super.key,
+    required this.projectId,
+    this.goalId,
+    this.openedFrom,
+  });
 
   bool get isNew => goalId == null;
 
@@ -55,6 +66,15 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
     if (id != null) {
       final t = ref.read(projectServiceProvider).data.goal(id);
       if (t != null) _load(t);
+      // Once per opening of an existing goal: its progress view is the top
+      // of the screen.
+      ref
+          .read(analyticsProvider)
+          .progressViewOpened(switch (widget.openedFrom) {
+            AppRoutes.goalFromToday => ProgressViewSource.today,
+            AppRoutes.goalFromWidget => ProgressViewSource.widgetTap,
+            _ => ProgressViewSource.goal,
+          });
     }
   }
 
@@ -182,6 +202,9 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
     if (_original == null && live?.value != null) _load(live!.value!);
 
     final color = projectColor(widget.projectId);
+    final progress = widget.goalId == null
+        ? null
+        : ref.watch(goalProgressProvider(widget.goalId!));
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isNew ? 'New goal' : 'Goal'),
@@ -200,6 +223,8 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
         padding: const EdgeInsets.only(bottom: 48),
         children: [
           if (project != null) NoteText('In ${project.name}'),
+          if (progress != null)
+            GoalProgressCard(progress: progress, color: color),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: TextField(
