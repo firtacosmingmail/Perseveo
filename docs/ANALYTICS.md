@@ -42,6 +42,10 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 | `missed_block_choice` | `choice`: `move` / `shrink` / `let_go` | A choice on the "plans change" sheet succeeds |
 | `plan_exported` | none | "Export my plan" succeeds |
 | `account_deleted` | none | Sent (and flushed) right before the account is deleted, while the user is still identified; then `reset()` |
+| `shrink_offered` | `source`: `after_skips` / `check_in` | The "make the plan lighter" sheet opens (bad-day kit, docs/PROJECTS.md "Bad-day kit"): `after_skips` on app open after two sessions in a row of a project did not happen (once per run), `check_in` from "Make it lighter" on the two-week check-in. No project id. |
+| `shrink_accepted` | `kind`: `shorter` / `fewer` | The plan was made lighter from tomorrow: shorter sessions or fewer days. |
+| `checkin_answered` | `choice`: `lighter` / `keep_going` | An answer on the two-week check-in (closing it without an answer sends nothing). No goal id, no quoted text. |
+| `fresh_start_taken` | `boundary`: `monday` / `four_weeks_left` | "Start fresh" on the fresh-start offer. |
 | `progress_view_opened` | `where`: `today` / `goal` / `widget_tap` | A goal's screen opens (its progress card: countdown, sessions done, hours bank; docs/PROJECTS.md "Progress toward the date"), once per opening of an existing goal: `today` from a goal's card in "Toward the date" on the Today tab, `widget_tap` from the Focus widget's countdown line (`perseveo://projects/<id>/goals/<id>`), `goal` any other way (Goals tab, project screen). Seeing the Today tab itself is the `$screen` `today`. No goal id or title. |
 | `$exception` | PostHog's exception properties; `fatal`: `yes` / `no` | An uncaught Flutter/Dart error, or a native crash (Android exceptions, iOS signals; sent on the next launch) |
 | `Application Opened` / `Application Backgrounded` / `Application Installed` / `Application Updated` | PostHog's defaults | App lifecycle (iOS/Android SDKs) |

@@ -110,6 +110,8 @@ void main() {
           FakeNotificationScheduler(),
         ),
         analyticsProvider.overrideWithValue(analytics),
+        // No bad-day sheet over Today on app open.
+        badDayQuietOverride(),
       ],
     );
     return (container, analytics);

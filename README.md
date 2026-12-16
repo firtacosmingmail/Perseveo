@@ -90,6 +90,18 @@ Today opens Profile.
   session) and **Let it go**. No "missed", "failed" or streak wording, and
   no notification for it. Also reachable from the session sheet on the
   Week tab. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#missed-blocks-ff_missed_block).
+- **Bad-day kit** (issue #59, same flag): after two sessions in a row of a
+  project did not happen (let go or slipped by), the next app open offers
+  once per run to **make the plan lighter** (shorter sessions, e.g.
+  45 → 30 min, or fewer days) instead of more reminders; it changes the
+  blocks from tomorrow only, so past sessions and attended marks stay, and
+  the "N of M sessions done" line is recalculated. 10–14 days after a goal
+  was created, a **check-in** ("Two weeks in. Want to make this lighter or
+  keep going?") quotes the user's own setup answers. On a Monday (to
+  Wednesday) or with four weeks left before a goal's date, a **fresh start**
+  tucks away the earlier sessions that did not happen (UI only, nothing is
+  deleted). At most one of them per app open, each shown once; the memory
+  is device-local. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
 - **Habits linked to goals**: a habit can serve a goal (the habit form's
   "Goal" picker, "Habits for this goal" in the goal editor and the new-goal
   wizard). Finishing or deleting a goal archives its habits. Older goals'
@@ -1743,7 +1755,7 @@ lib/
     habit_details/        details screen
     calendar/             Week tab (/week): work split week + month grid
     projects/             Projects tab, project/goal screens, time blocks, sessions,
-                          missed-block sheet (docs/PROJECTS.md)
+                          missed-block sheet, bad-day kit (docs/PROJECTS.md)
     projects/notifications/  Projects notifications: planner, controller, toggles
     focus/                focus timer: FocusSession, FocusService, /focus (docs/FOCUS.md)
     onboarding/           guided setup /welcome, GoalProfile, draft store
@@ -1815,7 +1827,9 @@ Release A features have their own folders: `test/features/today/`,
 `test/features/focus/` (rules, model, `FocusService` with a fake clock and
 `FakeNotificationScheduler`, the screen), `test/features/onboarding/`
 (goal profile, block proposal, the wizard), `test/features/export/`, the
-missed-block sheet and session overrides in `test/features/projects/`, and
+missed-block sheet, session overrides and the bad-day kit
+(`bad_day_test.dart`: triggers with a fixed clock and the block rewrite;
+`bad_day_sheets_test.dart`: the sheets) in `test/features/projects/`, and
 the goal habits in `test/features/goal_habits/`. Features under a flag are
 tested with `featureFlagsProvider` overridden.
 

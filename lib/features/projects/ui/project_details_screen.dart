@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../domain/bad_day.dart';
 import '../domain/goal_progress.dart';
 import '../domain/overlap.dart';
 import '../models/project.dart';
@@ -363,8 +364,17 @@ class _SessionsSection extends ConsumerWidget {
         .where((s) => !s.date.isBefore(today))
         .take(maxUpcomingSessions)
         .toList();
-    // The past week, newest first: a missed mark can still be added.
-    final recent = sessions.where((s) => s.date.isBefore(today)).toList()
+    // The past week, newest first: a missed mark can still be added. After
+    // a fresh start (bad-day kit) the sessions before it that did not
+    // happen are tucked away (UI only; attended ones stay).
+    final freshStart = ref.watch(freshStartProvider);
+    final recent = sessions
+        .where(
+          (s) =>
+              s.date.isBefore(today) &&
+              (s.attended || !hiddenByFreshStart(s.date, freshStart)),
+        )
+        .toList()
       ..sort((a, b) {
         final c = b.date.compareTo(a.date);
         return c != 0 ? c : a.startTime.compareTo(b.startTime);
