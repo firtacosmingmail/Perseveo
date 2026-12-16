@@ -215,7 +215,7 @@ void main() {
             builder: (context, ref, _) {
               widgetRef = ref;
               return const SingleChildScrollView(
-                child: AnalyticsSettingsSection(),
+                child: Card(child: AnalyticsSwitchTile()),
               );
             },
           ),
@@ -251,7 +251,7 @@ void main() {
 
     testWidgets('hidden in builds without a PostHog key', (tester) async {
       await tester.pumpWidget(
-        wrapForTest(const AnalyticsSettingsSection()),
+        wrapForTest(const AnalyticsSwitchTile()),
       );
       expect(find.byKey(const ValueKey('settings-analytics')), findsNothing);
     });

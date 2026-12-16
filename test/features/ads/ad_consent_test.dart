@@ -106,11 +106,11 @@ void main() {
     });
   });
 
-  group('AdPrivacySettings (Settings screen)', () {
+  group('AdPrivacyTiles (Settings screen)', () {
     Finder key(String k) => find.byKey(ValueKey(k));
 
     Future<void> pumpSettings(WidgetTester tester, FakeAdService fake) async {
-      tester.view.physicalSize = const Size(420, 1600);
+      tester.view.physicalSize = const Size(420, 2000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpHabitQuestApp(
@@ -136,7 +136,8 @@ void main() {
       await pumpSettings(tester, FakeAdService());
       expect(key('settings-ad-privacy'), findsNothing);
       expect(key('settings-ad-consent-reset'), findsNothing);
-      expect(find.text('Ads & privacy'), findsNothing);
+      // The Privacy section itself stays (its row to the Privacy screen).
+      expect(key('settings-privacy'), findsOneWidget);
     });
 
     testWidgets('debug reset tile in debug builds', (tester) async {
@@ -156,7 +157,7 @@ void main() {
         ProviderScope(
           overrides: [adServiceProvider.overrideWithValue(fake)],
           child: const MaterialApp(
-            home: Scaffold(body: AdPrivacySettings(showDebugReset: false)),
+            home: Scaffold(body: AdPrivacyTiles(showDebugReset: false)),
           ),
         ),
       );
