@@ -98,7 +98,7 @@ Google covers automatically.
 
 How it behaves: US users **don't** see a form at app start. This is an
 opt-out message: it appears only when the user opens the app's privacy
-options. That's why the app has a **Settings > Ads & privacy > Ad privacy
+options. That's why the app has a **Settings > Privacy > Ad privacy
 choices** entry. It shows only when UMP says it is required (EEA/UK users,
 and regulated US states once this message is published). Opening it shows
 the "Do not sell or share my personal information" form, where users opt
@@ -152,7 +152,7 @@ Defines (debug and profile builds only):
 | `ADS_CONSENT_TEST_DEVICE_ID` | the hashed id (comma-separate several) | the device(s) the debug geography applies to |
 | `ADS_CONSENT_RESET` | `true` | forgets the stored consent at start, so the form shows again |
 
-There's also **Settings > Ads & privacy > Reset ad consent (debug)**. It
+There's also **Settings > Privacy > Reset ad consent (debug)**. It
 appears in debug builds only. Restart the app after using it.
 
 ### 4.1 Connect the phone
@@ -222,7 +222,7 @@ The on-device check needs the published messages, so do it after sections
       closes. The code only starts the Mobile Ads SDK after consent
       (`GoogleAdService._consentThenStart`).
 - [ ] "Do not consent": test ads still show (limited ads).
-- [ ] Settings > Ads & privacy > **Ad privacy choices** is visible and
+- [ ] Settings > Privacy > **Ad privacy choices** is visible and
       re-opens the form.
 - [ ] Restart without `ADS_CONSENT_RESET`: no form; the choice is
       remembered.

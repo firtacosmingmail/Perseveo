@@ -20,6 +20,7 @@ import '../notifications/reminder_check/ui/reminder_warning_card.dart';
 import '../projects/models/projects_data.dart';
 import '../projects/models/session.dart';
 import '../projects/projects_providers.dart';
+import '../projects/ui/widgets/goal_progress_card.dart';
 import '../projects/ui/widgets/project_widgets.dart';
 import '../quotes/widgets/today_quote_card.dart';
 import '../sync/ui/sync_status_indicator.dart';
@@ -37,6 +38,9 @@ String greetingFor(DateTime now) {
 ///   problem ([ReminderWarningCard]);
 /// * today's quote ([TodayQuoteCard]; nothing when there is none);
 /// * the next block, with its "Start focus" button on the day;
+/// * "Toward the date": the active goals' countdowns ("37 days left"),
+///   sessions done of needed and hours so far (at most
+///   [todayMaxGoalProgress], soonest date first; tap: the goal screen);
 /// * the plan tasks due today (and overdue ones) of the active goals;
 /// * today's habits of the active goals, then the "Not linked to a goal"
 ///   ones, with their check-in buttons; the "+" next to the Habits title
@@ -44,6 +48,9 @@ String greetingFor(DateTime now) {
 ///
 /// Free accounts see the Habits-list inline ad between the habit cards
 /// (same placement and rule as the old Habits tab, [habitsListAdAfter]).
+/// At most this many goals are shown in "Toward the date".
+const todayMaxGoalProgress = 3;
+
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
@@ -95,6 +102,10 @@ class _TodayList extends ConsumerWidget {
       now: now,
       hasFocusSession: focus?.hasFocusSession,
     );
+    final goalProgress = ref
+        .watch(countdownProgressProvider)
+        .take(todayMaxGoalProgress)
+        .toList();
     final tasks = tasksDueToday(data, today);
     final habits = todayHabits(due, data);
     final done = habits.where((h) => log.isCompleted(h.id, today)).length;
@@ -133,6 +144,21 @@ class _TodayList extends ConsumerWidget {
           today: today,
           showFocus: flags.focusTimer,
         ),
+        if (goalProgress.isNotEmpty) ...[
+          const _SectionTitle('Toward the date'),
+          for (final p in goalProgress)
+            TodayGoalProgressTile(
+              progress: p,
+              color: projectColor(p.goal.projectId),
+              onTap: () => context.push(
+                AppRoutes.goalEditor(
+                  p.goal.projectId,
+                  p.goal.id,
+                  from: AppRoutes.goalFromToday,
+                ),
+              ),
+            ),
+        ],
         if (tasks.isNotEmpty) ...[
           const _SectionTitle('Tasks due'),
           for (final t in tasks) _TaskTile(item: t, today: today),

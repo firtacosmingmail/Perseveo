@@ -42,38 +42,24 @@ Future<bool?> showAnalyticsConsentDialog(BuildContext context) =>
       ),
     );
 
-/// The Settings "Privacy" section: "Share anonymous usage analytics"
-/// (PostHog opt-in / opt-out, remembered on this device). Hidden in builds
-/// without a PostHog key.
-class AnalyticsSettingsSection extends ConsumerWidget {
-  const AnalyticsSettingsSection({super.key});
+/// The "Share anonymous usage analytics" switch (PostHog opt-in / opt-out,
+/// remembered on this device), shown in Settings › Privacy and on the
+/// Privacy screen. Renders nothing in builds without a PostHog key.
+class AnalyticsSwitchTile extends ConsumerWidget {
+  const AnalyticsSwitchTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(analyticsAvailableProvider)) return const SizedBox.shrink();
     final enabled = ref.watch(analyticsConsentProvider).enabled;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Privacy', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 12),
-          Card(
-            margin: EdgeInsets.zero,
-            child: SwitchListTile(
-              key: const ValueKey('settings-analytics'),
-              secondary: const Text('📊', style: TextStyle(fontSize: 24)),
-              title: const Text('Share anonymous usage analytics'),
-              subtitle: const Text(analyticsConsentExplanation),
-              value: enabled,
-              onChanged: (v) =>
-                  ref.read(analyticsConsentProvider.notifier).setAllowed(v),
-            ),
-          ),
-        ],
-      ),
+    return SwitchListTile(
+      key: const ValueKey('settings-analytics'),
+      secondary: const Text('📊', style: TextStyle(fontSize: 24)),
+      title: const Text('Share anonymous usage analytics'),
+      subtitle: const Text(analyticsConsentExplanation),
+      value: enabled,
+      onChanged: (v) =>
+          ref.read(analyticsConsentProvider.notifier).setAllowed(v),
     );
   }
 }

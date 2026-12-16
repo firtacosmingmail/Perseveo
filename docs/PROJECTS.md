@@ -61,6 +61,8 @@ lib/features/projects/
                             TimeBlockClash, TimeBlockOverlapException, describeRecurrence, ordinal,
                             findSessionClashes, SessionOverlapException (moves)
     missed_block.dart       isMissedSession, recentMissedSessions, freeSlotsThisWeek, SessionSlot
+    goal_progress.dart      daysLeftUntil, countdownText, goalSessionProgress, goalHoursBank,
+                            goalProgress, countdownGoals (progress toward the date, issue #58)
     project_events.dart     ProjectChangeEvent, ProjectChangeType, SessionAttendanceEvent
     project_service.dart    ProjectService (every mutation + event streams)
   data/
@@ -281,6 +283,79 @@ Its prompt: "Plans change. What would help with this block now?"
 `sessionOverride`), which re-plans the notifications: a moved session gets
 its start (and lead) reminder at the new time, a skipped one loses its
 reminders. There is no notification for a missed block.
+
+## Progress toward the date (issue #58)
+
+A reason to come back that survives a missed day: nothing here is a
+streak, nothing resets. Derived on the device from already-synced records
+(goals, time blocks, session marks, session overrides, focus sessions); no
+new field, no backend change. Pure functions in `domain/goal_progress.dart`
+(unit-tested with a fake clock in `test/features/projects/goal_progress_test.dart`).
+
+**Countdown** (`daysLeftUntil(deadline, today)`, `countdownText`): calendar
+days from today to the goal's deadline (`daysBetween`, DST-safe; `null`
+without a deadline). "37 days left", "1 day left", "Due today", "The date
+has passed". The ONE days-left rule: the Today tab, the goal screen, the
+project screen's "Due in N days" (`deadlineText`), the widget snapshot and
+the deadline reminders (the title for 3 / 1 / 0 days before is picked with
+it) all call it.
+
+**Sessions done of needed** (`goalSessionProgress`), "9 of 24 sessions
+done":
+
+* *Window*: from the local day the goal was **created** to its
+  **deadline**, inclusive (a time block that starts later counts from its own
+  start date, one that ended earlier up to its end date). Empty when the goal
+  was created after its date.
+* *Needed*: every session of the goal's **project's** time blocks in the
+  window, with the session overrides applied exactly as on the Week tab
+  (`expandSessions`): **skipped** sessions are not needed; a **moved**
+  session counts on the day it now takes place (moved past the deadline: out;
+  moved in from after it: in); **shrunk** ones stay. Goals of the same
+  project share its blocks, each with its own window.
+* *Done*: those of them marked **attended** (by hand, or a focus session
+  that met the attended rule).
+* It never depends on the clock, so a missed day changes neither number;
+  it changes when a block is attended (or un-marked), skipped, moved, or a
+  block / goal date changes. "No sessions planned before the date" when 0.
+
+**Hours bank** (`goalHoursBank`), "31 hours toward Exam": for the project's
+block sessions whose day (the ORIGINAL day, the identity of marks and focus
+sessions) is in the same window:
+
+* each **focus session** run on it (finished, abandoned or still running;
+  not deleted) adds its focused time, `FocusSession.focusedAt(now)`: elapsed
+  time minus pauses, **breaks included**, never past its planned end (the
+  time the attended rule measures);
+* a session **marked attended with no focus session** adds its planned
+  length (the block's times, or the moved session's new times).
+
+It is a sum of what was done, so it **never decreases** when a day is
+missed or time passes; it only goes down if the user un-marks a session or
+deletes the block / project / goal. Shown as "45 minutes", "2.5 hours"
+(one decimal under 10 hours, rounded down) or "31 hours".
+
+**Where.**
+
+* **Goal screen** (`GoalEditorScreen`, existing goals): a card at the top
+  (`GoalProgressCard`): the countdown ("Done" for a goal marked done), the
+  progress line with a bar, and the hours bank.
+* **Today tab**: "Toward the date", one card per goal of `countdownGoals`
+  (live, not done, non-archived project, deadline today or later), soonest
+  first, at most 3 (`TodayGoalProgressTile`): title and countdown, a thin
+  bar, "9 of 24 sessions done · 31 hours so far". Tap: the goal screen.
+* **Focus widget** (Android and iOS): the soonest goal's countdown line,
+  snapshot v4 `countdowns` ([WIDGETS.md › Countdown](WIDGETS.md#countdown-snapshot-v4)).
+
+**Updates.** `goalProgressProvider(goalId)` and `countdownProgressProvider`
+(`projects_providers.dart`) recompute on every `projectsDataProvider`
+snapshot, i.e. after every write the repository announces (an attended mark
+from the session tile, a focus session finishing, an override, a sync
+pull), and on day change (`todayProvider`). The widget bridge already
+rewrites the snapshot on those changes.
+
+**Analytics**: `progress_view_opened {where: today | goal | widget_tap}`
+when a goal's screen opens ([ANALYTICS.md](ANALYTICS.md)).
 
 ## JSON shape (storage and sync contract)
 
@@ -555,6 +630,8 @@ stays consistent").
 | `goalByIdProvider(id)` | `Provider<AsyncValue<Goal?>>` |
 | `planTasksOfGoalProvider(goalId)` | `Provider<AsyncValue<List<PlanTask>>>` |
 | `planProgressProvider(goalId)` | `Provider<({int done, int total})>` (display only) |
+| `goalProgressProvider(goalId)` | `Provider<GoalProgress?>`: countdown, sessions done / needed, hours bank ("Progress toward the date") |
+| `countdownProgressProvider` | `Provider<List<GoalProgress>>`: the Today tab's goals, soonest date first |
 | `consistentActionsOfGoalProvider(goalId)` | `Provider<AsyncValue<List<ConsistentAction>>>` (by `sortOrder`) |
 | `timeBlocksOfProjectProvider(projectId)` | `Provider<AsyncValue<List<TimeBlock>>>` |
 | `timeBlockByIdProvider(id)` | `Provider<AsyncValue<TimeBlock?>>` |

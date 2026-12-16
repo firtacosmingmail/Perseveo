@@ -46,6 +46,15 @@ gameplay content, customer support, browsing/search history, purchases
 storage), the onboarding draft and *Export my plan* (built on the device,
 handed to the share sheet) stay on the device.
 
+**Calendar** (checked for issue #60, 2026-12-16): the app has no calendar
+access at all: no EventKit, no `NSCalendarsUsageDescription` /
+`NSCalendarsFullAccessUsageDescription` in `Info.plist`, nothing read,
+written or synced. The Week tab and the `perseveo://calendar/...` widget
+links are the app's own plan view, not the device calendar. Nothing to
+declare. Calendar write (issue #62) is not built; when it ships, re-check
+this page (events written to the user's own calendar stay on the device,
+but the new permission string and the policy must be updated first).
+
 The goal setup answers are fixed choices about planning ("Not enough
 time", "Phone and distractions", "Shorter sessions", …) plus an optional
 note. The kind of goal can be "Health or fitness", which is a category the

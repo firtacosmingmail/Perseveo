@@ -5,6 +5,9 @@ import '../../data/models/completion_log.dart';
 import '../../data/models/habit.dart';
 import '../../data/models/quote.dart';
 import '../../domain/recurrence.dart';
+import '../projects/domain/goal_progress.dart';
+import '../projects/models/projects_data.dart';
+import '../projects/ui/widgets/project_widgets.dart' show projectColor;
 import 'widget_constants.dart';
 import 'widget_focus.dart';
 
@@ -161,6 +164,106 @@ class WidgetUpcomingDay {
       );
 }
 
+/// Snapshot v4: the days left to one active goal's date (the Focus widget's
+/// countdown line). Natives recompute the days from [deadline] and the
+/// device's local date, so the line rolls over at midnight without the app
+/// (docs/WIDGETS.md "Countdown").
+class WidgetCountdown {
+  final String goalId;
+  final String projectId;
+
+  /// The goal title, cut to [WidgetFocus.maxTextLength].
+  final String title;
+
+  /// The project name, cut the same way.
+  final String project;
+
+  /// ARGB (`0xAARRGGBB`), the app's project colour.
+  final int color;
+
+  /// `yyyy-MM-dd` (local day).
+  final String deadline;
+
+  /// Days left at the write time (`daysLeftUntil`), for readers that do not
+  /// recompute.
+  final int daysLeft;
+
+  const WidgetCountdown({
+    required this.goalId,
+    required this.projectId,
+    required this.title,
+    required this.project,
+    required this.color,
+    required this.deadline,
+    required this.daysLeft,
+  });
+
+  /// "37 days left" / "1 day left" / "Due today" at the write time.
+  String get text => countdownForDays(daysLeft);
+
+  /// Tap target: the goal's screen.
+  String get uri => WidgetConstants.goalUri(projectId, goalId);
+
+  Map<String, dynamic> toJson() => {
+    'goalId': goalId,
+    'projectId': projectId,
+    'title': title,
+    'project': project,
+    'color': color,
+    'colorHex':
+        '#${(color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+    'deadline': deadline,
+    'daysLeft': daysLeft,
+    'text': text,
+    'uri': uri,
+  };
+
+  static WidgetCountdown? fromJson(Map<String, dynamic> json) {
+    final goalId = json['goalId'], deadline = json['deadline'];
+    if (goalId is! String || deadline is! String) return null;
+    return WidgetCountdown(
+      goalId: goalId,
+      projectId: json['projectId'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      project: json['project'] as String? ?? '',
+      color: (json['color'] as num?)?.toInt() ?? 0xFF7C4DFF,
+      deadline: deadline,
+      daysLeft: (json['daysLeft'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// At most this many countdowns are written (soonest deadline first).
+  static const maxCount = 3;
+}
+
+/// The `countdowns` of the snapshot: [countdownGoals] (active goals, not
+/// done, non-archived project, deadline today or later, soonest first), at
+/// most [WidgetCountdown.maxCount]. Empty without data.
+List<WidgetCountdown> buildWidgetCountdowns(
+  ProjectsData? data,
+  DateTime today,
+) {
+  if (data == null) return const [];
+  String cut(String s) {
+    final t = s.trim();
+    if (t.length <= WidgetFocus.maxTextLength) return t;
+    return '${t.substring(0, WidgetFocus.maxTextLength - 1)}…';
+  }
+
+  return [
+    for (final g in countdownGoals(data, today).take(WidgetCountdown.maxCount))
+      WidgetCountdown(
+        goalId: g.id,
+        projectId: g.projectId,
+        title: cut(g.title),
+        project: cut(data.project(g.projectId)?.name ?? ''),
+        color: projectColor(g.projectId).toARGB32(),
+        deadline: dateKey(g.deadline),
+        daysLeft: daysLeftUntil(g.deadline, today)!,
+      ),
+  ];
+}
+
 /// The whole widget payload, stored as one JSON string under
 /// [WidgetConstants.snapshotKey].
 class WidgetSnapshot {
@@ -185,6 +288,11 @@ class WidgetSnapshot {
   /// written by an app before schema version 2).
   final WidgetFocus? focus;
 
+  /// v4: the days left to the active goals' dates (at most
+  /// [WidgetCountdown.maxCount], soonest first); empty when signed out and
+  /// in older snapshots.
+  final List<WidgetCountdown> countdowns;
+
   const WidgetSnapshot({
     this.version = WidgetConstants.snapshotSchemaVersion,
     required this.date,
@@ -194,6 +302,7 @@ class WidgetSnapshot {
     this.quote,
     this.upcoming = const [],
     this.focus,
+    this.countdowns = const [],
   });
 
   /// How many coming days the app precomputes (covers a phone left alone
@@ -212,6 +321,7 @@ class WidgetSnapshot {
     List<WidgetUpcomingDay>? upcoming,
     WidgetFocus? focus,
     bool clearFocus = false,
+    List<WidgetCountdown>? countdowns,
   }) => WidgetSnapshot(
     version: version,
     date: date ?? this.date,
@@ -221,6 +331,7 @@ class WidgetSnapshot {
     quote: clearQuote ? null : (quote ?? this.quote),
     upcoming: upcoming ?? this.upcoming,
     focus: clearFocus ? null : (focus ?? this.focus),
+    countdowns: countdowns ?? this.countdowns,
   );
 
   /// This snapshot moved to the local day [todayKey] (`yyyy-MM-dd`) from
@@ -237,7 +348,12 @@ class WidgetSnapshot {
         if (u.date.compareTo(todayKey) > 0) u,
     ];
     if (state == WidgetSnapshotState.signedOut) {
-      return copyWith(date: todayKey, habits: const [], upcoming: const []);
+      return copyWith(
+        date: todayKey,
+        habits: const [],
+        upcoming: const [],
+        countdowns: const [],
+      );
     }
     final entry = upcoming.where((u) => u.date == todayKey).firstOrNull;
     final habits = entry != null
@@ -264,6 +380,7 @@ class WidgetSnapshot {
     'quote': quote?.toJson(),
     'upcoming': [for (final u in upcoming) u.toJson()],
     'focus': focus?.toJson(),
+    'countdowns': [for (final c in countdowns) c.toJson()],
   };
 
   String encode() => jsonEncode(toJson());
@@ -289,6 +406,10 @@ class WidgetSnapshot {
     focus: json['focus'] is Map
         ? WidgetFocus.fromJson(Map<String, dynamic>.from(json['focus'] as Map))
         : null,
+    countdowns: [
+      for (final c in (json['countdowns'] as List? ?? const []))
+        if (c is Map) ?WidgetCountdown.fromJson(Map<String, dynamic>.from(c)),
+    ],
   );
 
   /// Parses [raw]; `null` if it is missing or unreadable.
@@ -307,18 +428,24 @@ class WidgetSnapshot {
   bool sameContentAs(WidgetSnapshot other) =>
       _contentKey() == other._contentKey();
 
-  /// Whether everything but [focus] (and [generatedAt]) is the same: the
-  /// habit and quote widgets need no refresh.
+  /// Whether everything but [focus] and [countdowns] (and [generatedAt])
+  /// is the same: the habit and quote widgets need no refresh.
   bool sameContentExceptFocusAs(WidgetSnapshot other) =>
       _contentKey(withFocus: false) == other._contentKey(withFocus: false);
 
-  /// Whether [focus] is the same: the Focus widget needs no refresh.
+  /// Whether [focus] and [countdowns] (both shown by the Focus widget) are
+  /// the same: the Focus widget needs no refresh.
   bool sameFocusAs(WidgetSnapshot other) =>
-      jsonEncode(focus?.toJson()) == jsonEncode(other.focus?.toJson());
+      jsonEncode([focus?.toJson(), toJson()['countdowns']]) ==
+      jsonEncode([other.focus?.toJson(), other.toJson()['countdowns']]);
 
   String _contentKey({bool withFocus = true}) {
     final json = toJson()..remove('generatedAt');
-    if (!withFocus) json.remove('focus');
+    if (!withFocus) {
+      json
+        ..remove('focus')
+        ..remove('countdowns');
+    }
     return jsonEncode(json);
   }
 }
@@ -333,7 +460,8 @@ class WidgetSnapshot {
 /// [allHabits] is given, the due habits of the next
 /// [WidgetSnapshot.upcomingDayCount] days are precomputed from it and [log]
 /// (`upcoming`), so the snapshot can roll over without the app. [focus]
-/// (see `buildWidgetFocus`) is only written when signed in.
+/// (see `buildWidgetFocus`) and [countdowns] (see [buildWidgetCountdowns])
+/// are only written when signed in.
 WidgetSnapshot buildWidgetSnapshot({
   required bool signedIn,
   required DateTime today,
@@ -343,6 +471,7 @@ WidgetSnapshot buildWidgetSnapshot({
   DateTime? quoteDay,
   Iterable<Habit>? allHabits,
   WidgetFocus? focus,
+  List<WidgetCountdown> countdowns = const [],
   required DateTime now,
 }) {
   final day = dateOnly(today);
@@ -379,6 +508,7 @@ WidgetSnapshot buildWidgetSnapshot({
     habits: habits,
     quote: widgetQuote,
     focus: focus,
+    countdowns: countdowns,
     upcoming: all == null
         ? const []
         : [
