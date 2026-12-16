@@ -343,7 +343,20 @@ void main() {
       ]);
       // The goal's screen shows what was created.
       expect(find.byType(GoalEditorScreen), findsOneWidget);
+      // (The progress card now sits at the top, so scroll to the lists.)
+      final list = find
+          .descendant(
+            of: find.byKey(const ValueKey('goal-editor-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(find.text('5 takes'), 200, scrollable: list);
       expect(find.text('5 takes'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Thumbnail Fridays'),
+        200,
+        scrollable: list,
+      );
       expect(find.text('Thumbnail Fridays'), findsOneWidget);
     });
 

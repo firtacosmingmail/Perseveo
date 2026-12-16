@@ -16,6 +16,20 @@ abstract final class AnalyticsEvents {
   static const missedBlockChoice = 'missed_block_choice';
   static const planExported = 'plan_exported';
   static const accountDeleted = 'account_deleted';
+  static const progressViewOpened = 'progress_view_opened';
+}
+
+/// Where the goal's progress view (countdown, sessions done, hours bank on
+/// the goal screen) was opened from.
+enum ProgressViewSource {
+  /// A goal's progress card on the Today tab.
+  today,
+
+  /// The goal screen opened any other way (Goals tab, project screen).
+  goal,
+
+  /// The countdown line of the Focus widget.
+  widgetTap,
 }
 
 /// How the user signed in or up.
@@ -98,6 +112,12 @@ extension AnalyticsEventsX on Analytics {
   void planExported() => capture(AnalyticsEvents.planExported);
 
   void accountDeleted() => capture(AnalyticsEvents.accountDeleted);
+
+  /// [where]: `today`, `goal` or `widget_tap`.
+  void progressViewOpened(ProgressViewSource where) => capture(
+    AnalyticsEvents.progressViewOpened,
+    {'where': _snake(where.name)},
+  );
 }
 
 /// `letGo` → `let_go`.

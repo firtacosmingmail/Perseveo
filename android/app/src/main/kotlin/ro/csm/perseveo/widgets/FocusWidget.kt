@@ -58,18 +58,21 @@ class FocusWidget : GlanceAppWidget() {
 
     override val stateDefinition = HomeWidgetGlanceStateDefinition()
 
-    override val sizeMode = SizeMode.Responsive(setOf(ROW_NARROW, ROW, SMALL, MEDIUM))
+    override val sizeMode = SizeMode.Responsive(setOf(ROW_NARROW, ROW, SMALL, MEDIUM, TALL_SMALL, TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
             val snapshot = FocusSnapshot.parse(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))
-            FocusContentView(snapshot.contentAt(System.currentTimeMillis()))
+            FocusContentView(
+                snapshot.contentAt(System.currentTimeMillis()),
+                snapshot.countdownOn(LocalDate.now()),
+            )
         }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { FocusContentView(sample()) }
+        provideContent { FocusContentView(sample(), null) }
     }
 
     companion object {
@@ -80,6 +83,11 @@ class FocusWidget : GlanceAppWidget() {
         /** Resized to two rows or more: the stacked layout. */
         val SMALL = DpSize(110.dp, 110.dp)
         val MEDIUM = DpSize(250.dp, 110.dp)
+
+        /** From this height (three rows) the stacked layout adds the goal countdown line. */
+        val TALL_HEIGHT = 150.dp
+        val TALL_SMALL = DpSize(110.dp, TALL_HEIGHT)
+        val TALL = DpSize(250.dp, TALL_HEIGHT)
 
         fun sample(nowMs: Long = System.currentTimeMillis()) = FocusSnapshot.Content.Running(
             FocusSnapshot.Session(
@@ -94,8 +102,17 @@ class FocusWidget : GlanceAppWidget() {
     }
 }
 
+/**
+ * [countdown]: the active goal's date and the days left (snapshot v4),
+ * shown as a last line that opens the goal's screen in the stacked layout
+ * when it has room (three rows, or the short empty state); `null` hides it.
+ * The one-row layout never shows it.
+ */
 @Composable
-private fun FocusContentView(content: FocusSnapshot.Content) {
+private fun FocusContentView(
+    content: FocusSnapshot.Content,
+    countdown: Pair<FocusSnapshot.Countdown, Long>?,
+) {
     val context = LocalContext.current
     val size = LocalSize.current
     val compact = size.height < FocusWidget.SMALL.height
@@ -213,8 +230,27 @@ private fun FocusContentView(content: FocusSnapshot.Content) {
                     }
                 }
             }
+            // Two rows are already full with a session; the line needs three
+            // (or the short empty state).
+            val room = size.height >= FocusWidget.TALL_HEIGHT || content is FocusSnapshot.Content.Empty
+            if (countdown != null && room && content !is FocusSnapshot.Content.SignedOut) {
+                CountdownLine(context, countdown.first, countdown.second, small)
+            }
         }
     }
+}
+
+/** "37 days left · Exam", tinted with the goal's project colour; opens the goal. */
+@Composable
+private fun CountdownLine(context: Context, c: FocusSnapshot.Countdown, daysLeft: Long, small: Boolean) {
+    Spacer(GlanceModifier.height(4.dp))
+    val text = FocusSnapshot.countdownText(daysLeft)
+    Text(
+        text = if (small || c.title.isBlank()) text else "$text · ${c.title}",
+        style = TextStyle(color = WidgetColors.fixed(c.color), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+        maxLines = 1,
+        modifier = GlanceModifier.clickable(openAppAction(context, c.uri)),
+    )
 }
 
 /**

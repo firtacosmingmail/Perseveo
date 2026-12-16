@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../domain/goal_progress.dart';
 import '../domain/overlap.dart';
 import '../models/project.dart';
 import '../models/session.dart';
@@ -168,7 +169,7 @@ class _ArchivedBanner extends ConsumerWidget {
 
 /// `Due in 3 days`, `Due today`, `2 days overdue`.
 String deadlineText(DateTime deadline, DateTime today) {
-  final days = daysBetween(today, deadline);
+  final days = daysLeftUntil(deadline, today)!;
   if (days == 0) return 'Due today';
   if (days == 1) return 'Due tomorrow';
   if (days > 1) return 'Due in $days days';

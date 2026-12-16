@@ -84,6 +84,54 @@ private struct Lenient<T: Decodable>: Decodable {
 private struct FocusRootSnapshot: Decodable {
   let state: String?
   let focus: FocusSnapshot?
+  /// Snapshot v4: the active goals' dates, soonest first (absent before).
+  let countdowns: [Lenient<CountdownJSON>]?
+}
+
+/// One `countdowns` entry (docs/WIDGETS.md › Countdown).
+private struct CountdownJSON: Decodable {
+  let goalId: String?
+  let projectId: String?
+  let title: String?
+  let color: Int64?
+  let deadline: String?
+}
+
+/// The goal countdown line: "37 days left · Exam".
+struct FocusCountdown: Hashable {
+  let title: String
+  let color: Int64?
+  let url: URL?
+  let daysLeft: Int
+
+  /// Same copy as the app (`countdownForDays`).
+  var text: String {
+    if daysLeft > 1 { return "\(daysLeft) days left" }
+    if daysLeft == 1 { return "1 day left" }
+    if daysLeft == 0 { return "Due today" }
+    return "The date has passed"
+  }
+
+  /// The first goal whose date is not past on [date]'s local day, so the
+  /// line rolls over at midnight without the app; `nil` when there is none.
+  fileprivate static func from(_ root: FocusRootSnapshot?, at date: Date) -> FocusCountdown? {
+    guard let root, root.state == WidgetConstants.stateOk || root.state == WidgetConstants.stateNoHabits
+    else { return nil }
+    let cal = Calendar.current
+    let today = cal.startOfDay(for: date)
+    for entry in root.countdowns ?? [] {
+      guard let c = entry.value, let goalId = c.goalId, let raw = c.deadline else { continue }
+      let parts = raw.split(separator: "-").compactMap { Int($0) }
+      guard parts.count == 3,
+        let deadline = cal.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])),
+        let days = cal.dateComponents([.day], from: today, to: cal.startOfDay(for: deadline)).day,
+        days >= 0
+      else { continue }
+      let url = URL(string: "perseveo://projects/\(c.projectId ?? "")/goals/\(goalId)")
+      return FocusCountdown(title: c.title ?? "", color: c.color, url: url, daysLeft: days)
+    }
+    return nil
+  }
 }
 
 enum FocusSnapshotStore {
@@ -180,6 +228,8 @@ enum FocusContent: Hashable {
 struct FocusEntry: TimelineEntry {
   let date: Date
   let content: FocusContent
+  /// The goal countdown line (snapshot v4), `nil` when hidden.
+  var countdown: FocusCountdown? = nil
 }
 
 struct FocusProvider: TimelineProvider {
@@ -194,7 +244,9 @@ struct FocusProvider: TimelineProvider {
       completion(FocusEntry(date: now, content: .sample))
       return
     }
-    completion(FocusEntry(date: now, content: .from(root, at: now)))
+    completion(
+      FocusEntry(
+        date: now, content: .from(root, at: now), countdown: .from(root, at: now)))
   }
 
   /// Entries now, at the session's planned end and phase ends (work /
@@ -206,7 +258,9 @@ struct FocusProvider: TimelineProvider {
     let root = FocusSnapshotStore.load()
     let midnight = Calendar.current.nextMidnight(after: now)
     let moments = Array(Set([now, midnight] + FocusContent.changes(root, after: now))).sorted()
-    let entries = moments.map { FocusEntry(date: $0, content: .from(root, at: $0)) }
+    let entries = moments.map {
+      FocusEntry(date: $0, content: .from(root, at: $0), countdown: .from(root, at: $0))
+    }
     completion(Timeline(entries: entries, policy: .atEnd))
   }
 }
@@ -325,7 +379,8 @@ struct FocusWidgetView: View {
         Text(small ? "Plan a time block in a project." : "Plan a time block in a project to see it here.")
           .font(.caption)
           .foregroundStyle(.secondary)
-          .lineLimit(2)
+          .lineLimit(entry.countdown == nil ? 2 : 1)
+        countdownLine
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     case .running(let s, let phase):
@@ -354,8 +409,26 @@ struct FocusWidgetView: View {
               .foregroundStyle(.secondary)
           }
         }
+        if !small { countdownLine }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+  }
+
+  /// "37 days left · Exam" in the goal's project colour. Medium: a link to
+  /// the goal's screen (small widgets only have the whole-widget URL).
+  @ViewBuilder
+  private var countdownLine: some View {
+    if let c = entry.countdown {
+      let label = Text(small || c.title.isEmpty ? c.text : "\(c.text) · \(c.title)")
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(focusTint(c.color))
+        .lineLimit(1)
+      if !small, let url = c.url {
+        Link(destination: url) { label }
+      } else {
+        label
+      }
     }
   }
 
@@ -412,6 +485,7 @@ struct FocusWidgetView: View {
           Text(status)
             .font(.caption)
             .foregroundStyle(.secondary)
+          countdownLine
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .layoutPriority(1)
