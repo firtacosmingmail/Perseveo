@@ -191,7 +191,7 @@ class _ShrinkPlanSheetState extends ConsumerState<ShrinkPlanSheet> {
                   width: 6,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: projectColor(project.id),
+                    color: projectColor(project.id, project.colorValue),
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),

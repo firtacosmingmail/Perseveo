@@ -344,7 +344,7 @@ WorkSplitSnapshot buildWorkSplitSnapshot({
       return projects[id] ??= WorkSplitProject(
         id: id,
         name: _cut(p.name),
-        color: projectColor(id).toARGB32(),
+        color: projectColor(id, p.colorValue).toARGB32(),
       );
     }
 

@@ -16,6 +16,7 @@ import 'package:habit_quest/features/onboarding/domain/onboarding_options.dart';
 import 'package:habit_quest/features/onboarding/models/onboarding_draft.dart';
 import 'package:habit_quest/features/onboarding/onboarding_providers.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/domain/project_palette.dart';
 import 'package:habit_quest/features/projects/models/clock_time.dart';
 import 'package:habit_quest/features/projects/models/project.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
@@ -135,6 +136,20 @@ void main() {
     await tap(tester, 'welcome-type-creative');
     await type(tester, 'welcome-title', 'Finish my novel');
     expect(nextEnabled(tester), isTrue);
+    // The project colour: the default (the first, nothing used yet) is
+    // selected; picking another keeps every chip's size.
+    bool colorSelected(int i) => tester
+        .widget<ChoiceChip>(find.byKey(ValueKey('welcome-color-$i')))
+        .selected;
+    expect(colorSelected(0), isTrue);
+    final ocean = find.byKey(const ValueKey('welcome-color-4'));
+    await tester.ensureVisible(ocean);
+    await tester.pumpAndSettle();
+    final oceanRect = tester.getRect(ocean);
+    await tap(tester, 'welcome-color-4');
+    expect(colorSelected(4), isTrue);
+    expect(colorSelected(0), isFalse);
+    expect(tester.getRect(ocean), oceanRect);
     await tap(tester, 'welcome-next');
 
     // 2. By when.
@@ -209,6 +224,7 @@ void main() {
     final d = repo.getData();
     final p = d.projects.single;
     expect(p.name, 'Finish my novel');
+    expect(p.colorValue, ProjectPalette.swatches[4].value);
     final g = d.goalsOf(p.id).single;
     expect(g.title, 'Finish my novel');
     expect(g.deadline, DateTime(2027, 1, 1));
@@ -238,6 +254,86 @@ void main() {
     );
     // The week-2 re-check counts from the end of setup.
     expect(reminderStore.recheck.setupAt, _now);
+  });
+
+  testWidgets('project colour: the next unused one by default; the choice '
+      'survives leaving and is saved', (tester) async {
+    // "Work" exists, with the colour derived from its id.
+    final repo = InMemoryProjectRepository(
+      seed: workBlock({2}, const ClockTime(9, 0), const ClockTime(10, 0)),
+    );
+    final c = await pumpApp(tester, repo: repo);
+    final used = ProjectPalette.fallback('work').toARGB32();
+    final values = [for (final s in ProjectPalette.swatches) s.value];
+    final expected = values.firstWhere((v) => v != used);
+    bool colorSelected(int i) => tester
+        .widget<ChoiceChip>(find.byKey(ValueKey('welcome-color-$i')))
+        .selected;
+    expect(find.text('Project colour'), findsOneWidget);
+    expect(colorSelected(values.indexOf(expected)), isTrue);
+    expect(colorSelected(values.indexOf(used)), isFalse);
+
+    // Without a choice the draft keeps none (the default is applied when
+    // the project is made); a choice is kept in the draft.
+    expect(c.read(onboardingDraftProvider).projectColor, isNull);
+    await tap(tester, 'welcome-color-10');
+    expect(c.read(onboardingDraftProvider).projectColor, values[10]);
+    expect(store.draft('test-user')!.projectColor, values[10]);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('the colour row lays out on a small phone '
+        '(${dark ? 'dark' : 'light'})', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = dark
+          ? Brightness.dark
+          : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pumpApp(
+        tester,
+        physicalSize: const Size(320, 568),
+        pixelRatio: 1,
+      );
+      final last = find.byKey(
+        ValueKey('welcome-color-${ProjectPalette.swatches.length - 1}'),
+      );
+      await tester.scrollUntilVisible(
+        last,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final rect = tester.getRect(last);
+      expect(rect.right, lessThanOrEqualTo(320));
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(last).selected, isTrue);
+    });
+  }
+
+  testWidgets('the wizard project gets the default colour when none was '
+      'picked', (tester) async {
+    final repo = InMemoryProjectRepository();
+    store.saveDraft(
+      'test-user',
+      OnboardingDraft(
+        step: OnboardingDraft.lastStep,
+        goalTitle: 'Run a 10k',
+        deadline: DateTime(2027, 3, 1),
+        weekdays: const {1, 3},
+        partOfDay: PartOfDay.evening,
+        tasks: const ['Buy shoes'],
+      ),
+    );
+    await pumpApp(tester, repo: repo);
+    await tap(tester, 'welcome-allow-notifications');
+    await tap(tester, 'reminder-test-got-it');
+    await tap(tester, 'welcome-finish');
+    expect(
+      repo.getData().projects.single.colorValue,
+      ProjectPalette.swatches.first.value,
+    );
   });
 
   group('reminder check on the last step', () {

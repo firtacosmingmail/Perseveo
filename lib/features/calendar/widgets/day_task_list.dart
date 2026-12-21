@@ -77,7 +77,7 @@ class _TaskTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final goal = data.goal(task.goalId)!;
     final project = data.project(goal.projectId);
-    final color = projectColor(goal.projectId);
+    final color = projectColor(goal.projectId, project?.colorValue);
     return Card(
       key: ValueKey('calendar-task-${task.id}'),
       clipBehavior: Clip.antiAlias,

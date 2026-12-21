@@ -16,6 +16,7 @@ import '../../projects/notifications/project_notifications_providers.dart';
 import '../../projects/models/clock_time.dart';
 import '../../projects/models/time_block.dart';
 import '../../projects/projects_providers.dart';
+import '../../projects/ui/widgets/project_color_picker.dart';
 import '../../projects/ui/widgets/project_widgets.dart';
 import '../domain/block_proposal.dart';
 import '../domain/onboarding_options.dart';
@@ -275,6 +276,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             obstacles: d.obstacles,
             obstacleNote: d.obstacleNote,
             helps: d.helps,
+            colorValue: d.projectColor,
           );
       await ref.read(onboardingDraftProvider.notifier).complete();
       // Reminders are on: the week-2 re-check counts from now.
@@ -513,6 +515,18 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             hintText: 'Same as the goal if left empty',
             prefixIcon: Icon(Icons.rocket_launch_rounded),
           ),
+        ),
+      ),
+      const _Label('Project colour'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: ProjectColorPicker(
+          key: const ValueKey('welcome-color'),
+          keyPrefix: 'welcome-color',
+          // Until one is picked: the default the project will get.
+          selectedValue: d.projectColor ??
+              ref.read(projectServiceProvider).nextProjectColor(),
+          onSelected: (v) => _update((x) => x.copyWith(projectColor: () => v)),
         ),
       ),
     ],

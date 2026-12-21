@@ -28,6 +28,8 @@ export interface ProjectRow extends Server {
   id: string;
   name: string;
   archived: boolean;
+  /** Absent in the row sent to upsert = keep the stored colour (older app). */
+  color?: number | string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -140,6 +142,8 @@ export function projectToRow(p: Project): ProjectRow {
     id: p.id,
     name: p.name,
     archived: p.archived,
+    // The colour key only when the client sent it (absent = keep stored).
+    ...(p.color === undefined ? {} : { color: p.color }),
     created_at: p.createdAt,
     updated_at: p.updatedAt,
     deleted_at: p.deletedAt,
@@ -151,6 +155,8 @@ export function rowToProject(r: ProjectRow): Project {
     id: r.id,
     name: r.name,
     archived: r.archived,
+    // bigint may come back as a string from PostgREST; null = none.
+    color: r.color === null || r.color === undefined ? null : Number(r.color),
     createdAt: toIsoMillis(r.created_at),
     updatedAt: toIsoMillis(r.updated_at),
     deletedAt: tsOrNull(r.deleted_at),

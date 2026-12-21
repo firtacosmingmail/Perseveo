@@ -149,7 +149,7 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
         ref.read(projectServiceProvider).data;
     final now = ref.watch(clockProvider)();
     final project = data.project(s.projectId);
-    final color = projectColor(s.projectId);
+    final color = projectColor(s.projectId, project?.colorValue);
     final title = s.label ?? project?.name ?? 'Your block';
     final slots = freeSlotsThisWeek(data, s, now: now);
     final conflict = widget.forConflict;

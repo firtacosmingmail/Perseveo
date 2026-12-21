@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_quest/features/calendar/calendar_screen.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/domain/project_palette.dart';
 import 'package:habit_quest/features/projects/models/plan_task.dart';
 import 'package:habit_quest/features/projects/models/session.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
@@ -610,6 +611,85 @@ void main() {
         greaterThan(a.width * 1.5),
       );
     });
+
+    for (final dark in [false, true]) {
+      testWidgets('blocks are drawn in each project\'s chosen colour, also '
+          'side by side, with readable text; a colour change redraws them '
+          '(small phone, ${dark ? 'dark' : 'light'})', (tester) async {
+        const slate = Color(0xFF64748B), sunshine = Color(0xFFFFC93C);
+        const emerald = Color(0xFF13A07A);
+        tester.platformDispatcher.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final c = await pump(
+          tester,
+          size: const Size(320, 568),
+          seed: () => seededRepo(
+            extraBlocks: [
+              weekly(
+                'o1',
+                projectId: 'p2',
+                label: 'Overlap',
+                days: {3},
+                start: '11:00',
+                end: '12:00',
+                created: createdOn(2026, 11, 1),
+              ),
+            ],
+          ),
+        );
+        expect(
+          Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+          dark ? Brightness.dark : Brightness.light,
+        );
+        final service = c.read(projectServiceProvider);
+        await service.setProjectColor('p1', slate.toARGB32());
+        await service.setProjectColor('p2', sunshine.toARGB32());
+        await openWorkSplit(tester);
+
+        Color fill(Finder f) => tester.widget<Material>(f).color!;
+        // Not attended yet: the colour at 82 %.
+        expect(fill(block('a1', '2026-11-18')), slate.withValues(alpha: 0.82));
+        expect(
+          fill(block('o1', '2026-11-18')),
+          sunshine.withValues(alpha: 0.82),
+        );
+        expectSideBySide(
+          tester.getRect(block('a1', '2026-11-18')),
+          tester.getRect(block('o1', '2026-11-18')),
+        );
+        // The label contrasts with the fill (white on slate, dark on
+        // sunshine).
+        Color textOn(Finder f, String text) => tester
+            .widget<Text>(find.descendant(of: f, matching: find.text(text)))
+            .style!
+            .color!;
+        final surface = Theme.of(
+          tester.element(block('a1', '2026-11-18')),
+        ).colorScheme.surface;
+        for (final (f, text) in [
+          (block('a1', '2026-11-18'), 'Filming'),
+          (block('o1', '2026-11-18'), 'Overlap'),
+        ]) {
+          final bg = Color.alphaBlend(fill(f), surface);
+          expect(
+            ProjectPalette.contrast(textOn(f, text), bg),
+            greaterThanOrEqualTo(3.0),
+            reason: text,
+          );
+        }
+        expect(tester.takeException(), isNull);
+
+        // Changing the colour redraws the blocks.
+        await service.setProjectColor('p1', emerald.toARGB32());
+        await tester.pumpAndSettle();
+        expect(
+          fill(block('a1', '2026-11-18')),
+          emerald.withValues(alpha: 0.82),
+        );
+      });
+    }
 
     testWidgets('expand buttons reveal hours; Reset and week change collapse', (
       tester,

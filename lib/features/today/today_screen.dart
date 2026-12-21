@@ -142,7 +142,7 @@ class _TodayList extends ConsumerWidget {
           for (final p in goalProgress)
             TodayGoalProgressTile(
               progress: p,
-              color: projectColor(p.goal.projectId),
+              color: projectColorIn(data, p.goal.projectId),
               onTap: () => context.push(
                 AppRoutes.goalEditor(
                   p.goal.projectId,
@@ -385,7 +385,7 @@ class _NowCard extends StatelessWidget {
         title: 'Nothing scheduled right now. Take a breather.',
       );
     }
-    final color = projectColor(s.projectId);
+    final color = projectColorIn(data, s.projectId);
     return Card(
       key: ValueKey('today-now-${s.key}'),
       child: Padding(
@@ -453,7 +453,7 @@ class _NextBlockCard extends StatelessWidget {
         key: ValueKey('today-next-block-${s.key}'),
         session: s,
         title: _sessionTitle(s, data),
-        color: projectColor(s.projectId),
+        color: projectColorIn(data, s.projectId),
         canAttend: true,
       );
     }

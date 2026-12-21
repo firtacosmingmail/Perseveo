@@ -26,6 +26,10 @@ class OnboardingDraft {
   /// Step 1 (optional): the project's name; blank = the goal title.
   final String projectName;
 
+  /// Step 1: the project colour the user picked (ARGB); `null` = the
+  /// default, the next unused palette colour (`ProjectPalette.nextDefault`).
+  final int? projectColor;
+
   /// Step 2 (date-only).
   final DateTime? deadline;
 
@@ -69,6 +73,7 @@ class OnboardingDraft {
     this.goalType,
     this.goalTitle = '',
     this.projectName = '',
+    this.projectColor,
     this.deadline,
     this.obstacles = const [],
     this.obstacleNote = '',
@@ -154,6 +159,7 @@ class OnboardingDraft {
     String? Function()? goalType,
     String? goalTitle,
     String? projectName,
+    int? Function()? projectColor,
     DateTime? Function()? deadline,
     List<String>? obstacles,
     String? obstacleNote,
@@ -171,6 +177,7 @@ class OnboardingDraft {
     goalType: goalType != null ? goalType() : this.goalType,
     goalTitle: goalTitle ?? this.goalTitle,
     projectName: projectName ?? this.projectName,
+    projectColor: projectColor != null ? projectColor() : this.projectColor,
     deadline: deadline != null ? deadline() : this.deadline,
     obstacles: obstacles ?? this.obstacles,
     obstacleNote: obstacleNote ?? this.obstacleNote,
@@ -191,6 +198,7 @@ class OnboardingDraft {
     'goalType': goalType,
     'goalTitle': goalTitle,
     'projectName': projectName,
+    'projectColor': projectColor,
     'deadline': deadline == null ? null : dateKey(deadline!),
     'obstacles': obstacles,
     'obstacleNote': obstacleNote,
@@ -234,6 +242,7 @@ class OnboardingDraft {
       goalType: j['goalType'] as String?,
       goalTitle: j['goalTitle'] as String? ?? '',
       projectName: j['projectName'] as String? ?? '',
+      projectColor: j['projectColor'] is int ? j['projectColor'] as int : null,
       deadline: date(j['deadline']),
       obstacles: strings(j['obstacles']),
       obstacleNote: j['obstacleNote'] as String? ?? '',

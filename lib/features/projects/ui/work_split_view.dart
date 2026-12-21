@@ -18,6 +18,7 @@ import '../../../core/utils/dates.dart';
 import '../../../domain/providers.dart';
 import '../../focus/focus_providers.dart';
 import '../domain/missed_block.dart';
+import '../domain/project_palette.dart';
 import '../domain/sessions.dart';
 import '../models/projects_data.dart';
 import '../models/session.dart';
@@ -640,14 +641,14 @@ class _DayHeaders extends StatelessWidget {
 }
 
 /// A flag per day with deadlines (tooltip: the goals due).
-class _DeadlineMarker extends StatelessWidget {
+class _DeadlineMarker extends ConsumerWidget {
   final DateTime day;
   final List<Goal> goals;
 
   const _DeadlineMarker({required this.day, required this.goals});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final label = [
       for (final t in goals) 'Deadline: ${t.title}${t.isDone ? ' ✓' : ''}',
     ].join('\n');
@@ -663,7 +664,7 @@ class _DeadlineMarker extends StatelessWidget {
             Icon(
               Icons.flag_rounded,
               size: 16,
-              color: projectColor(goals.first.projectId),
+              color: watchProjectColor(ref, goals.first.projectId),
             ),
             if (goals.length > 1)
               Text(
@@ -956,7 +957,7 @@ Map<String, SessionLane> assignLanes(
 
 /// One time block: the project's colour, the block label (or project name) and the times; a ✓
 /// when attended. Keyed `session-block-<Session.key>`.
-class SessionBlock extends StatelessWidget {
+class SessionBlock extends ConsumerWidget {
   final Session session;
   final String title;
   final VoidCallback onTap;
@@ -969,13 +970,14 @@ class SessionBlock extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = projectColor(session.projectId);
-    final onColor =
-        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-        ? Colors.white
-        : const Color(0xFF1E1B2E);
+    final color = watchProjectColor(ref, session.projectId);
+    final fill = session.attended ? color : color.withValues(alpha: 0.82);
+    // White or near-black, whichever reads better on the fill as drawn.
+    final onColor = ProjectPalette.onColor(
+      Color.alphaBlend(fill, theme.colorScheme.surface),
+    );
     final times = '${session.startTime}–${session.endTime}';
     return Semantics(
       button: true,
@@ -985,7 +987,7 @@ class SessionBlock extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: ValueKey('session-block-${session.key}'),
-        color: session.attended ? color : color.withValues(alpha: 0.82),
+        color: fill,
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall / 2),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1082,7 +1084,7 @@ class _SessionSheet extends ConsumerWidget {
     final attended =
         data?.isAttended(timeBlockId, date) ?? fallback.attended;
     final project = data?.project(fallback.projectId);
-    final color = projectColor(fallback.projectId);
+    final color = projectColor(fallback.projectId, project?.colorValue);
     final title = fallback.label ?? project?.name ?? 'Project';
     return SafeArea(
       child: Padding(

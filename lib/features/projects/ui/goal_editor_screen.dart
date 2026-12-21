@@ -201,7 +201,7 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
     // Opened before the data arrived: load once it is there.
     if (_original == null && live?.value != null) _load(live!.value!);
 
-    final color = projectColor(widget.projectId);
+    final color = watchProjectColor(ref, widget.projectId);
     final progress = widget.goalId == null
         ? null
         : ref.watch(goalProgressProvider(widget.goalId!));

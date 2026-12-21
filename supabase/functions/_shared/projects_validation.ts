@@ -33,6 +33,7 @@ import {
   isPlainObject,
   isReminderTime,
   isUuid,
+  MAX_ARGB,
   MAX_NAME_LENGTH,
   timestampMillis,
   toIsoMillis,
@@ -151,12 +152,28 @@ function requireObject(body: unknown, what: string): JsonObject {
   return body;
 }
 
+/**
+ * A project's colour: `{}` when the key is absent (an older app, the server
+ * keeps the stored colour), `{ color: null }` for "none", else an integer
+ * ARGB value (0..4294967295).
+ */
+function projectColor(b: JsonObject): Pick<Project, "color"> {
+  if (b.color === undefined) return {};
+  const v = b.color;
+  if (v === null) return { color: null };
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > MAX_ARGB) {
+    throw invalidInput("color must be an integer ARGB value (0..4294967295) or null");
+  }
+  return { color: v };
+}
+
 export function validateProject(body: unknown, pathId?: string): Project {
   const b = requireObject(body, "Project");
   return {
     id: resolveUuid(b, pathId),
     name: text(b, "name"),
     archived: bool(b, "archived", false),
+    ...projectColor(b),
     createdAt: timestamp(b, "createdAt"),
     updatedAt: timestamp(b, "updatedAt"),
     deletedAt: optionalTimestamp(b, "deletedAt"),

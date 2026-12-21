@@ -10,6 +10,7 @@ import '../../../core/widgets/message_view.dart';
 import '../models/project.dart';
 import '../models/goal.dart';
 import '../projects_providers.dart';
+import 'widgets/project_color_picker.dart';
 import 'widgets/project_widgets.dart';
 
 /// Projects tab (`/projects`): active projects with their goals'
@@ -161,14 +162,15 @@ Future<bool> runProjectMenuAction(
   final service = ref.read(projectServiceProvider);
   switch (action) {
     case 'rename':
-      final name = await textDialog(
-        context,
-        title: 'Rename project',
-        label: 'Project name',
-        initial: project.name,
-        confirmLabel: 'Save',
+      final edited = await showDialog<({String name, int? color})>(
+        context: context,
+        builder: (_) => ProjectEditDialog(project: project),
       );
-      if (name != null) await service.renameProject(project.id, name);
+      if (edited != null) {
+        await service.updateProject(
+          project.copyWith(name: edited.name, colorValue: edited.color),
+        );
+      }
     case 'archive':
       await service.archiveProject(project.id);
     case 'unarchive':
@@ -216,7 +218,7 @@ class ProjectMenuButton extends ConsumerWidget {
           value: _ProjectMenu.rename,
           child: ListTile(
             leading: Icon(Icons.edit_rounded),
-            title: Text('Rename'),
+            title: Text('Name and colour'),
           ),
         ),
         if (project.archived)
@@ -259,7 +261,7 @@ class ProjectCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final color = projectColor(project.id);
+    final color = projectColor(project.id, project.colorValue);
     final goals =
         ref.watch(goalsOfProjectProvider(project.id)).value ?? const <Goal>[];
     final done = goals.where((t) => t.isDone).length;
@@ -271,49 +273,59 @@ class ProjectCard extends ConsumerWidget {
         onTap: () => context.push(AppRoutes.projectDetails(project.id)),
         child: Opacity(
           opacity: project.archived ? 0.7 : 1,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 4, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: color.withValues(alpha: 0.18),
-                      child: Icon(
-                        Icons.rocket_launch_rounded,
-                        color: color,
-                        size: 20,
+          // The project's colour as a stripe along the leading edge.
+          child: DecoratedBox(
+            key: ValueKey('project-card-accent-${project.id}'),
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: color, width: 6)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 4, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 18,
+                        backgroundColor: color.withValues(alpha: 0.18),
+                        child: Icon(
+                          Icons.rocket_launch_rounded,
+                          color: color,
+                          size: 20,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(project.name, style: theme.textTheme.titleLarge),
-                          Text(
-                            goals.isEmpty
-                                ? 'No goals yet'
-                                : '$done of ${goals.length} '
-                                      '${goals.length == 1 ? 'goal' : 'goals'} done',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              project.name,
+                              style: theme.textTheme.titleLarge,
                             ),
-                          ),
-                        ],
+                            Text(
+                              goals.isEmpty
+                                  ? 'No goals yet'
+                                  : '$done of ${goals.length} '
+                                        '${goals.length == 1 ? 'goal' : 'goals'} done',
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    ProjectMenuButton(project: project),
-                  ],
-                ),
-                for (final t in goals)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10, right: 12),
-                    child: _GoalProgressRow(goal: t, color: color),
+                      ProjectMenuButton(project: project),
+                    ],
                   ),
-              ],
+                  for (final t in goals)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, right: 12),
+                      child: _GoalProgressRow(goal: t, color: color),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

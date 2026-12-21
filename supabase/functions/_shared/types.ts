@@ -36,6 +36,12 @@ export interface Project {
   id: string;
   name: string;
   archived: boolean;
+  /**
+   * ARGB colour (0..4294967295) chosen by the user; null = none (the app
+   * derives one from the id). Absent on a write = keep the stored colour
+   * (an older app).
+   */
+  color?: number | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

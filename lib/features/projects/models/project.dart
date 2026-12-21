@@ -11,6 +11,12 @@ class Project {
   final String name;
   final bool archived;
 
+  /// The colour the user chose (ARGB, like `Habit.colorValue`), synced as
+  /// `color`. `null` for projects made before colours could be chosen: the
+  /// app then derives a stable colour from [id] (`ProjectPalette.of`), so
+  /// those projects keep the colour they always had.
+  final int? colorValue;
+
   /// Creation time (UTC).
   final DateTime createdAt;
 
@@ -24,6 +30,7 @@ class Project {
     required this.id,
     required this.name,
     this.archived = false,
+    this.colorValue,
     required DateTime createdAt,
     DateTime? updatedAt,
     DateTime? deletedAt,
@@ -36,6 +43,7 @@ class Project {
   Project copyWith({
     String? name,
     bool? archived,
+    int? colorValue,
     DateTime? updatedAt,
     DateTime? Function()? deletedAt,
   }) =>
@@ -43,15 +51,20 @@ class Project {
         id: id,
         name: name ?? this.name,
         archived: archived ?? this.archived,
+        colorValue: colorValue ?? this.colorValue,
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         deletedAt: deletedAt != null ? deletedAt() : this.deletedAt,
       );
 
+  /// The `color` key is written only when a colour was chosen: the server
+  /// keeps the stored colour when the key is absent, so a device holding a
+  /// copy without a colour never wipes one chosen elsewhere.
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'archived': archived,
+        if (colorValue != null) 'color': colorValue,
         'createdAt': formatTimestamp(createdAt),
         'updatedAt': formatTimestamp(updatedAt),
         'deletedAt': formatOptionalTimestamp(deletedAt),
@@ -61,6 +74,7 @@ class Project {
         id: json['id'] as String,
         name: json['name'] as String,
         archived: json['archived'] as bool? ?? false,
+        colorValue: (json['color'] as num?)?.toInt(),
         createdAt: DateTime.parse(json['createdAt'] as String),
         updatedAt: parseOptionalTimestamp(json['updatedAt']),
         deletedAt: parseOptionalTimestamp(json['deletedAt']),
@@ -73,11 +87,13 @@ class Project {
       other.id == id &&
       other.name == name &&
       other.archived == archived &&
+      other.colorValue == colorValue &&
       other.createdAt == createdAt &&
       other.deletedAt == deletedAt;
 
   @override
-  int get hashCode => Object.hash(id, name, archived, createdAt, deletedAt);
+  int get hashCode =>
+      Object.hash(id, name, archived, colorValue, createdAt, deletedAt);
 
   @override
   String toString() =>

@@ -296,7 +296,7 @@ class _NewGoalWizardScreenState extends ConsumerState<NewGoalWizardScreen> {
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectByIdProvider(widget.projectId)).value;
-    final color = projectColor(widget.projectId);
+    final color = projectColor(widget.projectId, project?.colorValue);
     final stepKey = ValueKey('wizard-step-$_step');
 
     return PopScope(

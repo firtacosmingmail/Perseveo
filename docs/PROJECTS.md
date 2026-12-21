@@ -251,6 +251,37 @@ Effect on sessions (`expandSessions` / `sessionsInRange`):
 * An override whose original day no longer has a session of the block (the
   schedule changed since) is ignored. Overrides are hidden with their block.
 
+## Project colour
+
+Each project has a colour (`Project.colorValue`, ARGB, synced as `color`;
+migration `20261221120000_project_color.sql`, supabase/API.md "Project").
+
+* **Palette** (`domain/project_palette.dart`): 12 swatches (Grape, Coral,
+  Mint, Tangerine, Ocean, Bubblegum, Lime, Sky, Lavender, Sunshine, Emerald,
+  Slate). Text on a swatch is white or near-black, whichever contrasts more
+  (`ProjectPalette.onColor`).
+* **Default**: a new project (the wizard or "Just a name") gets the
+  first swatch no live project shows yet, else the least used
+  (`ProjectPalette.nextDefault`).
+* **Older projects** have `colorValue == null` and keep the colour they
+  always had: the id hash over the first ten swatches
+  (`ProjectPalette.fallback`). Renaming one does not store a colour; picking
+  one does.
+* **Choosing**: wizard step 1 ("Project colour", chips) and the project menu
+  › "Name and colour". Both use the shared `ChoiceChip` look (no checkmark,
+  the same size selected or not).
+* **Where it shows**: the project list card (stripe, icon, progress bars),
+  the project screen (`projectTheme`: tinted app bar, primary, FAB, chips,
+  progress), the Week view and project work split blocks (side by side too),
+  the Today "What to do now" / "Next block" cards and "Toward the date"
+  tiles, the overlap and missed-block sheets, the session sheet, and the
+  home-screen widgets (`colorHex` in both snapshots; a colour change is a
+  projects data change, so both snapshots are rewritten and the widgets
+  refresh).
+* **Sync**: the app sends `color` only when set. The server keeps the
+  stored colour when a write omits it (apps older than the migration), so
+  an old app renaming a project never wipes its colour.
+
 ## Missed blocks (`FF_MISSED_BLOCK`)
 
 **The missed rule** (`isMissedSession`, pure, the clock is a parameter): a
@@ -523,6 +554,7 @@ camelCase keys, timestamps as ISO-8601 UTC strings with `Z`
 ```jsonc
 // Project
 { "id": "7b0e…", "name": "Content business", "archived": false,
+  "color": 4286336511, // ARGB; absent when none (see "Project colour")
   "createdAt": "2026-11-01T08:00:00.000Z", "updatedAt": "2026-11-01T08:00:00.000Z",
   "deletedAt": null }
 

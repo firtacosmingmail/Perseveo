@@ -235,7 +235,7 @@ class _ConflictSession extends StatelessWidget {
             height: 40,
             margin: const EdgeInsets.only(top: 2),
             decoration: BoxDecoration(
-              color: projectColor(s.projectId),
+              color: projectColor(s.projectId, project?.colorValue),
               borderRadius: BorderRadius.circular(99),
             ),
           ),

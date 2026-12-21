@@ -16,31 +16,90 @@ import '../../../../core/utils/dates.dart';
 import '../../../focus/focus_providers.dart';
 import '../../../habits/widgets/check_in_button.dart';
 import '../../domain/overlap.dart';
+import '../../domain/project_palette.dart';
+import '../../models/projects_data.dart';
 import '../../models/session.dart';
 import '../../models/goal.dart';
 import '../../projects_providers.dart';
 
-/// A stable, bright colour per project (derived from its id, so it is the
-/// same on every device and platform; projects have no stored colour).
-Color projectColor(String projectId) {
-  const colors = [
-    Color(0xFF7C4DFF), // grape
-    Color(0xFFFF6B6B), // coral
-    Color(0xFF2EC4B6), // mint
-    Color(0xFFFF8C42), // tangerine
-    Color(0xFF4361EE), // ocean
-    Color(0xFFF15BB5), // bubblegum
-    Color(0xFF8AC926), // lime
-    Color(0xFF4CC9F0), // sky
-    Color(0xFFC77DFF), // lavender
-    Color(0xFFFFC93C), // sunshine
-  ];
-  var h = 0;
-  for (final c in projectId.codeUnits) {
-    h = (h * 31 + c) & 0x7fffffff;
-  }
-  return colors[h % colors.length];
+/// The colour of a project: its stored [colorValue] (chosen in the wizard
+/// or the edit sheet) or, for projects made before colours could be
+/// chosen, the stable colour derived from its id ([ProjectPalette]).
+/// Widgets use [watchProjectColor], which looks the project up.
+Color projectColor(String projectId, [int? colorValue]) =>
+    ProjectPalette.resolve(projectId, colorValue);
+
+/// The colour of [projectId] as stored in [data] (derived from the id when
+/// the project has no colour or is not in [data]).
+Color projectColorIn(ProjectsData data, String projectId) =>
+    projectColor(projectId, data.project(projectId)?.colorValue);
+
+/// The app bar / header tint of a project screen: the project [color] at
+/// low opacity over the theme's background, so the app bar's own
+/// foreground (onSurface) keeps its contrast in light and dark.
+Color projectHeaderTint(ThemeData base, Color color) => Color.alphaBlend(
+      color.withValues(alpha: base.brightness == Brightness.dark ? 0.24 : 0.16),
+      base.scaffoldBackgroundColor,
+    );
+
+/// [base] recoloured for a project: primary and its containers come from
+/// the project [color] (a Material seed scheme, "fidelity" variant, so
+/// the hue stays recognisable while primary/onPrimary and the containers
+/// keep their contrast), the app bar is tinted ([projectHeaderTint]), and
+/// buttons, the FAB, chips and progress bars follow. Everything else
+/// (surfaces, text, error) stays the app's.
+ThemeData projectTheme(ThemeData base, Color color) {
+  final seeded = ColorScheme.fromSeed(
+    seedColor: color,
+    brightness: base.brightness,
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+  );
+  final scheme = base.colorScheme.copyWith(
+    primary: seeded.primary,
+    onPrimary: seeded.onPrimary,
+    primaryContainer: seeded.primaryContainer,
+    onPrimaryContainer: seeded.onPrimaryContainer,
+    primaryFixed: seeded.primaryFixed,
+    primaryFixedDim: seeded.primaryFixedDim,
+    onPrimaryFixed: seeded.onPrimaryFixed,
+    onPrimaryFixedVariant: seeded.onPrimaryFixedVariant,
+    inversePrimary: seeded.inversePrimary,
+    surfaceTint: seeded.primary,
+  );
+  return base.copyWith(
+    colorScheme: scheme,
+    primaryColor: scheme.primary,
+    appBarTheme: base.appBarTheme.copyWith(
+      backgroundColor: projectHeaderTint(base, color),
+    ),
+    floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+    ),
+    chipTheme: base.chipTheme.copyWith(
+      selectedColor: scheme.primaryContainer,
+      side: WidgetStateBorderSide.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.outlineVariant,
+          width: AppTheme.chipBorderWidth,
+        ),
+      ),
+    ),
+    progressIndicatorTheme: base.progressIndicatorTheme.copyWith(
+      color: scheme.primary,
+    ),
+  );
 }
+
+/// The colour of [projectId] for display, rebuilt when the project's colour
+/// changes. Watches [projectByIdProvider] (one level above the data
+/// stream, like [watchPlanProgress]).
+Color watchProjectColor(WidgetRef ref, String projectId) => projectColor(
+      projectId,
+      ref.watch(projectByIdProvider(projectId)).value?.colorValue,
+    );
 
 /// Plan progress (done / total) for display only, the same numbers as
 /// `planProgressProvider`. Computed from [planTasksOfGoalProvider]

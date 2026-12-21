@@ -425,12 +425,20 @@ Routes, for each function `<f>` (see [Function `habits`](#function-habits)):
 
 ```json
 { "id": "7b0e…", "name": "Content business", "archived": false,
+  "color": 4286336511,
   "createdAt": "2026-11-01T08:00:00.000Z", "updatedAt": "2026-11-01T08:00:00.000Z",
   "deletedAt": null }
 ```
 
 - `name`: string, not blank, max 200 characters (stored as sent).
 - `archived`: boolean, default `false` when missing.
+- `color`: the project's colour as an integer ARGB value
+  (`0..4294967295`, the same encoding as a habit's `color`), or `null` for
+  "none chosen" (the app then derives a colour from the id). Optional on
+  writes: a write that **omits** the key (an app older than migration
+  `20261221120000_project_color.sql`) keeps the stored colour; a write that
+  sends it, even as `null`, sets it. Reads always carry it (`null` when
+  never set).
 
 ### Goal
 

@@ -60,6 +60,7 @@ export const projectBody = (o: Record<string, unknown> = {}) => ({
   id: P,
   name: "Content business",
   archived: false,
+  color: null,
   createdAt: created,
   updatedAt: updated,
   deletedAt: null,
@@ -157,6 +158,33 @@ Deno.test("validateProject rejects bad input", () => {
   rejects(() => validateProject(projectBody({ updatedAt: undefined })), "updatedAt");
   rejects(() => validateProject(projectBody({ createdAt: "2026-11-01" })), "createdAt");
   rejects(() => validateProject(projectBody({ deletedAt: 5 })), "deletedAt");
+  rejects(() => validateProject(projectBody({ color: "#ff0000" })), "color");
+  rejects(() => validateProject(projectBody({ color: -1 })), "color");
+  rejects(() => validateProject(projectBody({ color: 0x100000000 })), "color");
+  rejects(() => validateProject(projectBody({ color: 1.5 })), "color");
+});
+
+Deno.test("project colour: optional, null = none, absent = keep stored (older app)", () => {
+  // Set: an ARGB integer, passed through to the row.
+  const set = validateProject(projectBody({ color: 0xff7c4dff }));
+  assertEquals(set.color, 0xff7c4dff);
+  assertEquals(projectToRow(set).color, 0xff7c4dff);
+  assertEquals(validateProject(projectBody({ color: 0 })).color, 0);
+  assertEquals(validateProject(projectBody({ color: 0xffffffff })).color, 0xffffffff);
+  // Cleared: null is sent as null.
+  const none = validateProject(projectBody({ color: null }));
+  assertEquals(none.color, null);
+  assert("color" in projectToRow(none));
+  assertEquals(projectToRow(none).color, null);
+  // Absent: no key at all, so upsert_project keeps the stored colour.
+  const old = validateProject(projectBody({ color: undefined }));
+  assert(!("color" in old));
+  assert(!("color" in projectToRow(old)));
+  // Pull: bigint may arrive as a string; a row without the column → null.
+  const row = { ...projectToRow(set), color: "4286336511" };
+  assertEquals(rowToProject(row).color, 0xff7c4dff);
+  const { color: _c, ...legacy } = projectToRow(set);
+  assertEquals(rowToProject(legacy).color, null);
 });
 
 Deno.test("validateGoal: statuses, deadline, projectId", () => {

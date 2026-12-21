@@ -19,6 +19,7 @@ import '../models/session_override.dart';
 import '../models/time_block.dart';
 import 'overlap.dart';
 import 'project_events.dart';
+import 'project_palette.dart';
 import 'sessions.dart';
 
 /// Application service for every projects mutation (mirrors
@@ -67,11 +68,17 @@ class ProjectService {
 
   // Projects -----------------------------------------------------------------
 
-  Future<Project> createProject({required String name}) async {
+  /// The default colour of a new project: the next swatch no project shows
+  /// yet ([ProjectPalette.nextDefault]).
+  int nextProjectColor() => ProjectPalette.nextDefault(data.projects);
+
+  /// Creates a project with [colorValue], or [nextProjectColor] when null.
+  Future<Project> createProject({required String name, int? colorValue}) async {
     final now = _now();
     final p = Project(
       id: _newId(),
       name: _required(name, 'name'),
+      colorValue: colorValue ?? nextProjectColor(),
       createdAt: now,
       updatedAt: now.toUtc(),
     );
@@ -100,6 +107,11 @@ class ProjectService {
 
   Future<Project> renameProject(String id, String name) =>
       updateProject(_project(id).copyWith(name: name));
+
+  /// Sets the project's colour (an ARGB value, normally a
+  /// [ProjectPalette] swatch). Synced; the widgets refresh with the data.
+  Future<Project> setProjectColor(String id, int colorValue) =>
+      updateProject(_project(id).copyWith(colorValue: colorValue));
 
   Future<Project> archiveProject(String id, {bool archived = true}) =>
       updateProject(_project(id).copyWith(archived: archived));
@@ -822,12 +834,14 @@ class ProjectService {
     String? obstacleNote,
     List<String> helps = const [],
     bool allowOverlaps = false,
+    int? colorValue,
   }) async {
     final now = _now();
     final stamp = now.toUtc();
     final p = Project(
       id: _newId(),
       name: _required(projectName, 'projectName'),
+      colorValue: colorValue ?? nextProjectColor(),
       createdAt: now,
       updatedAt: stamp,
     );
