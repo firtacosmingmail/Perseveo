@@ -663,6 +663,9 @@ class TimeBlockOverlapException { TimeBlock block; List<TimeBlockClash> clashes;
 **Saving is blocked**: `createTimeBlock` / `updateTimeBlock` throw
 `TimeBlockOverlapException` when the block clashes with anything; nothing
 is written, no event. Goal changes never clash (goals have no times).
+The one exception is the onboarding wizard, which warns about a clash and
+then saves anyway (`createPlanFromWizard(allowOverlaps: true)`, see
+"Onboarding").
 
 `TimeBlockOverlapException.message` is a ready English message naming the
 project, the label and the times, e.g.
@@ -898,26 +901,38 @@ booked first week. Every user gets it, free. On by default in Release A.
   `draft:<userId>`) on every change, so leaving the app mid-wizard loses
   nothing. Device-local, never synced; deleted once the plan is written
   (`done:<userId>` is then set).
-* **Step 5** proposes blocks with `proposeBlocks` (`domain/block_proposal.dart`),
-  which runs every candidate through `findTimeBlockClashes`, the same
-  overlap check as `ProjectService`: each day starts at the chosen start
-  time or the nearest free start inside that part of the day (15-minute
-  steps, later first). The part-of-day chips are presets that fill in the
-  usual time (morning 08:00, afternoon 14:00, evening 19:00); "Change"
-  opens a time picker (`OnboardingDraft.startTime`, the chip follows the
-  picked time and the window widens to include it). A session may not run
-  past midnight. A day with no free start is shown with what is in the
-  way, and Next stays off until the user changes the days, start or
-  length.
-* **Step 6** (no AI in this phase): three starter tasks from
-  `starterTaskTemplates`, chosen by the kind of goal, all editable. Phase 6
-  will add one free AI breakdown and keep these as the offline fallback.
+* **Step 5** books exactly the chosen start and end on the chosen days
+  (`proposeBlocks`, `domain/block_proposal.dart`; one weekly block, never
+  moved). The part-of-day chips are presets that fill in the usual start
+  (morning 08:00, afternoon 14:00, evening 19:00); "Change" opens a time
+  picker for the start (`OnboardingDraft.startTime`, the chip follows it)
+  and another for the end (`OnboardingDraft.endTime`). The length chips
+  (25/45/60/90 min) are presets that set the end to start + length (they
+  clear a custom end); the chip matching the current length shows as
+  selected. **Midnight:** blocks never cross midnight, so an end at or
+  before the start (e.g. 23:00–00:30) or a preset running past 23:59 is
+  refused with a clear message (end at 23:59 or start earlier) and Next
+  stays off; it is not split over two days.
+  **Overlaps only warn here:** the proposal runs through
+  `findTimeBlockClashes` (the same check as `ProjectService`); a clash
+  shows a calm note naming each clashing project, label, days and times,
+  but Next and Finish stay on and the block is created
+  (`createPlanFromWizard(allowOverlaps: true)`). The Week view and the
+  project's work split draw overlapping sessions side by side, each
+  tappable. The time-block editor outside the wizard still refuses
+  overlaps (below).
+* **Step 6** (no AI in this phase): the step fields start empty; the three
+  starter tasks from `starterTaskTemplates` (by kind of goal) are their
+  hint text. Empty steps are not created; with all empty the button reads
+  "Skip". Phase 6 will add one free AI breakdown and keep these as the
+  offline fallback.
 * **The write.** Everything goes through
   `ProjectService.createPlanFromWizard` in ONE repository write (project,
-  goal, tasks, blocks, goal profile), checked for clashes first (with the
-  existing blocks and between the new ones), then one `created` event per
-  record, so sync, notifications and the game engine behave as for records
-  made by hand.
+  goal, tasks, blocks, goal profile). Without `allowOverlaps` clashes
+  (with the existing blocks and between the new ones) throw first; the
+  wizard passes `allowOverlaps: true` after its warning. Then one
+  `created` event per record, so sync, notifications and the game engine
+  behave as for records made by hand.
 * **Notification permission.** The last step explains the two reminders (15
   minutes before a block; at its start with "Start focus") and asks for the
   permission there. Once asked (granted or "Not now"), the hive key

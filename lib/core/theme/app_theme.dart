@@ -12,6 +12,9 @@ abstract final class AppTheme {
   static const radius = 20.0;
   static const radiusLarge = 28.0;
 
+  /// Chip border width, the same selected and unselected (no size jump).
+  static const chipBorderWidth = 1.5;
+
   /// When `false`, the default font is used instead of Google Fonts (no
   /// network). Tests set this in `test/flutter_test_config.dart`.
   static bool useGoogleFonts = true;
@@ -96,9 +99,23 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(radiusLarge),
         ),
       ),
+      // Selectable chips (ChoiceChip / FilterChip, every screen) keep the
+      // same size selected and unselected: no checkmark (it would add
+      // width and make lists jump); selection shows as the fill colour and
+      // a primary border of the same width.
       chipTheme: base.chipTheme.copyWith(
         shape: const StadiumBorder(),
         labelStyle: textTheme.labelLarge,
+        showCheckmark: false,
+        selectedColor: scheme.primaryContainer,
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.outlineVariant,
+            width: chipBorderWidth,
+          ),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,

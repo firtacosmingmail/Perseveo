@@ -142,6 +142,33 @@ List<int> visibleHours(WidgetTester tester) => [
 
 List<int> hours(int from, int to) => [for (var h = from; h <= to; h++) h];
 
+/// [a] and [b] are both drawn, next to each other (no shared area), and
+/// overlap in time vertically.
+void expectSideBySide(Rect a, Rect b) {
+  expect(a.width, greaterThan(10));
+  expect(b.width, greaterThan(10));
+  final i = a.intersect(b);
+  expect(i.width <= 0.5 || i.height <= 0.5, isTrue, reason: '$a vs $b');
+  expect(a.top < b.bottom && b.top < a.bottom, isTrue,
+      reason: 'drawn at their times, which overlap');
+}
+
+/// Tapping [block] opens the session sheet for [title], then closes it.
+Future<void> expectOpensOwnSheet(
+  WidgetTester tester,
+  Finder block,
+  String title,
+) async {
+  await tester.tap(block);
+  await tester.pumpAndSettle();
+  expect(
+    find.descendant(of: key('session-sheet'), matching: find.text(title)),
+    findsOneWidget,
+  );
+  await tester.tapAt(const Offset(10, 10));
+  await tester.pumpAndSettle();
+}
+
 String weekTitle(WidgetTester tester) =>
     tester.widget<Text>(key('work-split-week-title')).data!;
 
@@ -552,6 +579,38 @@ void main() {
       expect(filming.width, greaterThan(rects.first.width * 2));
     });
 
+    testWidgets('two overlapping blocks (the wizard allows them): side by '
+        'side, each tappable', (tester) async {
+      // Wed 18 Nov: Filming 10:00–13:00 (p1) and o1 11:00–12:00 (p2).
+      await pump(
+        tester,
+        seed: () => seededRepo(
+          extraBlocks: [
+            weekly(
+              'o1',
+              projectId: 'p2',
+              label: 'Overlap',
+              days: {3},
+              start: '11:00',
+              end: '12:00',
+              created: createdOn(2026, 11, 1),
+            ),
+          ],
+        ),
+      );
+      await openWorkSplit(tester);
+      final a = tester.getRect(block('a1', '2026-11-18'));
+      final b = tester.getRect(block('o1', '2026-11-18'));
+      expectSideBySide(a, b);
+      await expectOpensOwnSheet(tester, block('a1', '2026-11-18'), 'Filming');
+      await expectOpensOwnSheet(tester, block('o1', '2026-11-18'), 'Overlap');
+      // Tuesday (no overlap) keeps the full column width.
+      expect(
+        tester.getRect(block('a1', '2026-11-17')).width,
+        greaterThan(a.width * 1.5),
+      );
+    });
+
     testWidgets('expand buttons reveal hours; Reset and week change collapse', (
       tester,
     ) async {
@@ -665,6 +724,34 @@ void main() {
         find.byType(ProjectDetailsScreen, skipOffstage: false),
         findsOneWidget,
       );
+    });
+
+    testWidgets('two overlapping blocks of the project: side by side, each '
+        'tappable', (tester) async {
+      await pump(
+        tester,
+        location: '/projects/p1',
+        size: const Size(900, 2600),
+        seed: () => seededRepo(
+          extraBlocks: [
+            weekly(
+              'o1',
+              label: 'Overlap',
+              days: {3},
+              start: '11:00',
+              end: '12:00',
+              created: createdOn(2026, 11, 1),
+            ),
+          ],
+        ),
+      );
+      final a = block('a1', '2026-11-18');
+      final b = block('o1', '2026-11-18');
+      await tester.ensureVisible(a);
+      await tester.pumpAndSettle();
+      expectSideBySide(tester.getRect(a), tester.getRect(b));
+      await expectOpensOwnSheet(tester, a, 'Filming');
+      await expectOpensOwnSheet(tester, b, 'Overlap');
     });
 
     testWidgets('an archived project still shows its own blocks', (

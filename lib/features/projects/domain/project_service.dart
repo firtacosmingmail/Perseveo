@@ -802,7 +802,10 @@ class ProjectService {
   /// Everything is validated first: blank names / titles throw
   /// [ArgumentError]; a block that clashes with an existing block (any
   /// project) or with another block of this plan throws
-  /// [TimeBlockOverlapException]. Then nothing is saved. After the write
+  /// [TimeBlockOverlapException]. Then nothing is saved. With
+  /// [allowOverlaps] (the onboarding wizard, which warns instead) clashing
+  /// blocks are saved anyway; the Week view draws them side by side.
+  /// After the write
   /// one `created` event fires per record (project, goal, tasks, blocks,
   /// profile), so sync, notifications and the game engine behave as for
   /// records made by hand.
@@ -818,6 +821,7 @@ class ProjectService {
     List<String> obstacles = const [],
     String? obstacleNote,
     List<String> helps = const [],
+    bool allowOverlaps = false,
   }) async {
     final now = _now();
     final stamp = now.toUtc();
@@ -866,7 +870,9 @@ class ProjectService {
               TimeBlockClash(block: other, project: p, firstDate: first));
         }
       }
-      if (clashes.isNotEmpty) throw TimeBlockOverlapException(b, clashes);
+      if (clashes.isNotEmpty && !allowOverlaps) {
+        throw TimeBlockOverlapException(b, clashes);
+      }
       blocks.add(b);
     }
     final profile = GoalProfile(
