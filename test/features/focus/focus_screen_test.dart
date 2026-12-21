@@ -192,15 +192,49 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      // Only today's sessions get the button.
+      // Only the session happening now gets the button: not today's later
+      // one (b2 at 14:00), not tomorrow's.
       expect(
         find.byKey(const ValueKey('start-focus-b1|2026-01-06')),
         findsNothing,
       );
+      expect(find.byKey(const ValueKey('session-b2|2026-01-05')), findsOne);
+      expect(
+        find.byKey(const ValueKey('start-focus-b2|2026-01-05')),
+        findsNothing,
+      );
+      expect(find.text('Start focus'), findsOneWidget);
       await tester.tap(start);
       await tester.pumpAndSettle();
       expect(text(const ValueKey('focus-label')), 'Writing');
       expect(text(remaining), '1:00:00');
+    });
+
+    testWidgets('between sessions: no Start focus on any upcoming session', (
+      tester,
+    ) async {
+      clock.now = DateTime(2026, 1, 5, 12);
+      await pump(tester, '/projects/p1');
+      final later = find.byKey(const ValueKey('session-b2|2026-01-05'));
+      await tester.scrollUntilVisible(
+        later,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Start focus'), findsNothing);
+    });
+
+    testWidgets('a later session gets the button once it starts', (
+      tester,
+    ) async {
+      clock.now = DateTime(2026, 1, 5, 14, 5);
+      await pump(tester, '/projects/p1');
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('start-focus-b2|2026-01-05')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Start focus'), findsOneWidget);
     });
 
     testWidgets('no button when the flag is off', (tester) async {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +26,7 @@ import '../projects/ui/widgets/goal_progress_card.dart';
 import '../projects/ui/widgets/project_widgets.dart';
 import '../quotes/widgets/today_quote_card.dart';
 import '../sync/ui/sync_status_indicator.dart';
+import 'overlap_warning.dart';
 import 'today.dart';
 
 /// "Good morning", "Good afternoon" or "Good evening".
@@ -36,8 +39,12 @@ String greetingFor(DateTime now) {
 /// Today tab (`/today`), the app's home:
 /// * the reminder warning of the week-2 re-check, only when it found a
 ///   problem ([ReminderWarningCard]);
+/// * the overlap warning while sessions overlap ([OverlapWarningCard]);
 /// * today's quote ([TodayQuoteCard]; nothing when there is none);
-/// * the next block, with its "Start focus" button on the day;
+/// * "What to do now": the session taking place now with its time left
+///   and "Start focus", or a calm rest note;
+/// * "Next block": the session after it today (no "Start focus" until it
+///   starts), or a calm note when nothing else is planned today;
 /// * "Toward the date": the active goals' countdowns ("37 days left"),
 ///   sessions done of needed and hours so far (at most
 ///   [todayMaxGoalProgress], soonest date first; tap: the goal screen);
@@ -92,16 +99,6 @@ class _TodayList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final now = ref.watch(clockProvider)();
-    final flags = ref.watch(featureFlagsProvider);
-    // Rebuild when a focus session starts or ends (the next block skips
-    // the block sessions already focused on).
-    ref.watch(activeFocusSessionProvider);
-    final focus = flags.focusTimer ? ref.read(focusServiceProvider) : null;
-    final next = nextBlockSession(
-      data,
-      now: now,
-      hasFocusSession: focus?.hasFocusSession,
-    );
     final goalProgress = ref
         .watch(countdownProgressProvider)
         .take(todayMaxGoalProgress)
@@ -136,14 +133,10 @@ class _TodayList extends ConsumerWidget {
         _Header(greeting: greetingFor(now)),
         // The week-2 reminder re-check found a problem (dismissible).
         const ReminderWarningCard(),
+        // Sessions overlap today or in the coming days (dismissible).
+        const OverlapWarningCard(),
         const TodayQuoteCard(),
-        const _SectionTitle('Next block'),
-        _NextBlockCard(
-          session: next,
-          data: data,
-          today: today,
-          showFocus: flags.focusTimer,
-        ),
+        _NowAndNextSections(data: data),
         if (goalProgress.isNotEmpty) ...[
           const _SectionTitle('Toward the date'),
           for (final p in goalProgress)
@@ -291,55 +284,235 @@ class _Note extends StatelessWidget {
   }
 }
 
-/// The next block: its project, day and time, and "Start focus" on the
-/// day. Without one, a way to plan blocks (or to set up a first goal).
-class _NextBlockCard extends StatelessWidget {
+/// "Label · Project" (or the project's name alone).
+String _sessionTitle(Session s, ProjectsData data) {
+  final name = data.project(s.projectId)?.name ?? 'Project';
+  final label = s.label?.trim();
+  return label == null || label.isEmpty ? name : '$label · $name';
+}
+
+/// "What to do now" then "Next block" ([nowAndNextSessions]). Re-checked
+/// every minute so the time left and the sections follow the clock.
+class _NowAndNextSections extends ConsumerStatefulWidget {
+  final ProjectsData data;
+
+  const _NowAndNextSections({required this.data});
+
+  @override
+  ConsumerState<_NowAndNextSections> createState() =>
+      _NowAndNextSectionsState();
+}
+
+class _NowAndNextSectionsState extends ConsumerState<_NowAndNextSections> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = widget.data;
+    final now = ref.read(clockProvider)();
+    final flags = ref.watch(featureFlagsProvider);
+    // Rebuild when a focus session starts or ends: "now" follows the
+    // running timer, "next" skips sessions already focused on.
+    final active = ref.watch(activeFocusSessionProvider).value;
+    final focus = flags.focusTimer ? ref.read(focusServiceProvider) : null;
+    final picked = nowAndNextSessions(
+      data,
+      now: now,
+      hasFocusSession: focus?.hasFocusSession,
+      focusKey: active == null
+          ? null
+          : '${active.timeBlockId}|${dateKey(active.date)}',
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionTitle('What to do now'),
+        _NowCard(
+          session: picked.current,
+          data: data,
+          now: now,
+          showFocus: flags.focusTimer,
+        ),
+        const _SectionTitle('Next block'),
+        _NextBlockCard(
+          session: picked.next,
+          data: data,
+          now: now,
+          hasFocusSession: focus?.hasFocusSession,
+        ),
+      ],
+    );
+  }
+}
+
+/// The session taking place now: project colour, label, time left and
+/// "Start focus" (or "Focus running"). Nothing now: a calm rest note.
+class _NowCard extends StatelessWidget {
   final Session? session;
   final ProjectsData data;
-  final DateTime today;
+  final DateTime now;
   final bool showFocus;
 
-  const _NextBlockCard({
+  const _NowCard({
     required this.session,
     required this.data,
-    required this.today,
+    required this.now,
     required this.showFocus,
   });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final s = session;
     if (s == null) {
-      final noProjects = data.projects.every((p) => p.archived);
+      return const _RestCard(
+        key: ValueKey('today-now-rest'),
+        icon: Icons.self_improvement_rounded,
+        title: 'Nothing scheduled right now. Take a breather.',
+      );
+    }
+    final color = projectColor(s.projectId);
+    return Card(
+      key: ValueKey('today-now-${s.key}'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 6,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _sessionTitle(s, data),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      '${s.startTime}–${s.endTime} · ${timeLeftLabel(s, now)}',
+                      key: const ValueKey('today-now-time-left'),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (showFocus) StartFocusButton(session: s),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The next block today (no "Start focus": it has not started). Nothing
+/// else today: a calm note, with the next block of the coming days if any;
+/// without any goal, a way to set one up.
+class _NextBlockCard extends StatelessWidget {
+  final Session? session;
+  final ProjectsData data;
+  final DateTime now;
+  final bool Function(String timeBlockId, DateTime date)? hasFocusSession;
+
+  const _NextBlockCard({
+    required this.session,
+    required this.data,
+    required this.now,
+    required this.hasFocusSession,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = session;
+    if (s != null) {
+      return SessionTile(
+        key: ValueKey('today-next-block-${s.key}'),
+        session: s,
+        title: _sessionTitle(s, data),
+        color: projectColor(s.projectId),
+        canAttend: true,
+      );
+    }
+    final noProjects = data.projects.every((p) => p.archived);
+    if (noProjects) {
       return Card(
         key: const ValueKey('today-no-block'),
         child: ListTile(
           leading: const Icon(Icons.event_available_rounded),
-          title: Text(
-            noProjects ? 'No goal yet' : 'No block planned this week',
-          ),
-          subtitle: Text(
-            noProjects
-                ? 'Set up a goal and book time to work on it.'
-                : 'Book a time block on one of your goals.',
-          ),
+          title: const Text('No goal yet'),
+          subtitle: const Text('Set up a goal and book time to work on it.'),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.go(AppRoutes.projects),
         ),
       );
     }
-    final project = data.project(s.projectId)!;
-    final label = s.label?.trim();
-    final title = label == null || label.isEmpty
-        ? project.name
-        : '$label · ${project.name}';
-    return SessionTile(
-      key: ValueKey('today-next-block-${s.key}'),
-      session: s,
-      title: title,
-      color: projectColor(project.id),
-      canAttend: !s.date.isAfter(today),
-      showFocus: showFocus && isSameDay(s.date, today),
+    // The first block of the coming days, as a gentle pointer.
+    final upcoming = nextBlockSession(
+      data,
+      now: addDays(dateOnly(now), 1),
+      hasFocusSession: hasFocusSession,
+    );
+    return _RestCard(
+      key: const ValueKey('today-next-rest'),
+      icon: Icons.nightlight_round,
+      title: "That's it for today. Rest well.",
+      subtitle: upcoming == null
+          ? null
+          : 'Next up: ${shortDate(upcoming.date)} · '
+                '${upcoming.startTime} · ${_sessionTitle(upcoming, data)}',
+    );
+  }
+}
+
+/// A quiet card for the times with nothing to do.
+class _RestCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+
+  const _RestCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Card(
+      child: ListTile(
+        leading: Icon(icon, color: muted),
+        title: Text(title, style: theme.textTheme.bodyLarge),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle!, style: TextStyle(color: muted)),
+      ),
     );
   }
 }
@@ -378,9 +551,8 @@ class _TaskTile extends ConsumerWidget {
                 )
               : null,
         ),
-        onTap: () => context.push(
-          AppRoutes.goalEditor(item.project.id, item.goal.id),
-        ),
+        onTap: () =>
+            context.push(AppRoutes.goalEditor(item.project.id, item.goal.id)),
       ),
     );
   }

@@ -130,6 +130,11 @@ List<Session> sessionsInRange(
   return out;
 }
 
+/// Whether [session] is taking place at [now]: `start <= now < end` (the
+/// only time its "Start focus" button shows).
+bool isSessionNow(Session session, DateTime now) =>
+    !now.isBefore(session.start) && now.isBefore(session.end);
+
 /// Date, then start time, then end time, then block id.
 int compareSessions(Session a, Session b) {
   var c = a.date.compareTo(b.date);

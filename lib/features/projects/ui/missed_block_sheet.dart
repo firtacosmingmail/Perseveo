@@ -28,14 +28,19 @@ const kShrinkFocusLength = Duration(minutes: 10);
 ///
 /// Wording rule: this screen never says "missed", "failed" or anything
 /// about streaks.
+///
+/// With [forConflict] the same move / skip flow fixes an overlap (Today's
+/// overlap sheet): calmer intro, no "Do 10 minutes now", "Skip just this
+/// one" instead of "Let it go", and no missed-block analytics.
 Future<MissedBlockChoice?> showMissedBlockSheet(
   BuildContext context, {
   required Session session,
+  bool forConflict = false,
 }) => showModalBottomSheet<MissedBlockChoice>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  builder: (_) => MissedBlockSheet(session: session),
+  builder: (_) => MissedBlockSheet(session: session, forConflict: forConflict),
 );
 
 /// Move it (one of the next three free slots this week), do 10 minutes
@@ -43,7 +48,14 @@ Future<MissedBlockChoice?> showMissedBlockSheet(
 class MissedBlockSheet extends ConsumerStatefulWidget {
   final Session session;
 
-  const MissedBlockSheet({super.key, required this.session});
+  /// Opened to fix an overlap rather than a block that slipped by.
+  final bool forConflict;
+
+  const MissedBlockSheet({
+    super.key,
+    required this.session,
+    this.forConflict = false,
+  });
 
   @override
   ConsumerState<MissedBlockSheet> createState() => _MissedBlockSheetState();
@@ -66,13 +78,13 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
     });
     try {
       await action();
-      ref
-          .read(analyticsProvider)
-          .missedBlockChoice(switch (choice) {
-            MissedBlockChoice.moved => MissedBlockAction.move,
-            MissedBlockChoice.shrunk => MissedBlockAction.shrink,
-            MissedBlockChoice.skipped => MissedBlockAction.letGo,
-          });
+      if (!widget.forConflict) {
+        ref.read(analyticsProvider).missedBlockChoice(switch (choice) {
+          MissedBlockChoice.moved => MissedBlockAction.move,
+          MissedBlockChoice.shrunk => MissedBlockAction.shrink,
+          MissedBlockChoice.skipped => MissedBlockAction.letGo,
+        });
+      }
       if (mounted) Navigator.of(context).pop(choice);
     } on SessionOverlapException {
       if (mounted) {
@@ -140,7 +152,8 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
     final color = projectColor(s.projectId);
     final title = s.label ?? project?.name ?? 'Your block';
     final slots = freeSlotsThisWeek(data, s, now: now);
-    final focusOn = ref.watch(featureFlagsProvider).focusTimer;
+    final conflict = widget.forConflict;
+    final focusOn = !conflict && ref.watch(featureFlagsProvider).focusTimer;
 
     return SafeArea(
       child: Padding(
@@ -179,7 +192,10 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Plans change. What would help with this block now?',
+              conflict
+                  ? 'This one shares its time with another block. Pick a new '
+                        'time for it, or skip it just this once.'
+                  : 'Plans change. What would help with this block now?',
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
@@ -219,7 +235,7 @@ class _MissedBlockSheetState extends ConsumerState<MissedBlockSheet> {
             TextButton(
               key: const ValueKey('missed-block-let-go'),
               onPressed: _busy ? null : _letGo,
-              child: const Text('Let it go'),
+              child: Text(conflict ? 'Skip just this one' : 'Let it go'),
             ),
             if (_error != null)
               Padding(

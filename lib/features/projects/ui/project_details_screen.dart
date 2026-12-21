@@ -10,6 +10,7 @@ import '../../../domain/providers.dart';
 import '../domain/bad_day.dart';
 import '../domain/goal_progress.dart';
 import '../domain/overlap.dart';
+import '../domain/sessions.dart';
 import '../models/project.dart';
 import '../models/session.dart';
 import '../models/goal.dart';
@@ -346,6 +347,7 @@ class _SessionsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final focusOn = ref.watch(featureFlagsProvider).focusTimer;
+    final now = ref.watch(clockProvider)();
     final sessions =
         ref
             .watch(
@@ -396,7 +398,8 @@ class _SessionsSection extends ConsumerWidget {
               title: title(s),
               color: color,
               canAttend: !s.date.isAfter(today),
-              showFocus: focusOn && s.date == today,
+              // Only on the session happening now; later ones have none.
+              showFocus: focusOn && isSessionNow(s, now),
             ),
         if (recent.isNotEmpty) ...[
           const SectionTitle('Past week'),
