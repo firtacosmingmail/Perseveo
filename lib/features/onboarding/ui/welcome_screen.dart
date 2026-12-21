@@ -111,44 +111,68 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   // Validation ---------------------------------------------------------------
 
   BlockProposal _proposal(OnboardingDraft d) {
-    final part = d.partOfDay;
     final start = d.effectiveStart;
-    if (part == null ||
-        start == null ||
-        d.weekdays.isEmpty ||
-        !fitsInDay(start, d.sessionMinutes)) {
-      return const BlockProposal(blocks: [], blockedDays: {});
+    final end = d.effectiveEnd;
+    if (start == null || end == null || d.weekdays.isEmpty) {
+      return BlockProposal.empty;
     }
     return proposeBlocks(
       weekdays: d.weekdays,
-      part: part,
-      minutes: d.sessionMinutes,
       start: start,
+      end: end,
       data: ref.read(projectServiceProvider).data,
       today: ref.read(todayProvider),
     );
   }
 
-  /// Opens the time picker on the start in use; the picked time becomes the
-  /// start, and the part of the day follows it.
-  Future<void> _pickStart() async {
-    final current = _draft.effectiveStart ?? PartOfDay.evening.preferred;
+  /// Opens the 24-hour time picker on [initial].
+  Future<ClockTime?> _pickTime(ClockTime initial, String help) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-      helpText: 'Start time',
+      initialTime: TimeOfDay(hour: initial.hour, minute: initial.minute),
+      helpText: help,
       // The wizard shows times as 24-hour "19:00".
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
         child: child!,
       ),
     );
-    if (picked == null || !mounted) return;
-    final t = ClockTime(picked.hour, picked.minute);
+    if (picked == null || !mounted) return null;
+    return ClockTime(picked.hour, picked.minute);
+  }
+
+  /// The picked time becomes the start, and the part of the day follows
+  /// it. A custom end time is kept (it is checked against the new start).
+  Future<void> _pickStart() async {
+    final current = _draft.effectiveStart ?? PartOfDay.evening.preferred;
+    final t = await _pickTime(current, 'Start time');
+    if (t == null) return;
     await _update(
       (x) => x.copyWith(
         startTime: () => t,
         partOfDay: () => PartOfDay.containing(t),
+      ),
+    );
+  }
+
+  /// The picked time becomes the end (the length chips then show the
+  /// matching length, if any, as selected).
+  Future<void> _pickEnd() async {
+    final d = _draft;
+    final start = d.effectiveStart ?? PartOfDay.evening.preferred;
+    final current = d.effectiveEnd ??
+        d.endTime ??
+        ClockTime(
+          ((start.minutesOfDay + d.sessionMinutes) ~/ 60).clamp(0, 23),
+          (start.minutesOfDay + d.sessionMinutes) % 60,
+        );
+    final t = await _pickTime(current, 'End time');
+    if (t == null) return;
+    await _update(
+      (x) => x.copyWith(
+        endTime: () => t,
+        // Picking an end before any start: start at the evening preset.
+        partOfDay: () => x.partOfDay ?? PartOfDay.containing(start),
       ),
     );
   }
@@ -159,11 +183,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       0 => d.goalTitle.trim().isNotEmpty,
       1 => d.deadline != null && !d.deadline!.isBefore(today),
       2 || 3 => true,
-      4 => () {
-          final p = _proposal(d);
-          return !p.isEmpty && !p.hasBlockedDays;
-        }(),
-      5 => (d.tasks ?? const []).any((t) => t.trim().isNotEmpty),
+      // Overlaps only warn: they never block Next.
+      4 => !_proposal(d).isEmpty,
+      // Empty steps are simply not created (none at all is fine).
+      5 => true,
       _ => !_saving && (_reminderCheckDone || !_reminderCheckSupported),
     };
   }
@@ -175,11 +198,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (!_stepValid(d)) return;
     if (d.step == OnboardingDraft.lastStep) return _finish();
     var next = d.copyWith(step: d.step + 1);
-    if (next.step == 5 &&
-        (next.tasks == null ||
-            (!next.tasksEdited && next.tasksGoalType != next.goalType))) {
+    // Untouched steps are (re)set to empty fields; this also clears the
+    // pre-filled examples of drafts saved by older versions.
+    if (next.step == 5 && (next.tasks == null || !next.tasksEdited)) {
+      // Empty fields; the starter tasks are their hints.
       next = next.copyWith(
-        tasks: () => starterTasksFor(next.goalType),
+        tasks: () => List.filled(starterTasksFor(next.goalType).length, ''),
         tasksGoalType: () => next.goalType,
         tasksEdited: false,
       );
@@ -245,6 +269,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               for (final b in proposal.blocks)
                 (start: b.start, end: b.end, weekdays: b.weekdays),
             ],
+            // Step 5 warned about any overlap; the user chose to keep it.
+            allowOverlaps: true,
             goalType: d.goalType,
             obstacles: d.obstacles,
             obstacleNote: d.obstacleNote,
@@ -267,14 +293,6 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       if (!mounted) return;
       setState(() => _leaving = true);
       context.go(AppRoutes.projectDetails(result.project.id));
-    } on TimeBlockOverlapException catch (e) {
-      // Another block appeared since step 5 (e.g. from another device).
-      if (!mounted) return;
-      setState(() {
-        _saving = false;
-        _error = e.message;
-      });
-      await _update((x) => x.copyWith(step: 4));
     } on ArgumentError catch (e) {
       if (!mounted) return;
       setState(() {
@@ -413,7 +431,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     canGoNext: _stepValid(d) && !_saving,
                     nextLabel: (d.step == 2 && d.obstacles.isEmpty &&
                                 d.obstacleNote.trim().isEmpty) ||
-                            (d.step == 3 && d.helps.isEmpty)
+                            (d.step == 3 && d.helps.isEmpty) ||
+                            (d.step == 5 &&
+                                !(d.tasks ?? const <String>[])
+                                    .any((t) => t.trim().isNotEmpty))
                         ? 'Skip'
                         : 'Next',
                     saving: _saving,
@@ -646,12 +667,12 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget _timeStep(OnboardingDraft d) {
     final theme = Theme.of(context);
     final proposal = _proposal(d);
-    final start = d.effectiveStart;
+    final problem = d.timeProblem;
     return _StepBody(
       emoji: '⏰',
       title: 'When can you work on it?',
-      subtitle: 'Pick the days, a start time and how long. We book times '
-          'that do not clash with your other blocks.',
+      subtitle: 'Pick the days, a start and an end time. The lengths below '
+          'fill in the end for you.',
       children: [
         const _Label('Days'),
         _Chips(
@@ -689,10 +710,23 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ),
           ],
         ),
-        _StartTimeTile(
-          start: d.effectiveStart,
-          minutes: d.sessionMinutes,
+        _TimeTile(
+          key: const ValueKey('welcome-start-time'),
+          id: 'start',
+          icon: Icons.schedule_rounded,
+          label: 'Starts',
+          time: d.effectiveStart,
+          emptyText: 'No start time yet',
           onTap: _pickStart,
+        ),
+        _TimeTile(
+          key: const ValueKey('welcome-end-time'),
+          id: 'end',
+          icon: Icons.timer_off_outlined,
+          label: 'Ends',
+          time: d.endTime ?? d.effectiveEnd,
+          emptyText: 'No end time yet',
+          onTap: _pickEnd,
         ),
         const _Label('How long each time'),
         _Chips(
@@ -701,26 +735,39 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               ChoiceChip(
                 key: ValueKey('welcome-length-$m'),
                 label: Text('$m min'),
-                selected: d.sessionMinutes == m,
-                onSelected: (_) => _update((x) => x.copyWith(minutes: () => m)),
+                selected: d.effectiveStart == null
+                    ? d.sessionMinutes == m
+                    : d.effectiveMinutes == m,
+                // A preset: the end follows the start by m minutes.
+                onSelected: (_) => _update(
+                  (x) => x.copyWith(minutes: () => m, endTime: () => null),
+                ),
               ),
           ],
         ),
-        if (start != null && !fitsInDay(start, d.sessionMinutes))
+        if (problem != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: OverlapMessageCard(
               key: const ValueKey('welcome-too-late'),
-              title: 'Ends after midnight',
-              message: 'A ${d.sessionMinutes}-minute session from $start '
-                  'runs past midnight. Pick an earlier start or a shorter '
-                  'session.',
+              title: switch (problem) {
+                TimeProblem.endNotAfterStart => 'End before start',
+                TimeProblem.pastMidnight => 'Ends after midnight',
+              },
+              message: switch (problem) {
+                TimeProblem.endNotAfterStart =>
+                  'The end time must come after the start '
+                      '(${d.effectiveStart}). Sessions end by midnight: for a '
+                      'late session, end at 23:59 or start earlier.',
+                TimeProblem.pastMidnight =>
+                  'A ${d.sessionMinutes}-minute session from '
+                      '${d.effectiveStart} runs past midnight. Sessions end '
+                      'by midnight: pick an earlier start, a shorter length '
+                      'or an end time.',
+              },
             ),
           ),
-        if (d.partOfDay != null &&
-            d.weekdays.isNotEmpty &&
-            start != null &&
-            fitsInDay(start, d.sessionMinutes)) ...[
+        if (d.weekdays.isNotEmpty && !proposal.isEmpty) ...[
           const _Label('Your time blocks'),
           for (final b in proposal.blocks)
             Padding(
@@ -737,20 +784,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     '${b.start}–${b.end}',
                     style: theme.textTheme.titleMedium,
                   ),
-                  subtitle: b.shifted
-                      ? const Text('Moved a little to stay clear of '
-                          'another block')
-                      : null,
                 ),
               ),
             ),
-          if (proposal.blockedMessage != null)
+          if (proposal.overlapMessage != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: OverlapMessageCard(
+              child: _OverlapNote(
                 key: const ValueKey('welcome-clash'),
-                title: 'Some days are already full',
-                message: proposal.blockedMessage!,
+                message: proposal.overlapMessage!,
               ),
             ),
         ],
@@ -767,11 +809,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Widget _tasksStep(OnboardingDraft d) {
     final tasks = d.tasks ?? const <String>[];
     _syncTaskControllers(tasks);
+    final hints = starterTasksFor(d.goalType);
     return _StepBody(
       emoji: '🪜',
       title: 'Your first steps',
-      subtitle: 'A starting point for this kind of goal. Edit, remove or add '
-          'steps; you can change them any time.',
+      subtitle: 'The greyed-out text is an example for this kind of goal. '
+          'Write your own steps; empty ones are left out, and you can '
+          'change them any time.',
       children: [
         for (var i = 0; i < _taskControllers.length; i++)
           Padding(
@@ -789,6 +833,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                     decoration: InputDecoration(
                       labelText: 'Step ${i + 1}',
+                      // The template suggestion, as a placeholder only.
+                      hintText: i < hints.length ? hints[i] : null,
+                      floatingLabelBehavior: FloatingLabelBehavior.always,
                       counterText: '',
                     ),
                   ),
@@ -1047,64 +1094,97 @@ class _ProCard extends StatelessWidget {
   }
 }
 
-/// Step 5: the start time in use, shown clearly, with a way to change it.
-class _StartTimeTile extends StatelessWidget {
-  final ClockTime? start;
-  final int minutes;
+/// Step 5: a start or end time in use, shown clearly, with a way to change
+/// it (keys `welcome-<id>-time-label` and `welcome-<id>-time-change`).
+class _TimeTile extends StatelessWidget {
+  final String id;
+  final IconData icon;
+  final String label;
+  final ClockTime? time;
+  final String emptyText;
   final VoidCallback onTap;
 
-  const _StartTimeTile({
-    required this.start,
-    required this.minutes,
+  const _TimeTile({
+    super.key,
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.time,
+    required this.emptyText,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = start;
-    final end = s == null || !fitsInDay(s, minutes)
-        ? null
-        : ClockTime(
-            (s.minutesOfDay + minutes) ~/ 60,
-            (s.minutesOfDay + minutes) % 60,
-          );
+    final t = time;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
       child: Row(
-        key: const ValueKey('welcome-start-time'),
         children: [
-          Icon(
-            Icons.schedule_rounded,
-            size: 20,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          Icon(icon, size: 20, color: theme.colorScheme.onSurfaceVariant),
           const SizedBox(width: 8),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: s == null ? 'No start time yet' : 'Starts at $s',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  if (end != null)
-                    TextSpan(
-                      text: '  until $end',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                ],
-              ),
-              key: const ValueKey('welcome-start-time-label'),
+            child: Text(
+              t == null ? emptyText : '$label at $t',
+              key: ValueKey('welcome-$id-time-label'),
+              style: theme.textTheme.titleMedium,
             ),
           ),
           TextButton.icon(
-            key: const ValueKey('welcome-start-time-change'),
+            key: ValueKey('welcome-$id-time-change'),
             onPressed: onTap,
             icon: const Icon(Icons.edit_rounded, size: 18),
-            label: Text(s == null ? 'Set time' : 'Change'),
+            label: Text(t == null ? 'Set time' : 'Change'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Step 5: a calm note that the new block overlaps other blocks. It never
+/// blocks Next: the block is created and shows side by side in the week.
+class _OverlapNote extends StatelessWidget {
+  final String message;
+
+  const _OverlapNote({super.key, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Heads up: this overlaps another block',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

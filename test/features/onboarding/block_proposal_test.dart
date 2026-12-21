@@ -27,20 +27,21 @@ void main() {
 
   BlockProposal propose(
     Set<int> days,
-    PartOfDay part,
-    int minutes,
+    ClockTime start,
+    ClockTime end,
     List<TimeBlock> blocks,
   ) => proposeBlocks(
     weekdays: days,
-    part: part,
-    minutes: minutes,
+    start: start,
+    end: end,
     data: data(blocks),
     today: today,
   );
 
   group('proposeBlocks', () {
-    test('free time: one block at the usual start for all days', () {
-      final p = propose({1, 3, 5}, PartOfDay.morning, 45, const []);
+    test('free time: one block at the chosen times for all days', () {
+      final p = propose(
+          {1, 3, 5}, const ClockTime(8, 0), const ClockTime(8, 45), const []);
       expect(p.blocks, [
         const ProposedBlock(
           start: ClockTime(8, 0),
@@ -48,38 +49,81 @@ void main() {
           weekdays: {1, 3, 5},
         ),
       ]);
-      expect(p.hasBlockedDays, isFalse);
-      expect(p.blockedMessage, isNull);
+      expect(p.hasClashes, isFalse);
+      expect(p.overlapMessage, isNull);
     });
 
-    test('an edited start replaces the preset, and the window widens to it',
-        () {
-      // 16:00 is outside the evening (17:00–23:00): still used as is.
-      final p = proposeBlocks(
-        weekdays: {1, 2},
-        part: PartOfDay.evening,
-        minutes: 60,
-        start: const ClockTime(16, 0),
-        data: data([
-          block('b', {2}, const ClockTime(16, 0), const ClockTime(17, 0)),
-        ]),
-        today: today,
-      );
+    test('a clash is reported but the times are kept (never moved)', () {
+      final p = propose({1, 3}, const ClockTime(8, 0), const ClockTime(8, 30), [
+        block('b', {3}, const ClockTime(8, 0), const ClockTime(8, 30)),
+      ]);
       expect(p.blocks, [
         const ProposedBlock(
-          start: ClockTime(16, 0),
-          end: ClockTime(17, 0),
-          weekdays: {1},
-        ),
-        const ProposedBlock(
-          start: ClockTime(17, 0),
-          end: ClockTime(18, 0),
-          weekdays: {2},
-          shifted: true,
+          start: ClockTime(8, 0),
+          end: ClockTime(8, 30),
+          weekdays: {1, 3},
         ),
       ]);
-      expect(fitsInDay(const ClockTime(23, 0), 59), isTrue);
-      expect(fitsInDay(const ClockTime(23, 30), 45), isFalse);
+      expect(p.clashes.single.block.id, 'b');
+      expect(p.overlapMessage, contains('"Work"'));
+      expect(p.overlapMessage, contains('Wed 08:00–08:30'));
+    });
+
+    test('an end at or before the start proposes nothing', () {
+      expect(
+        propose({1}, const ClockTime(9, 0), const ClockTime(9, 0), const [])
+            .isEmpty,
+        isTrue,
+      );
+      expect(
+        propose({}, const ClockTime(9, 0), const ClockTime(10, 0), const [])
+            .isEmpty,
+        isTrue,
+      );
+    });
+  });
+
+  group('OnboardingDraft start and end', () {
+    test('the end follows the start by the length (a preset)', () {
+      const d = OnboardingDraft(partOfDay: PartOfDay.evening, minutes: 60);
+      expect(d.effectiveEnd, const ClockTime(20, 0));
+      expect(d.effectiveMinutes, 60);
+      expect(d.timeProblem, isNull);
+    });
+
+    test('a custom end replaces the preset length', () {
+      const d = OnboardingDraft(
+        partOfDay: PartOfDay.evening,
+        endTime: ClockTime(20, 10),
+      );
+      expect(d.effectiveEnd, const ClockTime(20, 10));
+      expect(d.effectiveMinutes, 70);
+      final back = OnboardingDraft.fromJson(d.toJson());
+      expect(back.endTime, const ClockTime(20, 10));
+    });
+
+    test('blocks never cross midnight: refused with a reason', () {
+      const late = OnboardingDraft(
+        partOfDay: PartOfDay.evening,
+        startTime: ClockTime(23, 30),
+        minutes: 45,
+      );
+      expect(late.timeProblem, TimeProblem.pastMidnight);
+      expect(late.effectiveEnd, isNull);
+      const before = OnboardingDraft(
+        partOfDay: PartOfDay.evening,
+        startTime: ClockTime(23, 0),
+        endTime: ClockTime(0, 30),
+      );
+      expect(before.timeProblem, TimeProblem.endNotAfterStart);
+      expect(before.effectiveEnd, isNull);
+      const lastMinute = OnboardingDraft(
+        partOfDay: PartOfDay.evening,
+        startTime: ClockTime(23, 0),
+        endTime: ClockTime(23, 59),
+      );
+      expect(lastMinute.timeProblem, isNull);
+      expect(lastMinute.effectiveEnd, const ClockTime(23, 59));
     });
 
     test('the draft keeps the edited start', () {
@@ -102,41 +146,14 @@ void main() {
       expect(PartOfDay.containing(const ClockTime(9, 0)), PartOfDay.morning);
     });
 
-    test('a clashing day moves to the nearest free start (later first)', () {
-      final p = propose({1, 3}, PartOfDay.morning, 30, [
-        block('b', {3}, const ClockTime(8, 0), const ClockTime(8, 30)),
-      ]);
-      expect(p.blocks, [
-        const ProposedBlock(
-          start: ClockTime(8, 0),
-          end: ClockTime(8, 30),
-          weekdays: {1},
-        ),
-        const ProposedBlock(
-          start: ClockTime(8, 30),
-          end: ClockTime(9, 0),
-          weekdays: {3},
-          shifted: true,
-        ),
-      ]);
-    });
+  });
 
+  group('proposeBlocks overlap rule', () {
     test('touching ends do not clash (same rule as the overlap check)', () {
-      final p = propose({2}, PartOfDay.evening, 60, [
+      final p = propose({2}, const ClockTime(19, 0), const ClockTime(20, 0), [
         block('b', {2}, const ClockTime(18, 0), const ClockTime(19, 0)),
       ]);
-      expect(p.blocks.single.start, const ClockTime(19, 0));
-      expect(p.blocks.single.shifted, isFalse);
-    });
-
-    test('a full part of the day is reported, with what is in the way', () {
-      final p = propose({1, 2}, PartOfDay.afternoon, 90, [
-        block('b', {2}, const ClockTime(12, 0), const ClockTime(18, 0)),
-      ]);
-      expect(p.blocks.single.weekdays, {1});
-      expect(p.blockedDays.keys, [2]);
-      expect(p.blockedMessage, contains('Tue'));
-      expect(p.blockedMessage, contains('"Work"'));
+      expect(p.hasClashes, isFalse);
     });
 
     test('blocks that ended before today are ignored', () {
@@ -149,8 +166,10 @@ void main() {
         endDate: DateTime(2026, 11, 30),
         createdAt: created,
       );
-      final p = propose({1}, PartOfDay.morning, 45, [old]);
-      expect(p.blocks.single.shifted, isFalse);
+      final p = propose({1}, const ClockTime(8, 0), const ClockTime(8, 45), [
+        old,
+      ]);
+      expect(p.hasClashes, isFalse);
     });
   });
 
