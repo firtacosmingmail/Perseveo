@@ -8,6 +8,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../../ads/ad_placement.dart';
+import '../../ads/ad_slot.dart';
 import '../../goal_habits/goal_habits_providers.dart';
 import '../../goal_habits/ui/goal_habits_section.dart';
 import '../models/consistent_action.dart';
@@ -298,6 +300,9 @@ class _GoalEditorScreenState extends ConsumerState<GoalEditorScreen> {
           ),
           if (_original != null) ...[
             _PlanSection(goal: _original!, color: color),
+            // Free accounts: one ad under the plan (saved goals only, so
+            // never while creating one), clear of the task buttons.
+            const AdSlot(placement: AdPlacement.goalDetails),
             if (ref.watch(goalHabitsEnabledProvider))
               GoalHabitsSection(goal: _original!)
             else

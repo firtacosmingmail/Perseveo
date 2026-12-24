@@ -23,6 +23,14 @@ class AdConfig {
     String androidHabitsList = '',
     String iosHabitDetails = '',
     String androidHabitDetails = '',
+    String iosWeekView = '',
+    String androidWeekView = '',
+    String iosGoalDetails = '',
+    String androidGoalDetails = '',
+    String iosFocusDone = '',
+    String androidFocusDone = '',
+    String iosRewarded = '',
+    String androidRewarded = '',
     required bool isRelease,
     Map<AppEnv, AdMobIds> envs = admobEnvs,
   }) {
@@ -50,6 +58,26 @@ class AdConfig {
           androidHabitDetails,
           base.androidHabitDetailsUnitId,
         ),
+        iosWeekViewUnitId: pick(iosWeekView, base.iosWeekViewUnitId),
+        androidWeekViewUnitId: pick(
+          androidWeekView,
+          base.androidWeekViewUnitId,
+        ),
+        iosGoalDetailsUnitId: pick(iosGoalDetails, base.iosGoalDetailsUnitId),
+        androidGoalDetailsUnitId: pick(
+          androidGoalDetails,
+          base.androidGoalDetailsUnitId,
+        ),
+        iosFocusDoneUnitId: pick(iosFocusDone, base.iosFocusDoneUnitId),
+        androidFocusDoneUnitId: pick(
+          androidFocusDone,
+          base.androidFocusDoneUnitId,
+        ),
+        iosRewardedUnitId: pick(iosRewarded, base.iosRewardedUnitId),
+        androidRewardedUnitId: pick(
+          androidRewarded,
+          base.androidRewardedUnitId,
+        ),
       ),
     );
   }
@@ -70,6 +98,24 @@ class AdConfig {
     androidHabitDetails: const String.fromEnvironment(
       'ADMOB_ANDROID_HABIT_DETAILS_UNIT_ID',
     ),
+    iosWeekView: const String.fromEnvironment('ADMOB_IOS_WEEK_VIEW_UNIT_ID'),
+    androidWeekView: const String.fromEnvironment(
+      'ADMOB_ANDROID_WEEK_VIEW_UNIT_ID',
+    ),
+    iosGoalDetails: const String.fromEnvironment(
+      'ADMOB_IOS_GOAL_DETAILS_UNIT_ID',
+    ),
+    androidGoalDetails: const String.fromEnvironment(
+      'ADMOB_ANDROID_GOAL_DETAILS_UNIT_ID',
+    ),
+    iosFocusDone: const String.fromEnvironment('ADMOB_IOS_FOCUS_DONE_UNIT_ID'),
+    androidFocusDone: const String.fromEnvironment(
+      'ADMOB_ANDROID_FOCUS_DONE_UNIT_ID',
+    ),
+    iosRewarded: const String.fromEnvironment('ADMOB_IOS_REWARDED_UNIT_ID'),
+    androidRewarded: const String.fromEnvironment(
+      'ADMOB_ANDROID_REWARDED_UNIT_ID',
+    ),
     isRelease: kReleaseMode,
   );
 
@@ -80,7 +126,17 @@ class AdConfig {
           ios ? ids.iosHabitsListUnitId : ids.androidHabitsListUnitId,
         AdPlacement.habitDetails =>
           ios ? ids.iosHabitDetailsUnitId : ids.androidHabitDetailsUnitId,
+        AdPlacement.weekView =>
+          ios ? ids.iosWeekViewUnitId : ids.androidWeekViewUnitId,
+        AdPlacement.goalDetails =>
+          ios ? ids.iosGoalDetailsUnitId : ids.androidGoalDetailsUnitId,
+        AdPlacement.focusDone =>
+          ios ? ids.iosFocusDoneUnitId : ids.androidFocusDoneUnitId,
       };
+
+  /// The rewarded unit ID on iOS or Android.
+  String rewardedUnitId({required bool ios}) =>
+      ios ? ids.iosRewardedUnitId : ids.androidRewardedUnitId;
 }
 
 /// The AdMob configuration; override in tests.

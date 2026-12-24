@@ -8,6 +8,8 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../../ads/ad_placement.dart';
+import '../../ads/ad_slot.dart';
 import '../../projects/projects_providers.dart';
 import '../../today/today.dart';
 import '../domain/focus_events.dart';
@@ -217,7 +219,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         event: _ended!,
         label: service.labelOf(_ended!.session.timeBlockId),
         now: now,
-        onDone: _leave,
+        onBackToToday: () => context.go(AppRoutes.today),
       );
     } else {
       body = MessageView(
@@ -445,42 +447,150 @@ class _Running extends StatelessWidget {
   }
 }
 
+/// What `/focus` shows once the session ended (and until the user leaves):
+/// a calm "Block done" summary for a finished session, a short note for a
+/// stopped one. The only screen of the focus flow that may show an ad
+/// ([AdPlacement.focusDone], free accounts, finished sessions only): never
+/// while a session runs or is paused.
 class _Ended extends StatelessWidget {
   final FocusEvent event;
   final String label;
   final DateTime now;
-  final VoidCallback onDone;
+  final VoidCallback onBackToToday;
 
   const _Ended({
     required this.event,
     required this.label,
     required this.now,
-    required this.onDone,
+    required this.onBackToToday,
   });
 
   @override
   Widget build(BuildContext context) {
-    final minutes = event.session.focusedAt(now).inMinutes;
-    final String title;
-    final String message;
+    final back = FilledButton(
+      key: const ValueKey('focus-back-today'),
+      onPressed: onBackToToday,
+      child: const Text('Back to Today'),
+    );
     if (event.type == FocusEventType.abandoned) {
-      title = 'Stopped';
-      message = 'That’s okay. The block will be there next time.';
-    } else if (event.attended) {
-      title = event.reachedEnd ? 'Block done' : 'Nicely done';
-      message = '$minutes min on $label. Marked as attended.';
-    } else {
-      title = 'Saved';
-      message =
-          '$minutes min on $label. A short session still moves '
-          'things along.';
+      return MessageView(
+        key: ValueKey('focus-ended-${event.type.name}'),
+        emoji: '🌱',
+        title: 'Stopped',
+        message: 'That’s okay. The block will be there next time.',
+        action: back,
+      );
     }
-    return MessageView(
+    return BlockDoneSummary(
       key: ValueKey('focus-ended-${event.type.name}'),
-      emoji: event.attended ? '🌳' : '🌱',
-      title: title,
-      message: message,
-      action: FilledButton(onPressed: onDone, child: const Text('Done')),
+      minutes: event.session.focusedAt(now).inMinutes,
+      attended: event.attended,
+      reachedEnd: event.reachedEnd,
+      label: label,
+      action: back,
+    );
+  }
+}
+
+/// The calm summary after a finished focus session: minutes focused,
+/// attended yes / no, "Back to Today" ([action]), and under it, well apart
+/// from the button, the free accounts' ad ([AdPlacement.focusDone]).
+class BlockDoneSummary extends StatelessWidget {
+  final int minutes;
+  final bool attended;
+  final bool reachedEnd;
+  final String label;
+  final Widget action;
+
+  const BlockDoneSummary({
+    super.key,
+    required this.minutes,
+    required this.attended,
+    required this.reachedEnd,
+    required this.label,
+    required this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final title = !attended
+        ? 'Saved'
+        : reachedEnd
+        ? 'Block done'
+        : 'Nicely done';
+    final message = attended
+        ? '$minutes min on $label. Marked as attended.'
+        : '$minutes min on $label. A short session still moves '
+              'things along.';
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                attended ? '🌳' : '🌱',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 48),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                key: const ValueKey('focus-done-title'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(message, textAlign: TextAlign.center, style: muted),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                margin: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    ListTile(
+                      key: const ValueKey('focus-done-minutes'),
+                      leading: const Icon(Icons.timer_outlined),
+                      title: const Text('Minutes focused'),
+                      trailing: Text(
+                        '$minutes',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    ListTile(
+                      key: const ValueKey('focus-done-attended'),
+                      leading: Icon(
+                        attended
+                            ? Icons.check_circle_outline_rounded
+                            : Icons.radio_button_unchecked_rounded,
+                      ),
+                      title: const Text('Attended'),
+                      trailing: Text(
+                        attended ? 'Yes' : 'No',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Center(child: action),
+              // Free accounts only; AdSlot renders nothing otherwise. Kept
+              // apart from the button above (adGapAbove).
+              const AdSlot(placement: AdPlacement.focusDone),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

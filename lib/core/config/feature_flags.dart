@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Compile-time switches, one per implementation-plan phase.
 ///
 /// The Release A flags ([focusTimer], [missedBlock], [onboarding],
-/// [goalHabits]) are ON by default ([FeatureFlags.releaseA]); [paywall] and
-/// [ai] stay OFF unless turned on with a `--dart-define`, so half-built work
+/// [goalHabits]) are ON by default ([FeatureFlags.releaseA]); [paywall],
+/// [ai] and [rewardedAds] stay OFF unless turned on with a `--dart-define`
+/// (`FF_REWARDED_ADS` for the last), so half-built work
 /// can merge into main without reaching users.
 ///
 /// Turn flags on for a local run (any of `true`, `1`, `yes`, `on`):
@@ -40,6 +41,11 @@ class FeatureFlags {
   /// AI features (breakdown, review).
   final bool ai;
 
+  /// Opt-in rewarded ads that unlock a Plus feature for a day ("day pass",
+  /// see `lib/features/ads/rewarded_day_pass.dart`). OFF by default: no
+  /// Plus-only feature exists yet, so nothing offers it.
+  final bool rewardedAds;
+
   const FeatureFlags({
     this.focusTimer = false,
     this.missedBlock = false,
@@ -47,6 +53,7 @@ class FeatureFlags {
     this.goalHabits = false,
     this.paywall = false,
     this.ai = false,
+    this.rewardedAds = false,
   });
 
   /// Every flag off.
@@ -68,6 +75,7 @@ class FeatureFlags {
     goalHabits: true,
     paywall: true,
     ai: true,
+    rewardedAds: true,
   );
 
   /// The dart-define names, in one place.
@@ -78,6 +86,7 @@ class FeatureFlags {
   static const goalHabitsDefine = 'FF_GOAL_HABITS';
   static const paywallDefine = 'FF_PAYWALL';
   static const aiDefine = 'FF_AI';
+  static const rewardedAdsDefine = 'FF_REWARDED_ADS';
 
   /// Pure resolution from raw define values ('' = not set). An unset flag
   /// takes its [releaseA] default, or ON with [all] on.
@@ -89,6 +98,7 @@ class FeatureFlags {
     String goalHabits = '',
     String paywall = '',
     String ai = '',
+    String rewardedAds = '',
   }) {
     final allOn = _parse(all) ?? false;
     bool pick(String raw, bool byDefault) =>
@@ -101,6 +111,7 @@ class FeatureFlags {
       goalHabits: pick(goalHabits, d.goalHabits),
       paywall: pick(paywall, d.paywall),
       ai: pick(ai, d.ai),
+      rewardedAds: pick(rewardedAds, d.rewardedAds),
     );
   }
 
@@ -113,6 +124,7 @@ class FeatureFlags {
     goalHabits: const String.fromEnvironment(goalHabitsDefine),
     paywall: const String.fromEnvironment(paywallDefine),
     ai: const String.fromEnvironment(aiDefine),
+    rewardedAds: const String.fromEnvironment(rewardedAdsDefine),
   );
 
   /// The flags of this build.
@@ -138,17 +150,25 @@ class FeatureFlags {
       other.onboarding == onboarding &&
       other.goalHabits == goalHabits &&
       other.paywall == paywall &&
-      other.ai == ai;
+      other.ai == ai &&
+      other.rewardedAds == rewardedAds;
 
   @override
-  int get hashCode =>
-      Object.hash(focusTimer, missedBlock, onboarding, goalHabits, paywall, ai);
+  int get hashCode => Object.hash(
+    focusTimer,
+    missedBlock,
+    onboarding,
+    goalHabits,
+    paywall,
+    ai,
+    rewardedAds,
+  );
 
   @override
   String toString() =>
       'FeatureFlags(focusTimer: $focusTimer, missedBlock: $missedBlock, '
       'onboarding: $onboarding, goalHabits: $goalHabits, paywall: $paywall, '
-      'ai: $ai)';
+      'ai: $ai, rewardedAds: $rewardedAds)';
 }
 
 /// The feature flags of this build; override in tests.

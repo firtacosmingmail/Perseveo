@@ -470,8 +470,8 @@ key bypasses all of that and must **never** be put in the app, in
 Features merge into main behind compile-time flags in
 [`lib/core/config/feature_flags.dart`](lib/core/config/feature_flags.dart),
 one per implementation-plan phase. The **Release A** flags are **on by
-default** (release and debug alike, `FeatureFlags.releaseA`); `paywall`
-and `ai` stay **off** unless turned on, so half-built work never reaches
+default** (release and debug alike, `FeatureFlags.releaseA`); `paywall`,
+`ai` and `rewardedAds` stay **off** unless turned on, so half-built work never reaches
 users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 `0`, `no` or `off` turns a Release A flag off):
 
@@ -483,6 +483,7 @@ users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 | `FF_GOAL_HABITS` | `goalHabits` | on | Habits linked to goals (docs/PROJECTS.md "Habits for a goal"; with it on, the app runs the one-off consistent actions → habits migration at start) |
 | `FF_PAYWALL` | `paywall` | off | Paywall and paid plans (not built; nothing reads it yet) |
 | `FF_AI` | `ai` | off | AI breakdown and review (not built; nothing reads it yet) |
+| `FF_REWARDED_ADS` | `rewardedAds` | off | Opt-in rewarded ads that unlock a Plus feature for a day (see *Advertising* > *Rewarded ads and day passes*; no button uses it yet) |
 | `FF_ALL` | all of the above | off | Every flag on (an explicit `FF_X=false` still wins) |
 
 ```sh
@@ -644,15 +645,34 @@ account is free, so everyone on iOS and Android sees them.
   check-in button. (`AdPlacement.habitsList`; the All habits list at
   `/habits` has no ads.)
 - **Habit details**: one ad under the monthly calendar, above the actions.
+  (`AdPlacement.habitDetails`)
+- **Week tab** (Week view only): one adaptive banner under the Week grid,
+  outside it, never inside the grid or next to the Earlier / Later strips or
+  the day headers (16 pt of extra space under "Later"). The Month view has
+  none. (`AdPlacement.weekView`)
+- **Goal screen** (`/projects/:id/goals/:gid`, saved goals): one ad under
+  the plan, 16 pt clear of the last task's tick / remove buttons. Never on
+  the new-goal wizard. (`AdPlacement.goalDetails`)
+- **Block done**: when a focus session finishes, `/focus` shows a calm
+  summary (minutes focused, attended yes / no, *Back to Today*) with one ad
+  under it, 40 pt below the button. Never while a session runs or is
+  paused, and none after *Stop without counting it*.
+  (`AdPlacement.focusDone`)
 - **Nowhere else**: never on login, splash, profile, settings, create or
-  edit screens, the guided setup, the focus timer, the Week tab or the
-  Projects screens.
+  edit screens, the wizards (`/welcome`, the new-goal wizard), the focus
+  timer while it runs, the Today "What to do now" card, the plans-change
+  sheet, the Projects list, a project's screen, or at app open. **No
+  interstitials.** Ads keep clear of frequently tapped buttons (AdMob's
+  accidental-click policy, `adGapAbove` in `ad_placement.dart`).
+- **Rewarded ads** are opt-in only and not wired to any button yet (see
+  *Rewarded ads and day passes* below).
 
 Each ad sits in a rounded frame about 85% as wide as a habit card, centred,
 with a small "Ad" label. Banners load lazily (when the slot is first laid
 out) and take no space until they load, so a failed ad collapses cleanly. The
-list uses an inline adaptive banner (max 100 pt tall); details uses a medium
-rectangle (300x250) when it fits, else an inline adaptive banner.
+list uses an inline adaptive banner (max 100 pt tall), the Week view a short
+inline adaptive banner (max 60 pt); habit details, goal and Block done use a
+medium rectangle (300x250) when it fits, else an inline adaptive banner.
 
 ### Where the IDs live
 
@@ -671,6 +691,35 @@ environment (see *Environment config*).
 | iOS Habit details banner | `ca-app-pub-5156448354942178/4842921616` | test `ca-app-pub-3940256099942544/2934735716` |
 | Android Habits list banner | `ca-app-pub-5156448354942178/3303618395` | test `ca-app-pub-3940256099942544/6300978111` |
 | Android Habit details banner | `ca-app-pub-5156448354942178/3338268258` | test `ca-app-pub-3940256099942544/6300978111` |
+| iOS Week view / Goal details / Focus done banners | **not created yet**: test `ca-app-pub-3940256099942544/2934735716` | test (same) |
+| Android Week view / Goal details / Focus done banners | **not created yet**: test `ca-app-pub-3940256099942544/6300978111` | test (same) |
+| iOS Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/1712485313` | test (same) |
+| Android Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/5224354917` | test (same) |
+
+Until the new units exist, release builds use Google's TEST units for those
+slots (they serve "Test Ad" banners, never real ones). The release CI
+(`.github/workflows/release.yml`) passes no AdMob defines: the real IDs are
+read from `env.dart`, so adding them there is enough.
+
+#### Ad units to create
+
+In AdMob, under each app (*Apps > Perseveo (iOS)* / *Perseveo (Android)* >
+*Ad units > Add ad unit*), create these, then paste each ID into
+`admobProdIds` in `lib/core/config/env.dart` (field in the last column):
+
+| Name | Format | Platform | `env.dart` field |
+|---|---|---|---|
+| Week view | Banner | iOS | `iosWeekViewUnitId` |
+| Week view | Banner | Android | `androidWeekViewUnitId` |
+| Goal details | Banner | iOS | `iosGoalDetailsUnitId` |
+| Goal details | Banner | Android | `androidGoalDetailsUnitId` |
+| Focus done | Banner | iOS | `iosFocusDoneUnitId` |
+| Focus done | Banner | Android | `androidFocusDoneUnitId` |
+| Day pass (rewarded) | Rewarded (reward: 1 `day_pass`; server-side verification off) | iOS | `iosRewardedUnitId` |
+| Day pass (rewarded) | Rewarded (same) | Android | `androidRewardedUnitId` |
+
+The rewarded units are only needed once `FF_REWARDED_ADS` ships on; the six
+banners are needed before the next release.
 
 The native SDKs read the **app IDs** before any Dart code runs, so they are
 also set natively, for every build: `GADApplicationIdentifier` in
@@ -688,6 +737,7 @@ flutter run \
   --dart-define=ADMOB_ANDROID_HABITS_LIST_UNIT_ID=ca-app-pub-XXXX/YYYY \
   --dart-define=ADMOB_IOS_HABIT_DETAILS_UNIT_ID=ca-app-pub-XXXX/YYYY \
   --dart-define=ADMOB_ANDROID_HABIT_DETAILS_UNIT_ID=ca-app-pub-XXXX/YYYY
+# likewise ADMOB_{IOS,ANDROID}_{WEEK_VIEW,GOAL_DETAILS,FOCUS_DONE,REWARDED}_UNIT_ID
 flutter run --dart-define=ADS_ENABLED=false   # no ads at all
 ```
 
@@ -779,7 +829,32 @@ everyone sees ads exactly as before; paid plans (later, behind
 `AdFrame` (the widget and its look), `AdsBootstrap` (starts consent from
 `main.dart`), `ConsentDebugConfig` (`ad_consent_debug.dart`, the debug-only
 consent defines), `AdPrivacyTiles` (the ad rows of Settings › Privacy). Widget tests override `adServiceProvider` with
-`test/helpers/fake_ad_service.dart`, which renders a placeholder box.
+`test/helpers/fake_ad_service.dart`, which renders a placeholder box and
+fakes rewarded ads.
+
+#### Rewarded ads and day passes
+
+Behind `FF_REWARDED_ADS` (`FeatureFlags.rewardedAds`, **off** by default)
+and only for free accounts with ads on (`rewardedAdsAvailableProvider`).
+Opt-in only: a rewarded ad is shown only after the user taps an explicit
+"Watch an ad to unlock for a day" offer; never on a timer, at app open or
+as an interstitial.
+
+- `AdService.loadRewarded()` / `showRewarded(onReward:)`: load and show one
+  rewarded ad after consent (UMP / ATT, like banners); the callback fires
+  once when the reward is earned. The no-op service (web, tests, ads off)
+  never shows one.
+- `DayPassStore` (`lib/features/entitlements/day_pass.dart`): per feature
+  key, until when it is unlocked (`unlockedFeaturesUntil`), stored on the
+  device only (hive box `day_passes`). A grant lasts 24 h.
+- `RewardedDayPass` (`lib/features/ads/rewarded_day_pass.dart`) ties them
+  together: `unlock(DayPassFeature.forecast)` shows the ad and grants the
+  pass on reward.
+
+No button uses it yet: there is no Plus-only feature (the forecast #66 and
+the printable week #68 come later). Such a feature checks
+`plan != Plan.free || ref.read(dayPassStoreProvider).isUnlocked(key)` and,
+when locked and `rewardedDayPassProvider.available`, may offer the ad.
 
 ## Product analytics (PostHog)
 

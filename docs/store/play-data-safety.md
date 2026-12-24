@@ -119,5 +119,6 @@ Google Mobile Ads SDK.
 ## Ads declaration
 
 *App content → Ads*: **Yes, my app contains ads.** Free accounts see
-AdMob banners (between the habits on the Today tab and on a habit's detail
-screen). In Release A every account is free, so everyone sees them.
+AdMob banners (between the habits on the Today tab, on a habit's detail
+screen, under the Week grid, under a goal's plan and on the summary after a
+focus session). In Release A every account is free, so everyone sees them.

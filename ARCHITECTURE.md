@@ -196,8 +196,13 @@ Two different switches, kept apart on purpose:
 
 Ads combine an entitlement with a build switch: `adsVisibleProvider` =
 `entitlements.showAds && AdConfig.enabled` (`ADS_ENABLED`). Placements:
-`AdPlacement.habitsList` between the Today tab's habit cards and
-`AdPlacement.habitDetails` on a habit's details; nowhere else.
+`AdPlacement.habitsList` between the Today tab's habit cards,
+`AdPlacement.habitDetails` on a habit's details, `AdPlacement.weekView` under
+the Week grid, `AdPlacement.goalDetails` under a goal's plan and
+`AdPlacement.focusDone` on the Block done summary; nowhere else (README
+"Where ads appear"). Rewarded ads are opt-in only, behind
+`FeatureFlags.rewardedAds`, and grant a local day pass
+(`lib/features/entitlements/day_pass.dart`).
 
 ### Quote providers (`lib/features/quotes/quotes_providers.dart`)
 

@@ -42,7 +42,8 @@ Expected result: **PEGI 3 / ESRB Everyone / USK 0 / IARC 3+**.
   must be set to child-directed treatment first.
 - Store listing must not suggest it is for children.
 - *Ads*: **Yes, my app contains ads** (free version, AdMob banners on the
-  Today tab and on a habit's detail screen).
+  Today tab, a habit's detail screen, the Week tab, a goal's screen and the
+  summary after a focus session).
 
 ## App Store: Age rating
 

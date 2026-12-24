@@ -17,6 +17,7 @@ import 'domain/providers.dart';
 import 'features/ads/ads_bootstrap.dart';
 import 'features/analytics/analytics_bootstrap.dart';
 import 'features/analytics/analytics_consent.dart';
+import 'features/entitlements/day_pass.dart';
 import 'features/focus/data/focus_local_store.dart';
 import 'features/focus/focus_providers.dart';
 import 'features/game/game_providers.dart';
@@ -114,6 +115,11 @@ Future<void> main() async {
   final analyticsConsent = AnalyticsConsentStore(
     await HiveStringStore.open(AnalyticsConsentStore.boxName),
   );
+  // Day passes (a Plus feature unlocked for a day by an opt-in rewarded ad;
+  // device-local, behind FeatureFlags.rewardedAds).
+  final dayPasses = DayPassStore(
+    await HiveStringStore.open(DayPassStore.boxName),
+  );
 
   runApp(
     ProviderScope(
@@ -134,6 +140,7 @@ Future<void> main() async {
         focusLocalStoreProvider.overrideWithValue(focusLocal),
         analyticsProvider.overrideWithValue(analytics),
         analyticsConsentStoreProvider.overrideWithValue(analyticsConsent),
+        dayPassStoreProvider.overrideWithValue(dayPasses),
       ],
       // Home-screen widgets: snapshot writer + queued widget check-offs
       // (no-op on web; see docs/WIDGETS.md).

@@ -131,6 +131,43 @@ void main() {
       }
     });
 
+    test('prod: units without a real AdMob unit yet fall back to Google '
+        'TEST units (week view, goal details, focus done, rewarded)', () {
+      final c = AdConfig.resolve(isRelease: true);
+      for (final p in [
+        AdPlacement.weekView,
+        AdPlacement.goalDetails,
+        AdPlacement.focusDone,
+      ]) {
+        expect(c.unitId(p, ios: true), admobTestBannerIos);
+        expect(c.unitId(p, ios: false), admobTestBannerAndroid);
+      }
+      expect(c.rewardedUnitId(ios: true), admobTestRewardedIos);
+      expect(c.rewardedUnitId(ios: false), admobTestRewardedAndroid);
+    });
+
+    test('the new units read their own dart-defines', () {
+      final c = AdConfig.resolve(
+        isRelease: true,
+        iosWeekView: 'w-ios',
+        androidWeekView: 'w-and',
+        iosGoalDetails: 'g-ios',
+        androidGoalDetails: 'g-and',
+        iosFocusDone: 'f-ios',
+        androidFocusDone: 'f-and',
+        iosRewarded: 'r-ios',
+        androidRewarded: 'r-and',
+      );
+      expect(c.unitId(AdPlacement.weekView, ios: true), 'w-ios');
+      expect(c.unitId(AdPlacement.weekView, ios: false), 'w-and');
+      expect(c.unitId(AdPlacement.goalDetails, ios: true), 'g-ios');
+      expect(c.unitId(AdPlacement.goalDetails, ios: false), 'g-and');
+      expect(c.unitId(AdPlacement.focusDone, ios: true), 'f-ios');
+      expect(c.unitId(AdPlacement.focusDone, ios: false), 'f-and');
+      expect(c.rewardedUnitId(ios: true), 'r-ios');
+      expect(c.rewardedUnitId(ios: false), 'r-and');
+    });
+
     test('dart-define overrides also apply in prod', () {
       final c = AdConfig.resolve(
         isRelease: true,
@@ -201,10 +238,10 @@ void main() {
       expect(find.byType(AdSlot), findsNothing);
     });
 
+    // Week has its own banner (weekView, see ad_placements_test.dart).
     for (final location in [
       '/focus',
       '/welcome',
-      '/week',
       '/projects',
       '/habits/new',
     ]) {
@@ -301,6 +338,14 @@ void main() {
     expect(tester.getSize(find.byKey(const ValueKey('slot'))), Size.zero);
     expect(find.byType(AdFrame), findsNothing);
     expect(find.text('Ad'), findsNothing);
+  });
+
+  test('the no-op service never loads or shows a rewarded ad', () async {
+    const noop = NoopAdService();
+    var rewarded = false;
+    expect(await noop.loadRewarded(), isFalse);
+    expect(await noop.showRewarded(onReward: (_) => rewarded = true), isFalse);
+    expect(rewarded, isFalse);
   });
 
   testWidgets('tests and desktop hosts get the no-op by default', (

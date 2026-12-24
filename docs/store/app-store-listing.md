@@ -45,7 +45,7 @@ Same text as the Play full description
    Play-only wording covers) with:
 
 ```
-Perseveo is free. The free version shows a few small, clearly labelled banner ads on the Today screen and on a habit's details. You decide whether the app may track you for ads; saying no still gives you the full app. Pro features are coming later; everything you set up stays free.
+Perseveo is free. The free version shows a few small, clearly labelled banner ads on a few screens, never while a focus session runs. You decide whether the app may track you for ads; saying no still gives you the full app. Pro features are coming later; everything you set up stays free.
 ```
 
 3. Replace the "🔒 PRIVACY" block with the iOS privacy paragraph below.
@@ -109,8 +109,9 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
 - Review notes: `Sign in with email/password (account provided) or Sign in with
   Apple. A new account opens a short guided setup that creates one goal and
   books its first week; an account that already has a project opens on
-  Today. Ads are Google AdMob banners on the Today screen and a habit's
-  details (free version); the ATT prompt appears after the Google consent
+  Today. Ads are Google AdMob banners on the Today screen, a habit's
+  details, the Week tab, a goal's screen and the summary after a focus
+  session (free version; never during a focus session); the ATT prompt appears after the Google consent
   form. The "Coming with Pro" card at the end of the setup only announces
   future features: there is no purchase in this version. Account deletion:
   Profile (the person icon at the top of Today) → Delete account, or on the

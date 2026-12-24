@@ -27,7 +27,7 @@ const Map<AppEnv, EnvEntry> appEnvs = {
 };
 
 // Feature flags (FF_FOCUS_TIMER, FF_MISSED_BLOCK, FF_ONBOARDING, FF_GOAL_HABITS,
-// FF_PAYWALL, FF_AI, FF_ALL) are --dart-defines too, all OFF by default; they
+// FF_PAYWALL, FF_AI, FF_REWARDED_ADS, FF_ALL) are --dart-defines too, all OFF by default; they
 // live in feature_flags.dart next to this file (see README "Feature flags").
 
 // ---------------------------------------------------------------------------
@@ -42,6 +42,15 @@ const Map<AppEnv, EnvEntry> appEnvs = {
 //   ADS_ENABLED=false                       turn ads off entirely
 //   ADMOB_IOS_HABITS_LIST_UNIT_ID=...       ADMOB_ANDROID_HABITS_LIST_UNIT_ID=...
 //   ADMOB_IOS_HABIT_DETAILS_UNIT_ID=...     ADMOB_ANDROID_HABIT_DETAILS_UNIT_ID=...
+//   ADMOB_IOS_WEEK_VIEW_UNIT_ID=...         ADMOB_ANDROID_WEEK_VIEW_UNIT_ID=...
+//   ADMOB_IOS_GOAL_DETAILS_UNIT_ID=...      ADMOB_ANDROID_GOAL_DETAILS_UNIT_ID=...
+//   ADMOB_IOS_FOCUS_DONE_UNIT_ID=...        ADMOB_ANDROID_FOCUS_DONE_UNIT_ID=...
+//   ADMOB_IOS_REWARDED_UNIT_ID=...          ADMOB_ANDROID_REWARDED_UNIT_ID=...
+//
+// The week view, goal details, focus done and rewarded units have no real
+// AdMob unit yet: until they are created (README "Advertising" > "Ad units
+// to create") PROD falls back to Google's TEST units for them, so those
+// slots serve test ads, never real ones.
 //
 // The *app* IDs are read by the native SDKs before any Dart code runs, so they
 // must ALSO be set natively: GADApplicationIdentifier in ios/Runner/Info.plist
@@ -63,6 +72,22 @@ class AdMobIds {
   final String iosHabitDetailsUnitId;
   final String androidHabitDetailsUnitId;
 
+  /// Banner unit shown under the Week grid (Week tab).
+  final String iosWeekViewUnitId;
+  final String androidWeekViewUnitId;
+
+  /// Banner unit shown under a goal's plan.
+  final String iosGoalDetailsUnitId;
+  final String androidGoalDetailsUnitId;
+
+  /// Banner unit shown on the "Block done" summary after a focus session.
+  final String iosFocusDoneUnitId;
+  final String androidFocusDoneUnitId;
+
+  /// Rewarded unit (opt-in "day pass", behind FeatureFlags.rewardedAds).
+  final String iosRewardedUnitId;
+  final String androidRewardedUnitId;
+
   const AdMobIds({
     required this.iosAppId,
     required this.androidAppId,
@@ -70,19 +95,41 @@ class AdMobIds {
     required this.androidHabitsListUnitId,
     required this.iosHabitDetailsUnitId,
     required this.androidHabitDetailsUnitId,
+    required this.iosWeekViewUnitId,
+    required this.androidWeekViewUnitId,
+    required this.iosGoalDetailsUnitId,
+    required this.androidGoalDetailsUnitId,
+    required this.iosFocusDoneUnitId,
+    required this.androidFocusDoneUnitId,
+    required this.iosRewardedUnitId,
+    required this.androidRewardedUnitId,
   });
 }
 
-/// Google's official sample IDs (always serve test ads).
+/// Google's official TEST unit IDs (always serve test ads, safe to click).
 /// https://developers.google.com/admob/ios/test-ads and
 /// https://developers.google.com/admob/android/test-ads
+const admobTestBannerIos = 'ca-app-pub-3940256099942544/2934735716';
+const admobTestBannerAndroid = 'ca-app-pub-3940256099942544/6300978111';
+const admobTestRewardedIos = 'ca-app-pub-3940256099942544/1712485313';
+const admobTestRewardedAndroid = 'ca-app-pub-3940256099942544/5224354917';
+
+/// Google's official sample IDs (always serve test ads).
 const admobTestIds = AdMobIds(
   iosAppId: 'ca-app-pub-3940256099942544~1458002511',
   androidAppId: 'ca-app-pub-3940256099942544~3347511713',
-  iosHabitsListUnitId: 'ca-app-pub-3940256099942544/2934735716',
-  androidHabitsListUnitId: 'ca-app-pub-3940256099942544/6300978111',
-  iosHabitDetailsUnitId: 'ca-app-pub-3940256099942544/2934735716',
-  androidHabitDetailsUnitId: 'ca-app-pub-3940256099942544/6300978111',
+  iosHabitsListUnitId: admobTestBannerIos,
+  androidHabitsListUnitId: admobTestBannerAndroid,
+  iosHabitDetailsUnitId: admobTestBannerIos,
+  androidHabitDetailsUnitId: admobTestBannerAndroid,
+  iosWeekViewUnitId: admobTestBannerIos,
+  androidWeekViewUnitId: admobTestBannerAndroid,
+  iosGoalDetailsUnitId: admobTestBannerIos,
+  androidGoalDetailsUnitId: admobTestBannerAndroid,
+  iosFocusDoneUnitId: admobTestBannerIos,
+  androidFocusDoneUnitId: admobTestBannerAndroid,
+  iosRewardedUnitId: admobTestRewardedIos,
+  androidRewardedUnitId: admobTestRewardedAndroid,
 );
 
 /// Perseveo's real AdMob app IDs. NOTE: these AdMob apps (and the unit IDs below)
@@ -101,6 +148,16 @@ const admobProdIds = AdMobIds(
   androidHabitsListUnitId: 'ca-app-pub-5156448354942178/3303618395',
   iosHabitDetailsUnitId: 'ca-app-pub-5156448354942178/4842921616',
   androidHabitDetailsUnitId: 'ca-app-pub-5156448354942178/3338268258',
+  // No real units yet: Google TEST units until they are created in AdMob
+  // (README "Advertising" > "Ad units to create"); then paste them here.
+  iosWeekViewUnitId: admobTestBannerIos,
+  androidWeekViewUnitId: admobTestBannerAndroid,
+  iosGoalDetailsUnitId: admobTestBannerIos,
+  androidGoalDetailsUnitId: admobTestBannerAndroid,
+  iosFocusDoneUnitId: admobTestBannerIos,
+  androidFocusDoneUnitId: admobTestBannerAndroid,
+  iosRewardedUnitId: admobTestRewardedIos,
+  androidRewardedUnitId: admobTestRewardedAndroid,
 );
 
 /// Debug/profile builds: the real app IDs but Google's TEST banner units, so
@@ -109,10 +166,18 @@ const admobProdIds = AdMobIds(
 const admobDevIds = AdMobIds(
   iosAppId: admobIosAppId,
   androidAppId: admobAndroidAppId,
-  iosHabitsListUnitId: 'ca-app-pub-3940256099942544/2934735716',
-  androidHabitsListUnitId: 'ca-app-pub-3940256099942544/6300978111',
-  iosHabitDetailsUnitId: 'ca-app-pub-3940256099942544/2934735716',
-  androidHabitDetailsUnitId: 'ca-app-pub-3940256099942544/6300978111',
+  iosHabitsListUnitId: admobTestBannerIos,
+  androidHabitsListUnitId: admobTestBannerAndroid,
+  iosHabitDetailsUnitId: admobTestBannerIos,
+  androidHabitDetailsUnitId: admobTestBannerAndroid,
+  iosWeekViewUnitId: admobTestBannerIos,
+  androidWeekViewUnitId: admobTestBannerAndroid,
+  iosGoalDetailsUnitId: admobTestBannerIos,
+  androidGoalDetailsUnitId: admobTestBannerAndroid,
+  iosFocusDoneUnitId: admobTestBannerIos,
+  androidFocusDoneUnitId: admobTestBannerAndroid,
+  iosRewardedUnitId: admobTestRewardedIos,
+  androidRewardedUnitId: admobTestRewardedAndroid,
 );
 
 /// AdMob IDs per environment: real units in prod only, test units in dev.
