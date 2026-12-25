@@ -55,6 +55,14 @@ action taps (also the one that launched the app) to `NotificationTapHub`
 (`notificationTapsProvider`); `NotificationsBootstrap` routes them when
 `FeatureFlags.focusTimer` is on. `ExactAlarmAccess` (mobile scheduler, fake)
 backs the Settings "Alarms & reminders" row (`exactAlarmsAllowedProvider`).
+The hub's `observer` sees every tap: a tapped habit / Projects reminder is
+recorded as delivered for the reminder check.
+
+## Reminder check
+
+`reminder_check/`: the test reminder (setup wizard's last step and Settings
+› Check that reminders arrive), the platform fix guide and the one-time
+week-2 re-check with its Today warning. See docs/NOTIFICATIONS.md.
 
 ## Platform behaviour
 

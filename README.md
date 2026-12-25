@@ -485,6 +485,17 @@ signs in).
   that answer the Projects notifications never ask again on their own.
   Other accounts are asked when the first Projects reminder is scheduled.
   Starting a focus session asks once too (for "Block done").
+- **Reminder check** (Android / iOS, [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)):
+  the guided setup's last step sends a **test reminder** and only finishes
+  after "I got it" or "Skip this check"; "It didn't arrive" opens a fix
+  guide (iOS: notification settings, Focus, Scheduled Summary; Android:
+  notification permission, Alarms & reminders, battery optimisation with
+  Samsung "Sleeping apps", Do Not Disturb) and "Send another test". The
+  same test is in **Settings › Check that reminders arrive**. Around **day
+  10–14** the app silently re-checks once (permission, exact alarms,
+  battery, pending reminders, reminders seen delivered) and, if something
+  stopped, shows one dismissible warning on Today with a fix link (shown
+  again once, 3 days later, only if still broken).
 - **Web (limitation)**: browsers can't schedule notifications for a closed
   page without a push server, so **web reminders only work while the app is
   open in a tab**. When a reminder is due, the app shows an in-app banner,
