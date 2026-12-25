@@ -1650,7 +1650,7 @@ blocks, consistent actions, session marks and, since Release A, **focus
 sessions**, **session overrides** and **goal profiles**, and the bad-day
 kit's **plan prompts**; see docs/PROJECTS.md and supabase/API.md
 "Projects"). Projects follow exactly the same rules as habits below.
-**Plan prompts** (backend not deployed yet: migration
+**Plan prompts** (backend live since 2026-12-25: migration
 `20261216120000_plan_prompts.sql`, function `plan-prompts`, updated
 `account-delete`; see [Backend](#backend-supabase) "Deploy status") are the
 bad-day kit's facts: a prompt shown, the check-in answer, a fresh start
@@ -2340,7 +2340,7 @@ supabase db push                                    # applies supabase/migration
 | Function | verify_jwt | Why |
 |---|---|---|
 | `auth-register`, `auth-login`, `auth-refresh`, `auth-oauth` | off | called without a user token |
-| `auth-logout`, `habits`, `check-ins`, `game-state`, `projects`, `goals`, `time-blocks`, `plan-tasks`, `consistent-actions`, `session-marks`, `profile`, `auth-change-password`, `account-delete` | off | the function validates the bearer token itself (`supabase.auth.getUser`) so a bad token gets the contract's `401 {"error":{"code":"unauthorized"}}` body instead of the gateway's own format; data is still only reachable with the user's JWT through RLS |
+| `auth-logout`, `habits`, `check-ins`, `game-state`, `projects`, `goals`, `time-blocks`, `plan-tasks`, `consistent-actions`, `session-marks`, `plan-prompts`, `profile`, `auth-change-password`, `account-delete` | off | the function validates the bearer token itself (`supabase.auth.getUser`) so a bad token gets the contract's `401 {"error":{"code":"unauthorized"}}` body instead of the gateway's own format; data is still only reachable with the user's JWT through RLS |
 
 ```sh
 supabase functions deploy auth-register --no-verify-jwt
@@ -2352,30 +2352,39 @@ supabase functions deploy habits        --no-verify-jwt
 supabase functions deploy check-ins     --no-verify-jwt
 supabase functions deploy game-state    --no-verify-jwt
 supabase functions deploy profile auth-change-password account-delete --no-verify-jwt
-supabase functions deploy projects goals time-blocks plan-tasks consistent-actions session-marks --no-verify-jwt
+supabase functions deploy projects goals time-blocks plan-tasks consistent-actions session-marks plan-prompts --no-verify-jwt
 # or all at once (uses config.toml): supabase functions deploy
 ```
 
-**Deploy status (bad-day kit sync: plan prompts): deployed: no (code
-only).** Migration `20261216120000_plan_prompts.sql` (additive: the
-`plan_prompts` table, RLS, the LWW functions `upsert_plan_prompt(s)`,
-`soft_delete_plan_prompt`, `pull_plan_prompts`), the new function
-`plan-prompts`, and `account-delete` (it now empties `plan_prompts`; the
-`23505` → `409 conflict` mapping is shared code). Checked locally with
-`supabase db reset --local`. Deploy before or with the app release that
-syncs them (an app that meets a backend without the function keeps the
-records queued, without an error; older apps never call it):
+**Deploy status (bad-day kit sync: plan prompts, and project colours):
+deployed: yes, live since 2026-12-25** on `fwikodmrfoorbstmkedx`, deployed
+together before the app release that uses them. Applied:
+
+- Migration `20261216120000_plan_prompts.sql` (additive: the `plan_prompts`
+  table, RLS, the LWW functions `upsert_plan_prompt(s)`,
+  `soft_delete_plan_prompt`, `pull_plan_prompts`).
+- Migration `20261221120000_project_color.sql` (additive: the nullable
+  `projects.color` column with the `projects_color_check` constraint, and
+  `upsert_project` replaced with the same signature, so a write that omits
+  `color`, from an older app, keeps the stored colour).
+- Functions: the new `plan-prompts` (v1), `projects` (v5, reads and writes
+  the colour) and `account-delete` (v8). The live `account-delete` was
+  downloaded and diffed first: its `_shared/supabase_account.ts` did not
+  yet empty `plan_prompts`, so it was redeployed.
+
+Commands used:
 
 ```bash
-supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # must list ONLY 20261216120000_plan_prompts
+supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # listed ONLY 20261216120000_plan_prompts and 20261221120000_project_color
 supabase db push --project-ref fwikodmrfoorbstmkedx --skip-vault
-supabase migration list
-supabase functions deploy plan-prompts account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
-supabase functions list
+supabase migration list --project-ref fwikodmrfoorbstmkedx                   # all 16 local migrations are on the remote
+supabase functions deploy plan-prompts projects account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
+supabase functions list --project-ref fwikodmrfoorbstmkedx
 ```
 
-Then `plan-prompts`, `habits` and `check-ins` must answer `401` without a
-token.
+Checked after the deploy: the three functions are ACTIVE with `verify_jwt`
+false. With no token, `plan-prompts`, `projects`, `habits`, `check-ins` and
+`POST account-delete` all answer `401`.
 
 **Deploy status (functions resync with `main` after PRs #31, #36, #37,
 #38): deployed: yes, live since 2026-12-05** on `fwikodmrfoorbstmkedx`.
