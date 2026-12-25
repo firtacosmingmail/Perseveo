@@ -36,8 +36,8 @@ Pick one goal and Perseveo books the time for it. A nudge 15 minutes before, a S
 ## Description
 
 Same text as the Play full description
-([`play-listing.md`](play-listing.md#full-description-27004000)), with
-"Google or Apple" kept, and with these two changes:
+([`play-listing.md`](play-listing.md#full-description-35004000)), with
+"Google or Apple" kept, and with these three changes:
 
 1. In "A NUDGE BEFORE, A BUTTON AT THE START", drop the Android exact-alarm
    bullet (iOS delivers scheduled notifications on time without it).
@@ -46,6 +46,25 @@ Same text as the Play full description
 
 ```
 Perseveo is free. The free version shows a few small, clearly labelled banner ads on the Today screen and on a habit's details. You decide whether the app may track you for ads; saying no still gives you the full app. Pro features are coming later; everything you set up stays free.
+```
+
+3. Replace the "🔒 PRIVACY" block with the iOS privacy paragraph below.
+
+## Privacy paragraph (issue #60)
+
+For the description's "🔒 PRIVACY" block. Same facts as the Play block
+([`play-listing.md`](play-listing.md#privacy-paragraph)), with the iPhone
+tracking setting instead of the Android advertising ID. It matches the
+in-app screen (Settings → Privacy → Your privacy) and the policy (sections
+4, 5 and 8). Don't mention calendar sync until it ships (issue #62).
+
+```
+🔒 PRIVACY
+• Calendar: Perseveo doesn't access your calendar. It never reads, writes or stores your calendar events.
+• Ads: Google AdMob may use your IP address, and your advertising ID only if you allow tracking, to show and measure ads. If you don't allow it, ads are not personalised. Change it any time in iPhone Settings → Privacy & Security → Tracking; in the EU/UK you can also reopen Google's consent form from Settings → Privacy.
+• Analytics: usage stats (PostHog, EU) are linked to a random account id, never to your email or what you type. Turn them off in Settings → Privacy.
+• We don't sell your data, and your goals, habits and answers are never shared with advertisers.
+Full policy: https://perseveo.csmf.ro/privacy
 ```
 
 ## Keywords (99/100)
@@ -81,7 +100,7 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   in the review notes; the Support URL page links to it. App Store Connect
   has no separate deletion-URL field.
   People who use Sign in with Apple with "Hide My Email" may not receive
-  the web page's sign-in link; the page and policy section 9 point them to
+  the web page's sign-in link; the page and policy section 10 point them to
   the email fallback (vvsoftware2022@gmail.com).
 - Copyright: `2026 VV Software`
 - In-App Purchases: **none** in Release A.

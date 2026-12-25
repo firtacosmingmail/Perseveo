@@ -28,8 +28,10 @@ served at <https://csmf.ro/perseveo/privacy> from the csmf.ro web app
 URL still works.
 
 **Web app (live since 2026-12-07):** [`web-app/`](../../web-app/README.md)
-serves the same policy at **<https://perseveo.csmf.ro/privacy>** (section 9
-adds the web deletion page; section 5 covers PostHog analytics), now the listing URL, and the deletion page
+serves the same policy at **<https://perseveo.csmf.ro/privacy>** (section 10
+adds the web deletion page; section 4 says what ads track and how to turn
+it off; section 5 covers PostHog analytics; section 8 states the app
+doesn't access the calendar), now the listing URL, and the deletion page
 **<https://perseveo.csmf.ro/delete-account>**: the Play *Data safety →
 Delete account URL*. Both answer 200 over HTTPS.
 Keep these files in step with it when the app's data use changes (new SDK,

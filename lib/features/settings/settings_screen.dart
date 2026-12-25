@@ -1,22 +1,25 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/config/feature_flags.dart';
-import '../ads/ad_privacy_settings.dart';
-import '../analytics/analytics_consent_ui.dart';
+import '../../core/router/app_routes.dart';
 import '../export/ui/export_plan_section.dart';
 import '../focus/domain/focus_phases.dart';
 import '../focus/focus_providers.dart';
 import '../focus/ui/focus_silence_settings.dart';
 import '../notifications/notifications_providers.dart';
+import '../notifications/reminder_check/reminder_check_providers.dart';
 import '../notifications/scheduler/notification_scheduler.dart';
 import '../projects/notifications/project_notification_settings.dart';
 import '../projects/notifications/project_notifications_providers.dart';
+import 'privacy_screen.dart';
 
 /// App settings (reached from Profile): the Projects notification toggles,
-/// "Export my plan" (docs/EXPORT.md) and, when Google UMP asks for one, the
-/// ad privacy choices entry.
+/// "Export my plan" (docs/EXPORT.md) and "Privacy" (the Privacy screen, the
+/// analytics switch and, when Google UMP asks for one, the ad privacy
+/// choices entry).
 /// Stored on this device only; turning one off cancels its pending
 /// notifications at once.
 ///
@@ -181,13 +184,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   value: settings.taskDeliveries,
                   apply: (v) => settings.copyWith(taskDeliveries: v),
                 ),
+                // The reminder test and fix guide (docs/NOTIFICATIONS.md
+                // "Reminder check"), mobile apps only.
+                if (ref.watch(reminderCheckSupportedProvider))
+                  ListTile(
+                    key: const ValueKey('settings-reminder-check'),
+                    leading: const Text('✅', style: TextStyle(fontSize: 24)),
+                    title: const Text('Check that reminders arrive'),
+                    subtitle: const Text(
+                      'Send a test reminder and fix what holds them back',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(AppRoutes.reminderCheck),
+                  ),
               ],
             ),
           ),
           if (focusTimer) const FocusTimerSettingsSection(),
           const ExportPlanSection(),
-          const AdPrivacySettings(),
-          const AnalyticsSettingsSection(),
+          const PrivacySettingsSection(),
         ],
       ),
     );

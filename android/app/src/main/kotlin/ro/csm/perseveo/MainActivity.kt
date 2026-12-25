@@ -1,7 +1,11 @@
 package ro.csm.perseveo
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -23,7 +27,12 @@ import ro.csm.perseveo.focus.FocusDnd
  * it. Fresh taps (cold start, or `onNewIntent` while running) pass through.
  *
  * Also hosts the "Silence my phone during focus" channel
- * (`ro.csm.perseveo/focus_dnd`, lib/features/focus/silence/focus_dnd.dart).
+ * (`ro.csm.perseveo/focus_dnd`, lib/features/focus/silence/focus_dnd.dart)
+ * and the reminder check's channel (`ro.csm.perseveo/reminder_settings`,
+ * lib/features/notifications/reminder_check/reminder_health.dart): battery
+ * optimisation status, the battery and Do Not Disturb screens. It opens the
+ * battery optimisation LIST, never the direct "ignore optimisations" request
+ * (that needs a Play-restricted permission).
  */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -58,6 +67,54 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, REMINDER_SETTINGS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isIgnoringBatteryOptimizations" -> {
+                        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(power.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "manufacturer" -> result.success(Build.MANUFACTURER ?: "")
+                    "openBatterySettings" -> {
+                        openFirst(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                            appDetailsIntent(),
+                        )
+                        result.success(null)
+                    }
+                    "openDndSettings" -> {
+                        openFirst(
+                            // Not in the public SDK constants, but present on
+                            // AOSP and the big vendors.
+                            Intent("android.settings.ZEN_MODE_SETTINGS"),
+                            Intent(Settings.ACTION_SOUND_SETTINGS),
+                        )
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun appDetailsIntent(): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+
+    /** Starts the first intent the phone can open, else the Settings app. */
+    private fun openFirst(vararg intents: Intent) {
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (e: RuntimeException) {
+                // Try the next one.
+            }
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
+        } catch (e: RuntimeException) {
+            // Nothing to open.
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,6 +148,7 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val FOCUS_DND_CHANNEL = "ro.csm.perseveo/focus_dnd"
+        const val REMINDER_SETTINGS_CHANNEL = "ro.csm.perseveo/reminder_settings"
         val WIDGET_HOSTS = setOf("open", "quotes", "widget", "calendar", "projects", "focus")
     }
 }

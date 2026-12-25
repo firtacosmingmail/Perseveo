@@ -57,6 +57,11 @@ Notes:
   health sensors or Health Connect, and the setup's "Health or fitness" kind
   of goal is a planning category, not health data), financial info, web
   browsing, installed apps.
+- **Calendar** (checked for issue #60, 2026-12-16): no `READ_CALENDAR` /
+  `WRITE_CALENDAR` permission and no calendar code; the Week tab and the
+  `perseveo://calendar/...` widget links are the app's own plan view.
+  *Calendar events* stays **not collected**. Calendar write (issue #62) is
+  not built; re-check this form when it ships.
 - **Reminders, the focus timer's "Block done" notification and widgets**
   stay on the device (local notifications, exact alarms on Android when
   allowed): no data type for them.

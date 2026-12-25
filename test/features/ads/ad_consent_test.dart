@@ -106,11 +106,11 @@ void main() {
     });
   });
 
-  group('AdPrivacySettings (Settings screen)', () {
+  group('AdPrivacyTiles (Settings screen)', () {
     Finder key(String k) => find.byKey(ValueKey(k));
 
     Future<void> pumpSettings(WidgetTester tester, FakeAdService fake) async {
-      tester.view.physicalSize = const Size(420, 1600);
+      tester.view.physicalSize = const Size(420, 2000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pumpHabitQuestApp(
@@ -125,6 +125,8 @@ void main() {
       final fake = FakeAdService(privacyRequired: true);
       await pumpSettings(tester, fake);
       expect(key('settings-ad-privacy'), findsOneWidget);
+      await tester.ensureVisible(key('settings-ad-privacy'));
+      await tester.pumpAndSettle();
       await tester.tap(key('settings-ad-privacy'));
       await tester.pumpAndSettle();
       expect(fake.showPrivacyOptionsCalls, 1);
@@ -136,13 +138,16 @@ void main() {
       await pumpSettings(tester, FakeAdService());
       expect(key('settings-ad-privacy'), findsNothing);
       expect(key('settings-ad-consent-reset'), findsNothing);
-      expect(find.text('Ads & privacy'), findsNothing);
+      // The Privacy section itself stays (its row to the Privacy screen).
+      expect(key('settings-privacy'), findsOneWidget);
     });
 
     testWidgets('debug reset tile in debug builds', (tester) async {
       final fake = FakeAdService(managesConsent: true);
       await pumpSettings(tester, fake);
       expect(key('settings-ad-privacy'), findsNothing);
+      await tester.ensureVisible(key('settings-ad-consent-reset'));
+      await tester.pumpAndSettle();
       await tester.tap(key('settings-ad-consent-reset'));
       await tester.pumpAndSettle();
       expect(fake.resetConsentCalls, 1);
@@ -156,7 +161,7 @@ void main() {
         ProviderScope(
           overrides: [adServiceProvider.overrideWithValue(fake)],
           child: const MaterialApp(
-            home: Scaffold(body: AdPrivacySettings(showDebugReset: false)),
+            home: Scaffold(body: AdPrivacyTiles(showDebugReset: false)),
           ),
         ),
       );

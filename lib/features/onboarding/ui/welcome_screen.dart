@@ -9,6 +9,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../../notifications/reminder_check/reminder_check_providers.dart';
+import '../../notifications/reminder_check/ui/reminder_test_card.dart';
 import '../../projects/domain/overlap.dart';
 import '../../projects/notifications/project_notifications_providers.dart';
 import '../../projects/models/clock_time.dart';
@@ -54,6 +56,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _leaving = false;
   String? _error;
   _Permission _permission = _Permission.notAsked;
+
+  /// The reminder test was answered "I got it" or skipped (or reminders
+  /// were declined): the last step may finish.
+  bool _reminderCheckDone = false;
+
+  /// The mobile apps test reminders before setup can finish.
+  bool get _reminderCheckSupported => ref.read(reminderCheckSupportedProvider);
 
   OnboardingDraft get _draft => ref.read(onboardingDraftProvider);
 
@@ -155,7 +164,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           return !p.isEmpty && !p.hasBlockedDays;
         }(),
       5 => (d.tasks ?? const []).any((t) => t.trim().isNotEmpty),
-      _ => !_saving,
+      _ => !_saving && (_reminderCheckDone || !_reminderCheckSupported),
     };
   }
 
@@ -242,6 +251,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             helps: d.helps,
           );
       await ref.read(onboardingDraftProvider.notifier).complete();
+      // Reminders are on: the week-2 re-check counts from now.
+      if (_permission == _Permission.granted && _reminderCheckSupported) {
+        await ref.read(reminderCheckProvider.notifier).markSetup();
+      }
       ref.read(analyticsProvider)
         ..projectCreated(CreationSource.onboarding)
         ..goalCreated(
@@ -282,10 +295,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     );
   }
 
+  /// "Not now": no reminders, so the reminder test is skipped too.
   Future<void> _declinePermission() async {
     await ref.read(onboardingStoreProvider).markPermissionHandled();
+    if (_reminderCheckSupported) {
+      await ref
+          .read(reminderCheckProvider.notifier)
+          .recordTest(ReminderTestResult.skipped, ReminderTestSource.setup);
+    }
     if (!mounted) return;
-    setState(() => _permission = _Permission.denied);
+    setState(() {
+      _permission = _Permission.denied;
+      _reminderCheckDone = true;
+    });
   }
 
   // Build --------------------------------------------------------------------
@@ -863,6 +885,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             permission: _permission,
             onAllow: _askPermission,
             onDecline: _declinePermission,
+            testReminders: _reminderCheckSupported,
+            declined: _reminderCheckDone && _permission == _Permission.denied,
+            checkDone: _reminderCheckDone,
+            onCheckResolved: () => setState(() => _reminderCheckDone = true),
           ),
         ),
         const Padding(
@@ -876,15 +902,30 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
 /// The reminders explanation and the permission request (moved here from
 /// "the first reminder exists"; existing users keep the old path).
+///
+/// In the mobile apps ([testReminders]) the permission answer sends a test
+/// reminder at once and asks whether it arrived ([ReminderTestCard]); setup
+/// finishes only after "I got it" or "Skip this check" (docs/NOTIFICATIONS.md
+/// "Reminder check"). "Not now" skips the reminders and the test.
 class _NotificationsCard extends StatelessWidget {
   final _Permission permission;
   final VoidCallback onAllow;
   final VoidCallback onDecline;
+  final bool testReminders;
+
+  /// "Not now" was tapped (reminders and the test skipped).
+  final bool declined;
+  final bool checkDone;
+  final VoidCallback onCheckResolved;
 
   const _NotificationsCard({
     required this.permission,
     required this.onAllow,
     required this.onDecline,
+    required this.testReminders,
+    required this.declined,
+    required this.checkDone,
+    required this.onCheckResolved,
   });
 
   @override
@@ -921,16 +962,50 @@ class _NotificationsCard extends StatelessWidget {
                     onPressed: onDecline,
                     child: const Text('Not now'),
                   ),
+                  if (testReminders)
+                    Text(
+                      "Next, we'll send a test reminder to check it reaches "
+                      'you.',
+                      key: const ValueKey('welcome-reminder-gate'),
+                      style: theme.textTheme.bodySmall,
+                    ),
                 ],
               ),
-              _Permission.granted => const Text(
+              _Permission.granted when !testReminders => const Text(
                 'Reminders are on. You can change them in Settings.',
                 key: ValueKey('welcome-notifications-on'),
               ),
-              _Permission.denied => const Text(
+              _Permission.denied when !testReminders || declined => const Text(
                 'No reminders for now. You can allow them later in your '
                 "phone's settings.",
                 key: ValueKey('welcome-notifications-off'),
+              ),
+              // Allowed or refused in the system dialog: test it either
+              // way (a refused permission leads to the fix guide).
+              _ => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (permission == _Permission.granted)
+                    const Text(
+                      'Reminders are on. You can change them in Settings.',
+                      key: ValueKey('welcome-notifications-on'),
+                    ),
+                  const SizedBox(height: 8),
+                  ReminderTestCard(
+                    source: ReminderTestSource.setup,
+                    // Not again when coming back to this step after answering.
+                    sendOnStart: !checkDone,
+                    onResolved: (_) => onCheckResolved(),
+                  ),
+                  if (!checkDone) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Answer the test, or skip it, to start your plan.',
+                      key: const ValueKey('welcome-reminder-gate'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ],
               ),
             },
           ],

@@ -12,6 +12,7 @@ import '../../features/habit_details/habit_details_screen.dart';
 import '../../features/habits/habit_form_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/notifications/in_app_reminder.dart';
+import '../../features/notifications/reminder_check/ui/reminder_check_screen.dart';
 import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
 import '../../features/profile/profile_screen.dart';
@@ -21,6 +22,7 @@ import '../../features/projects/ui/goal_editor_screen.dart';
 import '../../features/projects/ui/new_goal_wizard_screen.dart';
 import '../../features/quotes/quotes_screen.dart';
 import '../../features/quotes/saved_quotes_screen.dart';
+import '../../features/settings/privacy_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/today/today_screen.dart';
 import '../../features/widgets_bridge/widget_bridge.dart';
@@ -142,6 +144,16 @@ GoRouter createRouter({
           GoRoute(
             path: 'settings',
             builder: (_, _) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'reminders',
+                builder: (_, _) => const ReminderCheckScreen(),
+              ),
+              GoRoute(
+                path: 'privacy',
+                builder: (_, _) => const PrivacyScreen(),
+              ),
+            ],
           ),
         ],
       ),

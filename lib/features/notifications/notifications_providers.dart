@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/providers.dart';
+import '../focus/domain/focus_service.dart' show kFocusPayloadPrefix;
 import 'notification_taps.dart';
+import 'reminder_check/reminder_check_providers.dart';
 import 'notifications_controller.dart';
 import 'scheduler/mobile_notification_scheduler.dart';
 import 'scheduler/notification_scheduler.dart';
@@ -28,7 +30,21 @@ final notificationSchedulerProvider = Provider<NotificationScheduler>(
 /// Notification taps from the platform scheduler, routed by
 /// `NotificationsBootstrap` through `notificationTapLocation`.
 final notificationTapsProvider = Provider<NotificationTapHub>(
-  (ref) => NotificationTapHub(),
+  (ref) => NotificationTapHub(
+    // A tapped habit or Projects reminder was delivered (week-2 re-check).
+    observer: (tap) {
+      final payload = tap.payload;
+      if (payload == null ||
+          payload.isEmpty ||
+          payload == kReminderTestPayload ||
+          payload.startsWith(kFocusPayloadPrefix)) {
+        return;
+      }
+      ref
+          .read(reminderCheckStoreProvider)
+          .recordDelivered(ref.read(clockProvider)());
+    },
+  ),
 );
 
 /// Android's exact-alarm permission: `true` / `false`, or `null` where it
