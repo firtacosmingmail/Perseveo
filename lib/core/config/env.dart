@@ -148,14 +148,14 @@ const admobProdIds = AdMobIds(
   androidHabitsListUnitId: 'ca-app-pub-5156448354942178/3303618395',
   iosHabitDetailsUnitId: 'ca-app-pub-5156448354942178/4842921616',
   androidHabitDetailsUnitId: 'ca-app-pub-5156448354942178/3338268258',
-  // No real units yet: Google TEST units until they are created in AdMob
-  // (README "Advertising" > "Ad units to create"); then paste them here.
-  iosWeekViewUnitId: admobTestBannerIos,
-  androidWeekViewUnitId: admobTestBannerAndroid,
-  iosGoalDetailsUnitId: admobTestBannerIos,
-  androidGoalDetailsUnitId: admobTestBannerAndroid,
-  iosFocusDoneUnitId: admobTestBannerIos,
-  androidFocusDoneUnitId: admobTestBannerAndroid,
+  iosWeekViewUnitId: 'ca-app-pub-5156448354942178/9499501204',
+  androidWeekViewUnitId: 'ca-app-pub-5156448354942178/3771522648',
+  iosGoalDetailsUnitId: 'ca-app-pub-5156448354942178/9539863807',
+  androidGoalDetailsUnitId: 'ca-app-pub-5156448354942178/3166027141',
+  iosFocusDoneUnitId: 'ca-app-pub-5156448354942178/3089684723',
+  androidFocusDoneUnitId: 'ca-app-pub-5156448354942178/4969054242',
+  // No real rewarded units yet (the day pass is off): Google TEST units until
+  // they are created in AdMob (README "Advertising" > "Ad units to create").
   iosRewardedUnitId: admobTestRewardedIos,
   androidRewardedUnitId: admobTestRewardedAndroid,
 );

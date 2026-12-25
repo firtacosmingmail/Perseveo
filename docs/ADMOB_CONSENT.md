@@ -258,5 +258,7 @@ project's screen, app open. No interstitials.
 
 For the console: the week view, goal details and focus done slots are
 **Banner** units and the day pass is a **Rewarded** unit, one per app (iOS
-and Android). Until they are created, the app uses Google's test units for
-them (README *Ad units to create*).
+and Android). The six banner units are created and release builds use
+them; the rewarded units are not created yet, so the app uses Google's test
+rewarded units until they are (README *Ad units to create*). Debug builds
+always use Google's test units for every placement.

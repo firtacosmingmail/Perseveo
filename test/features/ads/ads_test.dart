@@ -108,6 +108,35 @@ void main() {
           c.unitId(AdPlacement.habitDetails, ios: false),
           'ca-app-pub-5156448354942178/3338268258',
         );
+        expect(
+          c.unitId(AdPlacement.weekView, ios: true),
+          'ca-app-pub-5156448354942178/9499501204',
+        );
+        expect(
+          c.unitId(AdPlacement.goalDetails, ios: true),
+          'ca-app-pub-5156448354942178/9539863807',
+        );
+        expect(
+          c.unitId(AdPlacement.focusDone, ios: true),
+          'ca-app-pub-5156448354942178/3089684723',
+        );
+        expect(
+          c.unitId(AdPlacement.weekView, ios: false),
+          'ca-app-pub-5156448354942178/3771522648',
+        );
+        expect(
+          c.unitId(AdPlacement.goalDetails, ios: false),
+          'ca-app-pub-5156448354942178/3166027141',
+        );
+        expect(
+          c.unitId(AdPlacement.focusDone, ios: false),
+          'ca-app-pub-5156448354942178/4969054242',
+        );
+        // Every banner placement has a real unit in prod.
+        for (final p in AdPlacement.values) {
+          expect(c.unitId(p, ios: true), isNot(admobTestBannerIos));
+          expect(c.unitId(p, ios: false), isNot(admobTestBannerAndroid));
+        }
       }
     });
 
@@ -128,20 +157,14 @@ void main() {
             'ca-app-pub-3940256099942544/6300978111',
           );
         }
+        expect(c.rewardedUnitId(ios: true), admobTestRewardedIos);
+        expect(c.rewardedUnitId(ios: false), admobTestRewardedAndroid);
       }
     });
 
-    test('prod: units without a real AdMob unit yet fall back to Google '
-        'TEST units (week view, goal details, focus done, rewarded)', () {
+    test('prod: the rewarded unit (no real AdMob unit yet) falls back to '
+        'Google TEST units', () {
       final c = AdConfig.resolve(isRelease: true);
-      for (final p in [
-        AdPlacement.weekView,
-        AdPlacement.goalDetails,
-        AdPlacement.focusDone,
-      ]) {
-        expect(c.unitId(p, ios: true), admobTestBannerIos);
-        expect(c.unitId(p, ios: false), admobTestBannerAndroid);
-      }
       expect(c.rewardedUnitId(ios: true), admobTestRewardedIos);
       expect(c.rewardedUnitId(ios: false), admobTestRewardedAndroid);
     });

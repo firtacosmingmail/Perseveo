@@ -691,13 +691,17 @@ environment (see *Environment config*).
 | iOS Habit details banner | `ca-app-pub-5156448354942178/4842921616` | test `ca-app-pub-3940256099942544/2934735716` |
 | Android Habits list banner | `ca-app-pub-5156448354942178/3303618395` | test `ca-app-pub-3940256099942544/6300978111` |
 | Android Habit details banner | `ca-app-pub-5156448354942178/3338268258` | test `ca-app-pub-3940256099942544/6300978111` |
-| iOS Week view / Goal details / Focus done banners | **not created yet**: test `ca-app-pub-3940256099942544/2934735716` | test (same) |
-| Android Week view / Goal details / Focus done banners | **not created yet**: test `ca-app-pub-3940256099942544/6300978111` | test (same) |
+| iOS Week view banner | `ca-app-pub-5156448354942178/9499501204` | test `ca-app-pub-3940256099942544/2934735716` |
+| iOS Goal details banner | `ca-app-pub-5156448354942178/9539863807` | test `ca-app-pub-3940256099942544/2934735716` |
+| iOS Focus done banner | `ca-app-pub-5156448354942178/3089684723` | test `ca-app-pub-3940256099942544/2934735716` |
+| Android Week view banner | `ca-app-pub-5156448354942178/3771522648` | test `ca-app-pub-3940256099942544/6300978111` |
+| Android Goal details banner | `ca-app-pub-5156448354942178/3166027141` | test `ca-app-pub-3940256099942544/6300978111` |
+| Android Focus done banner | `ca-app-pub-5156448354942178/4969054242` | test `ca-app-pub-3940256099942544/6300978111` |
 | iOS Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/1712485313` | test (same) |
 | Android Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/5224354917` | test (same) |
 
-Until the new units exist, release builds use Google's TEST units for those
-slots (they serve "Test Ad" banners, never real ones). The release CI
+Until the rewarded units exist, release builds use Google's TEST rewarded
+units (they serve "Test Ad" ads, never real ones). The release CI
 (`.github/workflows/release.yml`) passes no AdMob defines: the real IDs are
 read from `env.dart`, so adding them there is enough.
 
@@ -707,19 +711,19 @@ In AdMob, under each app (*Apps > Perseveo (iOS)* / *Perseveo (Android)* >
 *Ad units > Add ad unit*), create these, then paste each ID into
 `admobProdIds` in `lib/core/config/env.dart` (field in the last column):
 
-| Name | Format | Platform | `env.dart` field |
-|---|---|---|---|
-| Week view | Banner | iOS | `iosWeekViewUnitId` |
-| Week view | Banner | Android | `androidWeekViewUnitId` |
-| Goal details | Banner | iOS | `iosGoalDetailsUnitId` |
-| Goal details | Banner | Android | `androidGoalDetailsUnitId` |
-| Focus done | Banner | iOS | `iosFocusDoneUnitId` |
-| Focus done | Banner | Android | `androidFocusDoneUnitId` |
-| Day pass (rewarded) | Rewarded (reward: 1 `day_pass`; server-side verification off) | iOS | `iosRewardedUnitId` |
-| Day pass (rewarded) | Rewarded (same) | Android | `androidRewardedUnitId` |
+| Name | Format | Platform | `env.dart` field | Status |
+|---|---|---|---|---|
+| Week view | Banner | iOS | `iosWeekViewUnitId` | **created**: `ca-app-pub-5156448354942178/9499501204` |
+| Week view | Banner | Android | `androidWeekViewUnitId` | **created**: `ca-app-pub-5156448354942178/3771522648` |
+| Goal details | Banner | iOS | `iosGoalDetailsUnitId` | **created**: `ca-app-pub-5156448354942178/9539863807` |
+| Goal details | Banner | Android | `androidGoalDetailsUnitId` | **created**: `ca-app-pub-5156448354942178/3166027141` |
+| Focus done | Banner | iOS | `iosFocusDoneUnitId` | **created**: `ca-app-pub-5156448354942178/3089684723` |
+| Focus done | Banner | Android | `androidFocusDoneUnitId` | **created**: `ca-app-pub-5156448354942178/4969054242` |
+| Day pass (rewarded) | Rewarded (reward: 1 `day_pass`; server-side verification off) | iOS | `iosRewardedUnitId` | **to create** (test unit until then) |
+| Day pass (rewarded) | Rewarded (same) | Android | `androidRewardedUnitId` | **to create** (test unit until then) |
 
-The rewarded units are only needed once `FF_REWARDED_ADS` ships on; the six
-banners are needed before the next release.
+The six banners are created and set in `env.dart`. The rewarded units are
+only needed once `FF_REWARDED_ADS` ships on.
 
 The native SDKs read the **app IDs** before any Dart code runs, so they are
 also set natively, for every build: `GADApplicationIdentifier` in
