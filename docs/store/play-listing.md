@@ -29,7 +29,7 @@ Perseveo
 Pick one goal, book the time, get a nudge and focus. Finish what you started.
 ```
 
-## Full description (~2,700/4,000)
+## Full description (~3,500/4,000)
 
 ```
 Perseveo helps you finish one goal. Not a hundred habits, not a to-do list that keeps growing: one thing you want to get done, a plan for it and time in your week to work on it.
@@ -76,7 +76,11 @@ No streak to lose and no "failed" days.
 • Delete your account and all its data from the app at any time (Profile → Delete account)
 
 🔒 PRIVACY
-We don't sell your data, and your goals, habits and answers are never shared with advertisers.
+• Calendar: Perseveo doesn't access your calendar. It never reads, writes or stores your calendar events.
+• Ads: Google AdMob may use your device's advertising ID and IP address to show and measure ads. In the EU/UK you choose before any ad is shown and can change it in Settings → Privacy. You can delete or reset your advertising ID in Android settings (Privacy → Ads) at any time.
+• Analytics: usage stats (PostHog, EU) are linked to a random account id, never to your email or what you type. Turn them off in Settings → Privacy.
+• We don't sell your data, and your goals, habits and answers are never shared with advertisers.
+Full policy: https://perseveo.csmf.ro/privacy
 
 Perseveo is free. The free version shows a few small, clearly labelled banner ads on the Today screen and on a habit's details. In the EU/UK you choose how ads use your data before any ad is shown. Pro features are coming later; everything you set up stays free.
 
@@ -85,6 +89,23 @@ One goal, one block at a time. 🌱
 
 > Check the recurrence list against README *Recurrence types* and the ad
 > placements against README *Where ads appear* before publishing.
+
+## Privacy paragraph
+
+The "🔒 PRIVACY" block of the full description above (issue #60) answers
+the two questions buyers asked: what happens to calendar data and whether
+ads track them. It matches the in-app screen (Settings → Privacy → Your
+privacy) and the policy (sections 4, 5 and 8 of
+`https://perseveo.csmf.ro/privacy`). Keep the three in step:
+
+- **Calendar**: the app has no calendar permission and no calendar code.
+  Calendar sync (issue #62) is not built; don't mention it in the listing
+  until it ships, and update this block, the policy and the Data safety
+  form when it does.
+- **Ads**: what AdMob may collect, the consent form in the EU/UK
+  (re-opened from Settings → Privacy → Ad privacy choices), and the
+  Android advertising ID reset/delete.
+- **Analytics**: PostHog EU, off switch in Settings → Privacy.
 
 ## Category and tags
 
@@ -98,8 +119,9 @@ One goal, one block at a time. 🌱
 - Email: `vvsoftware2022@gmail.com` (required, shown publicly)
 - Website: the developer site (must match where `app-ads.txt` will live; see
   the app-ads.txt task)
-- Privacy policy: `https://perseveo.csmf.ro/privacy` (live; same text as
-  before, section 9 names the web deletion page, section 5 PostHog).
+- Privacy policy: `https://perseveo.csmf.ro/privacy` (live; section 4
+  what ads track and how to turn it off, section 5 PostHog, section 8 the
+  calendar, section 10 names the web deletion page).
   `https://csmf.ro/perseveo/privacy` still works too.
 - Terms of Service: `https://perseveo.csmf.ro/terms` (*live after merge*).
   Play has no Terms field; link it from the website (the footer does) and,

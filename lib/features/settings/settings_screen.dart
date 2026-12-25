@@ -5,8 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/config/feature_flags.dart';
 import '../../core/router/app_routes.dart';
-import '../ads/ad_privacy_settings.dart';
-import '../analytics/analytics_consent_ui.dart';
 import '../export/ui/export_plan_section.dart';
 import '../focus/domain/focus_phases.dart';
 import '../focus/focus_providers.dart';
@@ -16,10 +14,12 @@ import '../notifications/reminder_check/reminder_check_providers.dart';
 import '../notifications/scheduler/notification_scheduler.dart';
 import '../projects/notifications/project_notification_settings.dart';
 import '../projects/notifications/project_notifications_providers.dart';
+import 'privacy_screen.dart';
 
 /// App settings (reached from Profile): the Projects notification toggles,
-/// "Export my plan" (docs/EXPORT.md) and, when Google UMP asks for one, the
-/// ad privacy choices entry.
+/// "Export my plan" (docs/EXPORT.md) and "Privacy" (the Privacy screen, the
+/// analytics switch and, when Google UMP asks for one, the ad privacy
+/// choices entry).
 /// Stored on this device only; turning one off cancels its pending
 /// notifications at once.
 ///
@@ -202,8 +202,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           if (focusTimer) const FocusTimerSettingsSection(),
           const ExportPlanSection(),
-          const AdPrivacySettings(),
-          const AnalyticsSettingsSection(),
+          const PrivacySettingsSection(),
         ],
       ),
     );

@@ -22,6 +22,9 @@ abstract final class AppRoutes {
 
   /// The reminder test and fix guide (Settings, Today's reminder warning).
   static const reminderCheck = '/profile/settings/reminders';
+
+  /// Settings › Privacy: calendar, ads and analytics in plain words.
+  static const privacy = '/profile/settings/privacy';
   static const splash = '/splash';
 
   /// Today's quote and the past days' quotes (reached from Saved quotes).
