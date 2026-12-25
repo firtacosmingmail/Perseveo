@@ -12,6 +12,7 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 | `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (11 December 2026, the day it went live; change it with every revision) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
+| `/app-ads.txt` | AdMob seller declaration, a static file (see [app-ads.txt](#app-adstxt-admob)) |
 
 Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
 works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
@@ -92,6 +93,26 @@ Re-render the share image with Chrome (from `web-app/`):
 ```
 
 Icons, e.g. `sips -z 180 180 ../assets/icon/icon_1024.png --out public/apple-touch-icon.png`.
+
+### app-ads.txt (AdMob)
+
+AdMob verifies the app by reading `app-ads.txt` at the root of the developer
+website from the store listings. It lives in `public/app-ads.txt` and is
+served as a static file at **https://perseveo.csmf.ro/app-ads.txt**
+(`text/plain`, no middleware or rewrites touch it). The same line is also on
+**https://www.csmf.ro/app-ads.txt** (csmf repo, `apps/web/public/app-ads.txt`),
+so either developer website works. Current content, one line:
+
+```
+google.com, pub-5156448354942178, DIRECT, f08c47fec0942fa0
+```
+
+To update it: copy the exact line from AdMob (Apps → View all apps → app-ads.txt
+→ "How to set up app-ads.txt"), edit the file (keep one entry per line and a
+trailing newline; keep lines for other ad networks if any are added), check
+`curl -i localhost:4317/app-ads.txt` after `pnpm build && pnpm start -p 4317`,
+then merge to `main` (Vercel deploys). Update the csmf.ro copy the same way.
+AdMob re-crawls on its own; "Check for updates" in the app-ads.txt tab speeds it up.
 
 Analytics: PostHog EU, consent-gated, see [Analytics (PostHog)](#analytics-posthog).
 
