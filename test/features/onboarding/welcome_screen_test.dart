@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:habit_quest/core/analytics/analytics_providers.dart';
+import 'package:habit_quest/core/analytics/fake_analytics.dart';
 import 'package:habit_quest/core/config/feature_flags.dart';
 import 'package:habit_quest/core/router/app_router.dart';
 import 'package:habit_quest/data/sync/string_store.dart';
 import 'package:habit_quest/data/sync/sync_meta.dart';
+import 'package:habit_quest/features/notifications/reminder_check/reminder_check_providers.dart';
+import 'package:habit_quest/features/notifications/reminder_check/reminder_check_store.dart';
+import 'package:habit_quest/features/notifications/reminder_check/reminder_health.dart';
 import 'package:habit_quest/features/notifications/scheduler/fake_notification_scheduler.dart';
 import 'package:habit_quest/features/onboarding/data/onboarding_store.dart';
 import 'package:habit_quest/features/onboarding/domain/onboarding_options.dart';
@@ -31,11 +36,17 @@ void main() {
   late OnboardingStore store;
   late StringStore raw;
   late FakeNotificationScheduler scheduler;
+  late FakeAnalytics analytics;
+  late FakeReminderHealth probe;
+  late ReminderCheckStore reminderStore;
 
   setUp(() {
     raw = MemoryStringStore();
     store = OnboardingStore(raw);
     scheduler = FakeNotificationScheduler();
+    analytics = FakeAnalytics();
+    probe = FakeReminderHealth();
+    reminderStore = ReminderCheckStore(MemoryStringStore());
   });
 
   Future<ProviderContainer> pumpApp(
@@ -57,6 +68,11 @@ void main() {
         featureFlagsProvider.overrideWithValue(flags),
         onboardingStoreProvider.overrideWithValue(store),
         projectNotificationSchedulerProvider.overrideWithValue(scheduler),
+        analyticsProvider.overrideWithValue(analytics),
+        reminderHealthProvider.overrideWithValue(probe),
+        reminderCheckStoreProvider.overrideWithValue(reminderStore),
+        reminderPlatformProvider.overrideWithValue(ReminderPlatform.android),
+        reminderAnalyticsPlatformProvider.overrideWithValue('android'),
         if (meta != null) syncMetaProvider.overrideWithValue(meta),
       ],
     );
@@ -79,6 +95,10 @@ void main() {
 
   bool nextEnabled(WidgetTester tester) => tester
       .widget<FilledButton>(find.byKey(const ValueKey('welcome-next')))
+      .enabled;
+
+  bool finishEnabled(WidgetTester tester) => tester
+      .widget<FilledButton>(find.byKey(const ValueKey('welcome-finish')))
       .enabled;
 
   String location(ProviderContainer c) =>
@@ -159,6 +179,11 @@ void main() {
       find.byKey(const ValueKey('welcome-notifications-on')),
       findsOneWidget,
     );
+    // The test reminder went out at once; setup waits for the answer.
+    expect(scheduler.pending.keys, contains(kReminderTestNotificationId));
+    expect(finishEnabled(tester), isFalse);
+    await tap(tester, 'reminder-test-got-it');
+    expect(finishEnabled(tester), isTrue);
 
     await tap(tester, 'welcome-finish');
 
@@ -188,6 +213,151 @@ void main() {
     expect(location(c), '/projects/${p.id}');
     expect(store.draft('test-user'), isNull);
     expect(store.isDone('test-user'), isTrue);
+    expect(
+      analytics.log,
+      contains('reminder_test_passed {platform: android, source: setup}'),
+    );
+    // The week-2 re-check counts from the end of setup.
+    expect(reminderStore.recheck.setupAt, _now);
+  });
+
+  group('reminder check on the last step', () {
+    Future<void> atLastStep(WidgetTester tester) async {
+      store.saveDraft(
+        'test-user',
+        OnboardingDraft(
+          step: OnboardingDraft.lastStep,
+          goalTitle: 'Run a 10k',
+          deadline: DateTime(2027, 3, 1),
+          weekdays: const {1, 3},
+          partOfDay: PartOfDay.evening,
+          tasks: const ['Buy shoes'],
+        ),
+      );
+      await pumpApp(tester);
+      expect(find.byKey(const ValueKey('welcome-week')), findsOneWidget);
+    }
+
+    List<String> reminderEvents() => [
+      for (final e in analytics.log)
+        if (e.startsWith('reminder_test')) e,
+    ];
+
+    testWidgets('setup cannot finish before the test is answered; '
+        '"I got it" lets it finish', (tester) async {
+      await atLastStep(tester);
+      expect(finishEnabled(tester), isFalse);
+      expect(
+        find.byKey(const ValueKey('welcome-reminder-gate')),
+        findsOneWidget,
+      );
+
+      await tap(tester, 'welcome-allow-notifications');
+      expect(find.byKey(const ValueKey('reminder-test-sent')), findsOneWidget);
+      expect(scheduler.pending.keys, [kReminderTestNotificationId]);
+      expect(finishEnabled(tester), isFalse);
+
+      await tap(tester, 'reminder-test-got-it');
+      expect(find.byKey(const ValueKey('reminder-test-passed')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('welcome-reminder-gate')),
+        findsNothing,
+      );
+      expect(finishEnabled(tester), isTrue);
+      expect(reminderEvents(), [
+        'reminder_test_passed {platform: android, source: setup}',
+      ]);
+    });
+
+    testWidgets('"It didn\'t arrive" shows the Android fix guide and '
+        '"Send another test"', (tester) async {
+      probe
+        ..enabled = false
+        ..ignoringBattery = false
+        ..samsung = true;
+      scheduler.exactAlarmsAllowed = false;
+      await atLastStep(tester);
+      await tap(tester, 'welcome-allow-notifications');
+      await tap(tester, 'reminder-test-failed');
+
+      expect(find.byKey(const ValueKey('reminder-fix-guide')), findsOneWidget);
+      for (final k in [
+        'reminder-fix-notifications',
+        'reminder-fix-exact-alarms',
+        'reminder-fix-battery',
+        'reminder-fix-dnd',
+      ]) {
+        expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+      }
+      expect(find.textContaining('Sleeping apps'), findsOneWidget);
+      expect(finishEnabled(tester), isFalse);
+
+      // The system screens.
+      for (final label in [
+        'Open battery settings',
+        'Open Do Not Disturb',
+        'Open notification settings',
+        'Allow',
+      ]) {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(probe.opened, ['battery', 'dnd', 'notifications']);
+      expect(scheduler.exactAlarmRequests, 1);
+
+      final sends = scheduler.calls.where((c) => c == 'schedule:1').length;
+      await tap(tester, 'reminder-test-again');
+      expect(
+        scheduler.calls.where((c) => c == 'schedule:1').length,
+        sends + 1,
+      );
+      expect(find.byKey(const ValueKey('reminder-test-sent')), findsOneWidget);
+      await tap(tester, 'reminder-test-got-it');
+      expect(finishEnabled(tester), isTrue);
+      expect(reminderEvents(), [
+        'reminder_test_failed {platform: android, source: setup}',
+        'reminder_test_passed {platform: android, source: setup}',
+      ]);
+    });
+
+    testWidgets('"Skip this check" lets setup finish', (tester) async {
+      await atLastStep(tester);
+      await tap(tester, 'welcome-allow-notifications');
+      await tap(tester, 'reminder-test-skip');
+      expect(
+        find.byKey(const ValueKey('reminder-test-skipped')),
+        findsOneWidget,
+      );
+      expect(finishEnabled(tester), isTrue);
+      expect(reminderEvents(), [
+        'reminder_test_skipped {platform: android, source: setup}',
+      ]);
+    });
+
+    testWidgets('a refused permission still sends the test (it leads to '
+        'the guide)', (tester) async {
+      scheduler.grantPermission = false;
+      await atLastStep(tester);
+      await tap(tester, 'welcome-allow-notifications');
+      expect(find.byKey(const ValueKey('reminder-test-sent')), findsOneWidget);
+      expect(finishEnabled(tester), isFalse);
+    });
+
+    testWidgets('"Not now" for reminders skips the check', (tester) async {
+      await atLastStep(tester);
+      await tap(tester, 'welcome-skip-notifications');
+      expect(
+        find.byKey(const ValueKey('welcome-notifications-off')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('reminder-test')), findsNothing);
+      expect(finishEnabled(tester), isTrue);
+      expect(reminderEvents(), [
+        'reminder_test_skipped {platform: android, source: setup}',
+      ]);
+    });
   });
 
   testWidgets('leaving mid-wizard loses nothing: it resumes where it was', (
@@ -309,6 +479,7 @@ void main() {
 
       await tap(tester, 'welcome-next'); // Tasks (starter tasks).
       await tap(tester, 'welcome-next'); // First week.
+      await tap(tester, 'welcome-skip-notifications'); // No reminders.
       await tap(tester, 'welcome-finish');
 
       final b = repo.getData().timeBlocks.single;

@@ -517,6 +517,17 @@ signs in).
   that answer the Projects notifications never ask again on their own.
   Other accounts are asked when the first Projects reminder is scheduled.
   Starting a focus session asks once too (for "Block done").
+- **Reminder check** (Android / iOS, [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)):
+  the guided setup's last step sends a **test reminder** and only finishes
+  after "I got it" or "Skip this check"; "It didn't arrive" opens a fix
+  guide (iOS: notification settings, Focus, Scheduled Summary; Android:
+  notification permission, Alarms & reminders, battery optimisation with
+  Samsung "Sleeping apps", Do Not Disturb) and "Send another test". The
+  same test is in **Settings › Check that reminders arrive**. Around **day
+  10–14** the app silently re-checks once (permission, exact alarms,
+  battery, pending reminders, reminders seen delivered) and, if something
+  stopped, shows one dismissible warning on Today with a fix link (shown
+  again once, 3 days later, only if still broken).
 - **Web (limitation)**: browsers can't schedule notifications for a closed
   page without a push server, so **web reminders only work while the app is
   open in a tab**. When a reminder is due, the app shows an in-app banner,
@@ -683,11 +694,16 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
    click-by-click steps, the recommended settings, the S24 Ultra debug test
    and the follow-up checklist. The app side is done; this step is console
    only. The messages need the privacy policy URL to be live.
-2. **After publishing to the App Store / Play Store**, put an `app-ads.txt` at
-   the root of the developer website listed on the store pages (e.g.
-   `https://<your-site>/app-ads.txt`) containing the line AdMob shows under
-   *Apps > View all apps > app-ads.txt*:
-   `google.com, pub-5156448354942178, DIRECT, f08c47fec0942fa0`.
+2. **app-ads.txt** (AdMob app verification): the line AdMob shows under
+   *Apps > View all apps > app-ads.txt*,
+   `google.com, pub-5156448354942178, DIRECT, f08c47fec0942fa0`, is hosted at
+   the root of both possible developer websites:
+   `https://perseveo.csmf.ro/app-ads.txt` (this repo,
+   `web-app/public/app-ads.txt`, deployed by Vercel on merge to `main`) and
+   `https://www.csmf.ro/app-ads.txt` (csmf repo, `apps/web/public/app-ads.txt`).
+   To update it, edit both files (one entry per line, trailing newline) and
+   deploy both sites; see
+   [web-app/README.md](web-app/README.md#app-adstxt-admob).
    Without it AdMob limits ad serving for the apps.
 3. Until AdMob has reviewed the apps, real units may return no fill; release
    builds then simply show no banner (the slot collapses).

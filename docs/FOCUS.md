@@ -311,6 +311,16 @@ silence an iPhone by itself.
 (iOS Shortcuts has no automation trigger "when an app's action runs", so the
 guide chains the two actions in one shortcut instead.)
 
+**Reminders and Focus.** A Focus set by such a shortcut (or any Focus the
+user has on) also holds back Perseveo's reminders unless Perseveo is in that
+Focus's Allowed Apps. The reminder check's fix guide (docs/NOTIFICATIONS.md
+"Reminder check", shown after "It didn't arrive" and in Settings › Check
+that reminders arrive) tells iOS users to add Perseveo under Settings ›
+Focus › (each Focus) › Allowed Apps, so "Block done" still arrives during a
+silenced session, and to take Perseveo out of the Scheduled Summary. On
+Android the same guide links the Do Not Disturb settings; the focus channel
+already bypasses the app's own Do Not Disturb.
+
 ## Routes
 
 | Route | Screen |
