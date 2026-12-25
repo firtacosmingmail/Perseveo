@@ -279,8 +279,17 @@ class WidgetBridge {
                 if (isTodayHabit(h, projects)) h,
             ],
       focus: signedIn ? _buildFocus() : null,
+      countdowns: signedIn ? _buildCountdowns() : const [],
       now: _now(),
     );
+  }
+
+  /// The goals' countdowns (Focus widget). While the projects data load:
+  /// the last written ones.
+  List<WidgetCountdown> _buildCountdowns() {
+    final data = _ref.read(projectsDataProvider);
+    if (!data.hasValue) return _last?.countdowns ?? const [];
+    return buildWidgetCountdowns(data.value, _ref.read(todayProvider));
   }
 
   /// The Focus widget's data. With the flag off: the disabled object (the

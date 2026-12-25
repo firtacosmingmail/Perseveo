@@ -46,6 +46,7 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 | `reminder_test_skipped` | `platform`; `source` | "Skip this check", or "Not now" for reminders on the setup's last step |
 | `reminder_recheck_warning_shown` | `platform`; `issue`: `notifications_off` / `not_scheduled` / `exact_alarms_off` / `battery_optimised` (the main one); `shows`: 1, or 2 when raised again after a dismissal | The week-2 reminder re-check raises its Today warning (docs/NOTIFICATIONS.md "Reminder check") |
 | `account_deleted` | none | Sent (and flushed) right before the account is deleted, while the user is still identified; then `reset()` |
+| `progress_view_opened` | `where`: `today` / `goal` / `widget_tap` | A goal's screen opens (its progress card: countdown, sessions done, hours bank; docs/PROJECTS.md "Progress toward the date"), once per opening of an existing goal: `today` from a goal's card in "Toward the date" on the Today tab, `widget_tap` from the Focus widget's countdown line (`perseveo://projects/<id>/goals/<id>`), `goal` any other way (Goals tab, project screen). Seeing the Today tab itself is the `$screen` `today`. No goal id or title. |
 | `$exception` | PostHog's exception properties; `fatal`: `yes` / `no` | An uncaught Flutter/Dart error, or a native crash (Android exceptions, iOS signals; sent on the next launch) |
 | `Application Opened` / `Application Backgrounded` / `Application Installed` / `Application Updated` | PostHog's defaults | App lifecycle (iOS/Android SDKs) |
 

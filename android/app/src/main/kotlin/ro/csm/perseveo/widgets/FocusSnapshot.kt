@@ -2,6 +2,8 @@ package ro.csm.perseveo.widgets
 
 import org.json.JSONObject
 import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /**
  * The `focus` object of `hq_widget_snapshot` (docs/WIDGETS.md › Focus
@@ -15,7 +17,32 @@ data class FocusSnapshot(
     val enabled: Boolean,
     val session: Session?,
     val next: List<Block>,
+    /** Snapshot v4: the active goals' dates, soonest first (empty before v4). */
+    val countdowns: List<Countdown> = emptyList(),
 ) {
+    /** One goal's date (docs/WIDGETS.md › Countdown). */
+    data class Countdown(
+        val goalId: String,
+        val projectId: String,
+        val title: String,
+        val color: Int,
+        val deadline: LocalDate,
+    ) {
+        /** `perseveo://projects/<projectId>/goals/<goalId>`: the goal's screen. */
+        val uri: String get() = "perseveo://projects/$projectId/goals/$goalId"
+
+        /** Calendar days from [today] to the deadline (0 = due today). */
+        fun daysLeft(today: LocalDate): Long = ChronoUnit.DAYS.between(today, deadline)
+    }
+
+    /**
+     * The countdown to show on [today]: the first goal whose date is not
+     * past (the app writes them soonest first), with its days left; `null`
+     * when there is none (the line is hidden).
+     */
+    fun countdownOn(today: LocalDate): Pair<Countdown, Long>? =
+        countdowns.firstOrNull { !it.deadline.isBefore(today) }?.let { it to it.daysLeft(today) }
+
     data class Session(
         val label: String,
         val project: String,
@@ -120,8 +147,11 @@ data class FocusSnapshot(
                 if (state != WidgetContract.STATE_OK && state != WidgetContract.STATE_NO_HABITS) {
                     return SIGNED_OUT
                 }
+                val countdowns = root.optJSONArray("countdowns")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::parseCountdown) }
+                } ?: emptyList()
                 val focus = root.optJSONObject("focus")
-                    ?: return FocusSnapshot(true, false, null, emptyList())
+                    ?: return FocusSnapshot(true, false, null, emptyList(), countdowns)
                 val session = focus.optJSONObject("session")?.let(::parseSession)
                 val next = mutableListOf<Block>()
                 focus.optJSONArray("next")?.let { arr ->
@@ -129,7 +159,7 @@ data class FocusSnapshot(
                         arr.optJSONObject(i)?.let(::parseBlock)?.let { next += it }
                     }
                 }
-                FocusSnapshot(true, focus.optBoolean("enabled", false), session, next)
+                FocusSnapshot(true, focus.optBoolean("enabled", false), session, next, countdowns)
             } catch (e: Exception) {
                 SIGNED_OUT
             }
@@ -151,6 +181,27 @@ data class FocusSnapshot(
                 phases = o.optJSONArray("phases")?.let { arr ->
                     (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::parsePhase) }
                 } ?: emptyList(),
+            )
+        }
+
+        /** "37 days left", "1 day left", "Due today" (same copy as the app). */
+        fun countdownText(daysLeft: Long): String = when {
+            daysLeft > 1 -> "$daysLeft days left"
+            daysLeft == 1L -> "1 day left"
+            daysLeft == 0L -> "Due today"
+            else -> "The date has passed"
+        }
+
+        private fun parseCountdown(o: JSONObject): Countdown? {
+            val goalId = o.str("goalId") ?: return null
+            val deadline = o.str("deadline")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?: return null
+            return Countdown(
+                goalId = goalId,
+                projectId = o.str("projectId") ?: "",
+                title = o.str("title") ?: "",
+                color = o.optLong("color", 0xFF7C4DFFL).toInt(),
+                deadline = deadline,
             )
         }
 

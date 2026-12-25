@@ -20,6 +20,7 @@ abstract final class AnalyticsEvents {
   static const reminderTestFailed = 'reminder_test_failed';
   static const reminderTestSkipped = 'reminder_test_skipped';
   static const reminderRecheckWarningShown = 'reminder_recheck_warning_shown';
+  static const progressViewOpened = 'progress_view_opened';
 }
 
 /// Where the reminder test ran.
@@ -41,6 +42,19 @@ enum ReminderTestResult {
 
   /// "Skip this check" (or "Not now" for reminders in setup).
   skipped,
+}
+
+/// Where the goal's progress view (countdown, sessions done, hours bank on
+/// the goal screen) was opened from.
+enum ProgressViewSource {
+  /// A goal's progress card on the Today tab.
+  today,
+
+  /// The goal screen opened any other way (Goals tab, project screen).
+  goal,
+
+  /// The countdown line of the Focus widget.
+  widgetTap,
 }
 
 /// How the user signed in or up.
@@ -150,6 +164,12 @@ extension AnalyticsEventsX on Analytics {
     'issue': _snake(issue),
     'shows': shows,
   });
+
+  /// [where]: `today`, `goal` or `widget_tap`.
+  void progressViewOpened(ProgressViewSource where) => capture(
+    AnalyticsEvents.progressViewOpened,
+    {'where': _snake(where.name)},
+  );
 }
 
 /// `letGo` → `let_go`.

@@ -312,6 +312,9 @@ GoRouter createRouter({
                         builder: (_, state) => GoalEditorScreen(
                           projectId: state.pathParameters['id']!,
                           goalId: state.pathParameters['gid']!,
+                          openedFrom: state
+                              .uri
+                              .queryParameters[AppRoutes.goalFromParam],
                         ),
                       ),
                     ],
