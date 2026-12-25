@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "Privacy policy",
-  description: "How the Perseveo app collects, uses and protects your data: your account, your synced plan, ads, analytics and consent, and deleting your account.",
+  description: "How Perseveo handles your data: your account and plan, what ads track and how to turn it off, analytics, your calendar, and deleting your account.",
   path: "/privacy",
 });
 
@@ -14,8 +14,8 @@ const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20accoun
 /*
   Ported from confirm-pages/privacy.html (live at csmf.ro/perseveo/privacy;
   a copy lives in the csmf.ro repo: apps/web/public/perseveo/privacy.html).
-  Same text, except section 9, which adds the web deletion page, and the
-  effective date. Edit all copies together until csmf.ro redirects here.
+  Same text, except section 10, which adds the web deletion page, and the
+  website analytics section. Edit all copies together until csmf.ro redirects here.
 */
 export default function PrivacyPage() {
   return (
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
-        <p className="updated">Perseveo · effective 14 December 2026</p>
+        <p className="updated">Perseveo · effective 16 December 2026</p>
 
         <p>
           Perseveo (“the app”) helps you finish a goal: you plan it, book time
@@ -51,7 +51,12 @@ export default function PrivacyPage() {
             The free version of the iOS and Android apps shows{" "}
             <strong>Google AdMob</strong> banners. Google may use device
             identifiers for ads, <strong>only as your consent choices
-            allow</strong>. The web version has no ads.
+            allow</strong>; you can turn ad tracking off (section 4). The web
+            version has no ads.
+          </li>
+          <li>
+            Perseveo <strong>does not access your calendar</strong>: it does
+            not read, write or store your calendar events.
           </li>
           <li>
             The app sends <strong>usage analytics and crash reports</strong> to{" "}
@@ -192,14 +197,18 @@ export default function PrivacyPage() {
           European Commission&apos;s Standard Contractual Clauses.
         </p>
 
-        <h2>4. Ads (iOS and Android)</h2>
+        <h2 id="ads">4. Ads (iOS and Android): what they track and how to turn it off</h2>
         <p>
           The free version of Perseveo shows a few small banner ads from{" "}
           <strong>Google AdMob</strong>. Ads appear only between the habits on
           the Today screen and on a habit&apos;s detail screen; never in the
-          guided setup, the focus timer, your goals or your week. To show and
-          measure ads, and to prevent ad fraud, the Google Mobile Ads SDK may
-          collect:
+          guided setup, the focus timer, your goals or your week. The web
+          version has no ads.
+        </p>
+        <h3>What the ads may track</h3>
+        <p>
+          To show and measure ads, and to prevent ad fraud, the Google Mobile
+          Ads SDK may collect:
         </p>
         <ul>
           <li>
@@ -212,11 +221,29 @@ export default function PrivacyPage() {
           </li>
           <li>
             information about the device and app (model, OS version, app
-            version) and your <strong>interactions with ads</strong>;
+            version) and your <strong>interactions with ads</strong> (views and
+            taps);
           </li>
           <li>diagnostics about ad loading and performance.</li>
         </ul>
-        <p>Your choices:</p>
+        <h3>Personalised and non-personalised ads</h3>
+        <ul>
+          <li>
+            <strong>Personalised ads</strong> use your advertising identifier
+            and activity to pick ads that match your interests. In the EEA, the
+            UK and Switzerland they need your consent, and on iPhone they also
+            need you to allow tracking.
+          </li>
+          <li>
+            <strong>Non-personalised ads</strong> are chosen from the context
+            (the app) and an approximate location only, not from a profile of
+            you. Google may still use identifiers to count views and clicks,
+            cap how often an ad is shown and fight fraud. You get these if you
+            do not consent in Google&apos;s form, or on iPhone if you do not
+            allow tracking.
+          </li>
+        </ul>
+        <h3>How to turn ad tracking off</h3>
         <ul>
           <li>
             <strong>Consent (EEA, UK, Switzerland and other regions that
@@ -224,20 +251,31 @@ export default function PrivacyPage() {
             Google&apos;s consent form (Google User Messaging Platform). If you
             do not consent to personalised ads, you get limited or
             non-personalised ads. If the consent tool says no ads may be
-            requested, none are.
+            requested, none are. To change your answer later, open{" "}
+            <strong>Settings → Privacy → Ad privacy choices</strong> in the app
+            (it appears where the law requires it, including US states with
+            privacy laws, where it also lets you opt out of the “sale” or
+            “sharing” of your data).
           </li>
           <li>
-            <strong>Tracking on iOS.</strong> After the consent step, iOS asks
-            whether Perseveo may track you (App Tracking Transparency). If you
-            decline, ads are non-personalised and the IDFA is not shared. You
-            can change this any time in iOS Settings → Privacy &amp; Security →
-            Tracking.
+            <strong>iPhone.</strong> After the consent step, iOS asks whether
+            Perseveo may track you (App Tracking Transparency). If you decline,
+            ads are non-personalised and the IDFA is not shared. You can change
+            this any time in iOS Settings → Privacy &amp; Security → Tracking
+            (for Perseveo, or turn off “Allow Apps to Request to Track”).
           </li>
           <li>
-            <strong>Android.</strong> You can reset or delete your advertising
-            ID in Android Settings → Privacy → Ads (or Google → Ads).
+            <strong>Android.</strong> Delete or reset your advertising ID in
+            Android Settings → Privacy → Ads (on some phones Google → Ads, or
+            Security &amp; privacy → More privacy settings → Ads). Once it is
+            deleted, apps get no advertising ID and ads are not personalised
+            with it.
           </li>
         </ul>
+        <p>
+          The app&apos;s <strong>Settings → Privacy → Your privacy</strong>{" "}
+          screen sums this up in a few lines.
+        </p>
         <p>
           Google&apos;s use of this data is governed by Google&apos;s own
           policy:{" "}
@@ -364,7 +402,20 @@ export default function PrivacyPage() {
           <a href="https://posthog.com/privacy">posthog.com/privacy</a>.
         </p>
 
-        <h2>8. What we don&apos;t do</h2>
+        <h2 id="calendar">8. Your calendar</h2>
+        <p>
+          Perseveo <strong>does not access your device calendar</strong> (or
+          any online calendar). It does not ask for calendar permission and
+          does not read, write or store your calendar events. The Week view in
+          the app shows only the plan and habits you create in Perseveo.
+        </p>
+        <p>
+          Not available yet: calendar sync is planned as an option. If we add
+          it, it will be off until you turn it on, you will choose what is
+          written, and we will update this policy first.
+        </p>
+
+        <h2>9. What we don&apos;t do</h2>
         <ul>
           <li>We don&apos;t sell or rent your personal data.</li>
           <li>
@@ -373,12 +424,12 @@ export default function PrivacyPage() {
             above) never contains what you type.
           </li>
           <li>
-            We don&apos;t access your contacts, photos, microphone, camera or
-            precise location.
+            We don&apos;t access your calendar, contacts, photos, microphone,
+            camera or precise location.
           </li>
         </ul>
 
-        <h2 id="delete-account">9. How long we keep data, and deleting your account</h2>
+        <h2 id="delete-account">10. How long we keep data, and deleting your account</h2>
         <p>
           We keep your account and synced data for as long as you have an
           account. You can delete your account at any time:
@@ -416,7 +467,7 @@ export default function PrivacyPage() {
           period after deletion.
         </p>
 
-        <h2>10. Your rights</h2>
+        <h2>11. Your rights</h2>
         <p>
           Depending on where you live (for example under the GDPR in the EU/UK
           or US state laws such as the CCPA), you may have the right to access,
@@ -438,7 +489,7 @@ export default function PrivacyPage() {
           safe.
         </p>
 
-        <h2>11. Children</h2>
+        <h2>12. Children</h2>
         <p>
           Perseveo is not directed at children under 13 (or the minimum age in
           your country), and we do not knowingly collect their data. If you
@@ -446,13 +497,13 @@ export default function PrivacyPage() {
           it.
         </p>
 
-        <h2>12. Changes to this policy</h2>
+        <h2>13. Changes to this policy</h2>
         <p>
           If we change this policy, we will update this page and its effective
           date. For significant changes we will also tell you in the app.
         </p>
 
-        <h2>13. Who we are</h2>
+        <h2>14. Who we are</h2>
         <p>
           VV Software, Romania.
           <br />
