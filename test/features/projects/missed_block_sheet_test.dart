@@ -259,6 +259,14 @@ void main() {
       await tester.tapAt(const Offset(20, 20));
       await tester.pumpAndSettle();
       expect(key('missed-block-sheet'), findsNothing);
+      // Then the bad-day kit: several sessions in a row did not happen, so
+      // a lighter plan is offered (once) instead of more reminders.
+      expect(key('shrink-sheet'), findsOneWidget);
+      await tester.ensureVisible(key('shrink-keep'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('shrink-keep'));
+      await tester.pumpAndSettle();
+      expect(key('shrink-sheet'), findsNothing);
 
       // …and none of them comes back on the next open.
       final store = c.read(missedBlockPromptStoreProvider);
@@ -307,6 +315,8 @@ void main() {
           featureFlagsProvider.overrideWithValue(FeatureFlags.all),
           notificationSchedulerProvider.overrideWithValue(scheduler),
           missedBlockPromptStoreProvider.overrideWithValue(store),
+          // The lighter-plan offer would follow the run of slipped sessions.
+          badDayQuietOverride(),
         ],
       );
       expect(key('missed-block-sheet'), findsNothing);
@@ -341,6 +351,7 @@ void main() {
           featureFlagsProvider.overrideWithValue(FeatureFlags.all),
           notificationSchedulerProvider.overrideWithValue(scheduler),
           missedBlockPromptStoreProvider.overrideWithValue(store),
+          badDayQuietOverride(),
         ],
       );
       final router = c.read(routerProvider);
@@ -386,6 +397,7 @@ void main() {
           featureFlagsProvider.overrideWithValue(FeatureFlags.all),
           notificationSchedulerProvider.overrideWithValue(scheduler),
           missedBlockPromptStoreProvider.overrideWithValue(store),
+          badDayQuietOverride(),
         ],
       );
       await tester.pumpAndSettle();

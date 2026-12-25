@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/sync/string_store.dart';
 import '../../domain/providers.dart';
+import 'data/bad_day_store.dart';
 import 'data/missed_block_prompt_store.dart';
 import 'data/project_repository.dart';
 import 'domain/goal_progress.dart';
@@ -201,3 +202,26 @@ final sessionAttendanceEventsProvider =
 final missedBlockPromptStoreProvider = Provider<MissedBlockPromptStore>(
   (ref) => MissedBlockPromptStore(MemoryStringStore()),
 );
+
+/// The bad-day kit's device-local memory (prompts shown, last fresh start).
+/// `main.dart` overrides it with a hive-backed store.
+final badDayStoreProvider = Provider<BadDayStore>(
+  (ref) => BadDayStore(MemoryStringStore()),
+);
+
+/// The day of the last fresh start taken on this device (sessions that did
+/// not happen before it are hidden), or `null`.
+final freshStartProvider = NotifierProvider<FreshStartNotifier, DateTime?>(
+  FreshStartNotifier.new,
+);
+
+class FreshStartNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => ref.watch(badDayStoreProvider).freshStart;
+
+  /// Takes a fresh start on [day].
+  Future<void> take(DateTime day) async {
+    await ref.read(badDayStoreProvider).setFreshStart(day);
+    state = ref.read(badDayStoreProvider).freshStart;
+  }
+}

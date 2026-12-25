@@ -458,6 +458,77 @@ class ProjectService {
     return b;
   }
 
+  /// Makes a block lighter FROM TOMORROW (the bad-day kit, docs/PROJECTS.md
+  /// "Bad-day kit"): a shorter session ([endTime], same start) and / or
+  /// fewer days ([recurrence]). Past and today's sessions, their attended
+  /// marks, overrides and focus sessions stay exactly as they were:
+  ///
+  /// * a block with sessions on or before today is ended today (`endDate`)
+  ///   and a new block with the lighter schedule starts tomorrow (same
+  ///   project and label, the old end date kept). Both are saved in one
+  ///   write; `updated` then `created` fire, which re-plans the reminders;
+  /// * a block without any session yet is edited in place.
+  ///
+  /// Overrides of the old block on days after today (a session moved ahead
+  /// of time) no longer apply. Throws [StateError] for an unknown block,
+  /// [ArgumentError] when nothing would change, the block has no session
+  /// after today, or the new end is not after the start, and
+  /// [TimeBlockOverlapException] (nothing saved) when the lighter block
+  /// overlaps another block. Returns the block that holds the sessions
+  /// from tomorrow.
+  Future<TimeBlock> lightenTimeBlock(
+    String id, {
+    ClockTime? endTime,
+    BlockRecurrence? recurrence,
+  }) async {
+    final old = _timeBlock(id);
+    final day = today;
+    final tomorrow = addDays(day, 1);
+    final end = old.endDate;
+    if (end != null && end.isBefore(tomorrow)) {
+      throw ArgumentError.value(id, 'id', 'the block has no future session');
+    }
+    final newEnd = endTime ?? old.endTime;
+    final newRecurrence = recurrence ?? old.recurrence;
+    if (newEnd == old.endTime && newRecurrence == old.recurrence) {
+      throw ArgumentError('nothing to change');
+    }
+    final started = !old.effectiveStartDate.isAfter(day);
+    if (!started) {
+      return updateTimeBlock(
+        old.copyWith(endTime: newEnd, recurrence: newRecurrence),
+      );
+    }
+    final now = _now();
+    final ended = old.copyWith(
+      endDate: () => day,
+      updatedAt: nextStamp(now, old.updatedAt),
+    );
+    final lighter = TimeBlock(
+      id: _newId(),
+      projectId: old.projectId,
+      label: old.label,
+      startTime: old.startTime,
+      endTime: newEnd,
+      recurrence: newRecurrence,
+      startDate: tomorrow,
+      endDate: end,
+      createdAt: now,
+      updatedAt: now.toUtc(),
+    );
+    // The old block ends today and the lighter one starts tomorrow, so
+    // they never meet; every other block is checked.
+    final clashes = [
+      for (final c in findTimeBlockClashes(lighter, data))
+        if (c.block.id != old.id) c,
+    ];
+    if (clashes.isNotEmpty) throw TimeBlockOverlapException(lighter, clashes);
+    await _repository.save(ProjectRecords(timeBlocks: [ended, lighter]));
+    _emit(ProjectChangeType.updated, ProjectEntityKind.timeBlock, ended, old);
+    _emit(ProjectChangeType.created, ProjectEntityKind.timeBlock, lighter);
+    return lighter;
+  }
+
   Future<void> deleteTimeBlock(String id) async {
     final b = _timeBlock(id);
     await _deleteCascade(timeBlocks: [b]);

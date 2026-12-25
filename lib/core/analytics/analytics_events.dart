@@ -21,7 +21,29 @@ abstract final class AnalyticsEvents {
   static const reminderTestSkipped = 'reminder_test_skipped';
   static const reminderRecheckWarningShown = 'reminder_recheck_warning_shown';
   static const progressViewOpened = 'progress_view_opened';
+  static const shrinkOffered = 'shrink_offered';
+  static const shrinkAccepted = 'shrink_accepted';
+  static const checkinAnswered = 'checkin_answered';
+  static const freshStartTaken = 'fresh_start_taken';
 }
+
+/// Why the "make the plan lighter" sheet opened (bad-day kit).
+enum ShrinkSource {
+  /// Two sessions in a row of a project did not happen.
+  afterSkips,
+
+  /// "Make it lighter" on the two-week check-in.
+  checkIn,
+}
+
+/// How the plan was made lighter.
+enum ShrinkKind { shorter, fewer }
+
+/// The answer on the two-week check-in.
+enum CheckInChoice { lighter, keepGoing }
+
+/// The natural boundary a fresh start was taken at.
+enum FreshStartBoundaryName { monday, fourWeeksLeft }
 
 /// Where the reminder test ran.
 enum ReminderTestSource {
@@ -169,6 +191,24 @@ extension AnalyticsEventsX on Analytics {
   void progressViewOpened(ProgressViewSource where) => capture(
     AnalyticsEvents.progressViewOpened,
     {'where': _snake(where.name)},
+  );
+
+  /// [source]: `after_skips` or `check_in`.
+  void shrinkOffered(ShrinkSource source) =>
+      capture(AnalyticsEvents.shrinkOffered, {'source': _snake(source.name)});
+
+  /// [kind]: `shorter` or `fewer`.
+  void shrinkAccepted(ShrinkKind kind) =>
+      capture(AnalyticsEvents.shrinkAccepted, {'kind': kind.name});
+
+  /// [choice]: `lighter` or `keep_going`.
+  void checkinAnswered(CheckInChoice choice) =>
+      capture(AnalyticsEvents.checkinAnswered, {'choice': _snake(choice.name)});
+
+  /// [boundary]: `monday` or `four_weeks_left`.
+  void freshStartTaken(FreshStartBoundaryName boundary) => capture(
+    AnalyticsEvents.freshStartTaken,
+    {'boundary': _snake(boundary.name)},
   );
 }
 
