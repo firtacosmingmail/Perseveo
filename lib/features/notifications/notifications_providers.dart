@@ -7,6 +7,8 @@ import '../../core/analytics/analytics_providers.dart';
 import '../../domain/providers.dart';
 import '../analytics/analytics_consent.dart';
 import '../focus/domain/focus_service.dart' show kFocusPayloadPrefix;
+import 'inbox/notification_inbox_providers.dart';
+import 'inbox/recording_notification_scheduler.dart';
 import 'notification_taps.dart';
 import 'reminder_opened.dart';
 import 'reminder_check/reminder_check_providers.dart';
@@ -25,19 +27,29 @@ NotificationScheduler createPlatformScheduler({NotificationTapHub? taps}) {
   };
 }
 
-/// Platform scheduler; override with `FakeNotificationScheduler` in tests.
-final notificationSchedulerProvider = Provider<NotificationScheduler>(
-  (ref) => createPlatformScheduler(taps: ref.watch(notificationTapsProvider)),
+/// The scheduler every feature uses: the platform one wrapped in
+/// [RecordingNotificationScheduler] (never a past fire time; the ledger of
+/// the notifications list). Override with `FakeNotificationScheduler` in
+/// tests.
+final Provider<NotificationScheduler> notificationSchedulerProvider = Provider(
+  (ref) => RecordingNotificationScheduler(
+    inner: createPlatformScheduler(taps: ref.watch(notificationTapsProvider)),
+    store: ref.watch(notificationInboxStoreProvider),
+    now: ref.watch(clockProvider),
+  ),
 );
 
 /// Notification taps from the platform scheduler, routed by
 /// `NotificationsBootstrap` through `notificationTapLocation`. Every tap
 /// (focus timer flag or not) is also counted as `reminder_opened`.
-final notificationTapsProvider = Provider<NotificationTapHub>((ref) {
+final Provider<NotificationTapHub> notificationTapsProvider = Provider((ref) {
   final opened = ref.watch(reminderOpenedTrackerProvider);
+  final relay = ref.watch(notificationTapRelayProvider);
   return NotificationTapHub(
     observer: (tap) {
       opened.onTap(tap);
+      // Listed (read) in the notifications list; no banner over it.
+      relay.add(tap);
       // A tapped habit or Projects reminder was delivered (week-2 re-check).
       final payload = tap.payload;
       if (payload == null ||

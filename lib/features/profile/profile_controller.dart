@@ -7,6 +7,7 @@ import '../../data/remote/api_exception.dart';
 import '../../domain/providers.dart';
 import '../auth/auth_providers.dart';
 import '../game/game_providers.dart';
+import '../notifications/inbox/notification_inbox_providers.dart';
 import '../notifications/notifications_providers.dart';
 import '../sync/sync_providers.dart';
 import 'local_data_wiper.dart';
@@ -20,6 +21,7 @@ final localDataWiperProvider = Provider<LocalDataWiper>(
     queue: ref.watch(syncQueueProvider),
     meta: ref.watch(syncMetaProvider),
     scheduler: ref.watch(notificationSchedulerProvider),
+    notificationList: ref.watch(notificationInboxStoreProvider),
   ),
 );
 

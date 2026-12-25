@@ -26,6 +26,7 @@ abstract final class AnalyticsEvents {
   static const checkinAnswered = 'checkin_answered';
   static const freshStartTaken = 'fresh_start_taken';
   static const reminderOpened = 'reminder_opened';
+  static const notificationsListOpened = 'notifications_list_opened';
 }
 
 /// Which notification was opened (`reminder_opened`).
@@ -268,6 +269,15 @@ extension AnalyticsEventsX on Analytics {
         (kind == ReminderOpenedKind.lead || kind == ReminderOpenedKind.start))
       'minutes_from_block_start': minutesFromBlockStart,
   });
+
+  /// The notifications list was opened (from the Today bell). [unread]:
+  /// how many entries were unread, capped at 20; [total]: how many are
+  /// listed, capped at 100. Counts only.
+  void notificationsListOpened({required int unread, required int total}) =>
+      capture(AnalyticsEvents.notificationsListOpened, {
+        'unread': unread.clamp(0, 20),
+        'total': total.clamp(0, 100),
+      });
 }
 
 /// `letGo` → `let_go`.

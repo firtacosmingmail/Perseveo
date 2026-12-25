@@ -6,6 +6,7 @@ import '../../core/router/app_router.dart';
 import '../auth/auth_providers.dart';
 import '../focus/focus_providers.dart';
 import '../projects/notifications/project_notifications_providers.dart';
+import 'inbox/notification_inbox_providers.dart';
 import 'notification_taps.dart';
 import 'notifications_providers.dart';
 import 'reminder_check/reminder_check_providers.dart';
@@ -58,24 +59,37 @@ class _NotificationsBootstrapState
       });
     }
     final reminderCheck = ref.read(reminderCheckProvider.notifier);
+    // Missed notifications (docs/NOTIFICATIONS.md): what fired while the app
+    // was away goes into the notifications list, and at most one is offered
+    // as a banner. Runs BEFORE every re-plan, which would otherwise drop
+    // those from the ledger unseen.
+    final inbox = ref.read(notificationInboxProvider);
     // Sequential: the scheduler's one-time init runs in the first start.
     // The week-2 reminder re-check runs before the Projects controller
     // re-plans, so it sees what the system still had waiting.
-    controller
-        .start()
+    final owner = _ownerOf(ref.read(authControllerProvider));
+    (owner == null ? Future<void>.value() : inbox.bindOwner(owner))
+        .then((_) => inbox.reconcile())
+        .then((_) => controller.start())
         .then((_) => reminderCheck.runIfDue())
         .then((_) => projects.start())
         .then((_) => focus?.init())
         .then((_) => silencer?.start());
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        controller.resync();
-        projects.resync();
-        focus?.refresh();
-        silencer?.sync();
-        // Back from the system settings: a fixed problem hides the warning.
-        reminderCheck.runIfDue(checkPending: false);
+        inbox.reconcile().whenComplete(() {
+          controller.resync();
+          projects.resync();
+          focus?.refresh();
+          silencer?.sync();
+          // Back from the system settings: a fixed problem hides the
+          // warning.
+          reminderCheck.runIfDue(checkPending: false);
+        });
       },
+      // What fired while the app was open was seen: listed, never offered
+      // again as a banner.
+      onPause: () => inbox.reconcile(offerBanner: false),
     );
     ref.listenManual<bool>(
       authControllerProvider.select((s) => s is SignedIn),
@@ -83,7 +97,22 @@ class _NotificationsBootstrapState
         if (previous != null && previous != next) projects.resync();
       },
     );
+    // The list is per account: a sign-out or another account drops it.
+    ref.listenManual<String?>(authControllerProvider.select(_ownerOf), (
+      previous,
+      next,
+    ) {
+      if (next != null && previous != next) inbox.bindOwner(next);
+    });
   }
+
+  /// The account id, `''` signed out, `null` while the session is still
+  /// being restored (nothing is dropped then).
+  static String? _ownerOf(AuthState s) => switch (s) {
+    SignedIn(:final session) => session.user.id,
+    SignedOut() => '',
+    AuthUnknown() => null,
+  };
 
   @override
   void dispose() {

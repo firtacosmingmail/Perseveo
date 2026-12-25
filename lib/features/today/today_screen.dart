@@ -18,6 +18,8 @@ import '../goal_habits/goal_habits.dart';
 import '../goal_habits/goal_habits_providers.dart';
 import '../habits/widgets/habit_card.dart';
 import '../habits/widgets/schedule_summary.dart';
+import '../notifications/inbox/ui/notifications_screen.dart'
+    show NotificationBell;
 import '../notifications/reminder_check/ui/reminder_warning_card.dart';
 import '../projects/models/projects_data.dart';
 import '../projects/models/session.dart';
@@ -37,6 +39,8 @@ String greetingFor(DateTime now) {
 }
 
 /// Today tab (`/today`), the app's home:
+/// * the header: greeting, sync status, the notifications bell (a dot when
+///   something is unread; opens `/notifications`) and Profile;
 /// * the reminder warning of the week-2 re-check, only when it found a
 ///   problem ([ReminderWarningCard]);
 /// * the overlap warning while sessions overlap ([OverlapWarningCard]);
@@ -219,6 +223,8 @@ class _Header extends StatelessWidget {
             child: Text(greeting, style: theme.textTheme.headlineMedium),
           ),
           const SyncStatusIndicator(),
+          // The notifications list, with a dot when something is unread.
+          const NotificationBell(),
           IconButton(
             key: const ValueKey('profile-button'),
             tooltip: 'Profile',

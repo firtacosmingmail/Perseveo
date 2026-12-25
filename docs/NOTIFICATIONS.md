@@ -1,14 +1,111 @@
-# Notifications: reminder check (issue #57)
+# Notifications: missed notifications, the list, the reminder check
 
 The scheduling itself (habit reminders, Projects notifications, ids, taps)
 is described in the README ("Notifications per platform", "Projects
 notifications") and `lib/features/notifications/README.md`. This page covers
-the **reminder check**: making sure reminders really arrive, on day one and
-in week two.
+**missed notifications** and the **notifications list**, then the
+**reminder check**: making sure reminders really arrive, on day one and in
+week two.
+
+## Missed notifications
+
+Code: `lib/features/notifications/inbox/`.
+
+### Why they used to come in a burst
+
+Every notification was handed to the OS as a separate alarm
+(`flutter_local_notifications` `zonedSchedule`; on Android an `AlarmManager`
+alarm per notification, `inexactAllowWhileIdle` unless "Alarms & reminders"
+is allowed). When the phone holds those alarms back (Doze, App Standby
+buckets, Samsung's sleeping apps, an app update or a reboot), Android posts
+every overdue one **the moment the app wakes up**: the plugin's
+`ScheduledNotificationReceiver` shows each alarm it receives with no check
+of how late it is, and its boot / app-update receiver re-arms every cached
+one-shot at its original (now past) time, which fires at once. The app then
+re-planned on open and resume without remembering what had fired, and
+nothing stopped a fire time at or before "now" from reaching the OS (the
+habit and Projects planners filter, the focus "Block done" did not), which
+also fires at once on Android and iOS. Result: on open, every missed
+notification popped up one after the other.
+
+### What happens now
+
+* **Never a past fire time.** Every feature schedules through
+  `RecordingNotificationScheduler` (`notificationSchedulerProvider`): a
+  one-shot whose time has passed is dropped, a daily / weekly repeat moves
+  to its next occurrence (`futureRequests`, compared to the second).
+* **A ledger.** The same wrapper records what it scheduled (device-local
+  Hive box `notification_inbox`, `s|<id>`). A cancelled or replaced
+  notification whose time had come is moved into the list first, so a
+  re-plan never loses it.
+* **On app open and resume, before any re-plan** (`NotificationInbox.reconcile`,
+  from `NotificationsBootstrap`): every ledger entry whose time came while
+  the app was away goes into the list. The one-shots among them are
+  cancelled at the OS, which removes them from the notification shade and
+  stops alarms the OS was still holding back. From those, **at most one**
+  is offered again: the most recent one that is still relevant
+  (`pickMissedBanner`), as a single calm "While you were away" banner
+  (`MaterialBanner`, "Not now" / "Open"). None when the app was opened from
+  a notification (that tap is listed as read instead). Going to the
+  background runs the same step without a banner, so what fired while the
+  app was open is listed but never offered again.
+* The banner is shown by the tab shell **after** the missed-block ("plans
+  change") sheets and the bad-day prompt have finished, so two things never
+  appear at once. Its relevance is checked again at that moment.
+* Tapping the banner does exactly what tapping the notification does: it
+  goes through `NotificationTapHub` (same routing, "Start focus" rules and
+  `reminder_opened` with `action` `tap`).
+
+### Relevance rules ("the reason it was sent is still active")
+
+One pure function per kind (`notification_rules.dart`):
+
+| Kind | Still relevant while… | Otherwise |
+|---|---|---|
+| Time block lead (15 min before) / start | the session has not ended, and is not skipped, moved (the new time gets its own reminder), attended, or of an archived / deleted project or block | list only |
+| Focus phase change | that focus session is still active | list only |
+| Focus "Block done" | that focus session is still active, i.e. practically never: it fires when the session ends | list only |
+| Goal deadline (3 days, 1 day, the day) | the deadline day is not over and a not-done goal of that project has that deadline | list only |
+| Plan task delivery | its delivery date has not passed and the task (and its goal) is not done | list only |
+| Habit reminder | it is still the day it fired, the habit exists, is not archived and is not checked in that day | list only |
+| Test reminder, old `project:<id>` payloads | never | list only |
+
+## Notifications list
+
+`/notifications`, from the bell in the Today header (a dot while something
+is unread; screen reader label "Notifications, N unread").
+
+* Recent notifications, delivered and missed, newest first, grouped by day
+  (Today, Yesterday, then the date). Each row: the kind icon in the project
+  colour (Projects notifications), the title and message, the time.
+* Rows whose reason is no longer active are muted with "No longer active";
+  they are informational. A still-active row does what the notification
+  does (a habit reminder opens Today).
+* Opening the list marks everything read (rows unread at open keep a small
+  dot while the screen is open). "Clear all" (with a confirmation) empties
+  it; reminders keep arriving.
+* Entries are recorded when a scheduled time passes (seen at app open /
+  resume / background, or when a re-plan replaces it) and when a
+  notification is tapped, so the list works even if the OS dropped the
+  notification. Best effort: a daily habit reminder missed several days in
+  a row is listed once (its latest day).
+* Kept for 14 days, at most 100 entries. Stored locally (Hive box
+  `notification_inbox`), never synced, per account: a sign-out or another
+  account clears it (`bindOwner`), and so does account deletion
+  (`LocalDataWiper`).
+* Analytics: `notifications_list_opened` (`unread`, `total`, counts only);
+  see docs/ANALYTICS.md.
+
+Tests: `test/features/notifications/inbox/` (`notification_rules_test.dart`:
+the rules per kind with a fake clock, never a past time, the single pick,
+pruning; `notification_inbox_test.dart`: the ledger, reconcile, taps,
+per-account; `notifications_ui_test.dart`: the bell and its dot, the list
+(grouping, stale style, clear all, small phone / dark), the single banner
+and how it waits for the missed-block sheet).
+
+## Reminder check (issue #57)
 
 Code: `lib/features/notifications/reminder_check/`.
-
-## Reminder check
 
 ### 1. The test in setup (onboarding wizard, last step)
 

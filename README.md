@@ -532,6 +532,17 @@ signs in).
   battery, pending reminders, reminders seen delivered) and, if something
   stopped, shows one dismissible warning on Today with a fix link (shown
   again once, 3 days later, only if still broken).
+- **Missed notifications and the notifications list** (Android / iOS,
+  [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)): a fire time that has
+  passed is never handed to the OS. On app open / resume, what fired while
+  the app was away goes into the **notifications list** (the bell in the
+  Today header, with a dot while something is unread; `/notifications`,
+  14 days / 100 items, on this device only, per account) and is cleared
+  from the notification shade, so missed reminders no longer pop up one
+  after the other. At most **one** is shown again, as a calm "While you
+  were away" banner: the most recent one whose reason is still active (a
+  block that has not ended, a habit not yet checked in today, …; the
+  rules per kind are in the doc).
 - **Web (limitation)**: browsers can't schedule notifications for a closed
   page without a push server, so **web reminders only work while the app is
   open in a tab**. When a reminder is due, the app shows an in-app banner,

@@ -61,6 +61,23 @@ and every tap is counted as `reminder_opened` by `ReminderOpenedTracker`
 (`reminder_opened.dart`, docs/ANALYTICS.md). Projects payloads are a
 `ProjectPayload`; see the README "Projects notifications" for the format.
 
+## Missed notifications and the list
+
+`inbox/` (docs/NOTIFICATIONS.md "Missed notifications"):
+
+* `recording_notification_scheduler.dart` — wraps the platform scheduler in
+  `notificationSchedulerProvider`: never a past fire time (`futureRequests`)
+  and a ledger of what was scheduled.
+* `notification_rules.dart` — pure: `futureRequests`, the relevance rule
+  per kind (`isNotificationRelevant`), `pickMissedBanner` (at most one),
+  `prunedEntries` (14 days / 100).
+* `notification_inbox_store.dart` — Hive box `notification_inbox`: list
+  entries, ledger, owner (per account).
+* `notification_inbox.dart` — `reconcile` on open / resume / background
+  (run by `NotificationsBootstrap` before the re-plans), `recordTap`,
+  `pendingBanner` (shown by `AppShell` after the missed-block sheets).
+* `ui/` — `/notifications` screen, the Today bell, the banner.
+
 ## Reminder check
 
 `reminder_check/`: the test reminder (setup wizard's last step and Settings

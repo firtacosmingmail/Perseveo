@@ -15,6 +15,7 @@ import '../../features/notifications/in_app_reminder.dart';
 import '../../features/notifications/reminder_check/ui/reminder_check_screen.dart';
 import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
+import '../../features/notifications/inbox/ui/notifications_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/projects/ui/project_details_screen.dart';
 import '../../features/projects/ui/projects_screen.dart';
@@ -156,6 +157,11 @@ GoRouter createRouter({
             ],
           ),
         ],
+      ),
+      // Full screen above the bottom navigation (the Today header's bell).
+      GoRoute(
+        path: AppRoutes.notifications,
+        builder: (_, _) => const NotificationsScreen(),
       ),
       // Full screen, from Profile's Saved quotes only (quotes are no longer
       // on the first-run path).
