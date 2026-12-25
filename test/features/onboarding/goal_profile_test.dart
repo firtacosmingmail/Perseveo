@@ -170,6 +170,31 @@ void main() {
       expect(repo.getAllGoalProfileRecords(), isEmpty);
     });
 
+    test('allowOverlaps (the wizard warned) saves a clashing block', () async {
+      final other = await service.createProject(name: 'Work');
+      await service.createTimeBlock(
+        projectId: other.id,
+        startTime: const ClockTime(8, 0),
+        endTime: const ClockTime(9, 0),
+        recurrence: WeeklyRecurrence({3}),
+      );
+      final r = await service.createPlanFromWizard(
+        projectName: 'Novel',
+        goalTitle: 'Finish my novel',
+        deadline: DateTime(2027, 1, 1),
+        timeBlocks: [
+          (
+            start: const ClockTime(8, 30),
+            end: const ClockTime(9, 30),
+            weekdays: {3},
+          ),
+        ],
+        allowOverlaps: true,
+      );
+      expect(r.timeBlocks.single.startTime, const ClockTime(8, 30));
+      expect(service.data.timeBlocks, hasLength(2));
+    });
+
     test('blank names are refused before anything is saved', () async {
       await expectLater(
         service.createPlanFromWizard(

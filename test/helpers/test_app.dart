@@ -18,6 +18,7 @@ import 'package:habit_quest/features/auth/auth_providers.dart';
 import 'package:habit_quest/features/auth/session_store.dart';
 import 'package:habit_quest/features/projects/data/bad_day_store.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/domain/project_service.dart';
 import 'package:habit_quest/features/projects/projects_providers.dart';
 import 'package:habit_quest/features/quotes/quotes_providers.dart';
 
@@ -49,7 +50,8 @@ final flagsOffOverride = featureFlagsProvider.overrideWithValue(
 /// tests about something else are not covered by a lighter-plan, check-in
 /// or fresh-start sheet on app open (docs/PROJECTS.md "Bad-day kit").
 class AllShownBadDayStore extends BadDayStore {
-  AllShownBadDayStore() : super(MemoryStringStore());
+  AllShownBadDayStore(ProjectService service)
+    : super(service, MemoryStringStore());
 
   @override
   bool wasShown(String promptId) => true;
@@ -57,7 +59,9 @@ class AllShownBadDayStore extends BadDayStore {
 
 /// Pass in `overrides` to keep the bad-day kit quiet.
 Override badDayQuietOverride() =>
-    badDayStoreProvider.overrideWithValue(AllShownBadDayStore());
+    badDayStoreProvider.overrideWith(
+      (ref) => AllShownBadDayStore(ref.watch(projectServiceProvider)),
+    );
 
 /// Overrides that start the app signed in as [session] (no storage read,
 /// no refresh timer) on a [FakeAuthApi] and an [InMemorySessionStore].

@@ -257,7 +257,10 @@ List<WidgetCountdown> buildWidgetCountdowns(
         projectId: g.projectId,
         title: cut(g.title),
         project: cut(data.project(g.projectId)?.name ?? ''),
-        color: projectColor(g.projectId).toARGB32(),
+        color: projectColor(
+          g.projectId,
+          data.project(g.projectId)?.colorValue,
+        ).toARGB32(),
         deadline: dateKey(g.deadline),
         daysLeft: daysLeftUntil(g.deadline, today)!,
       ),

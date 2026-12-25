@@ -18,6 +18,8 @@ import type {
   GoalProfile,
   GoalStatus,
   JsonObject,
+  PlanPrompt,
+  PlanPromptKind,
   PlanTask,
   Project,
   SessionMark,
@@ -31,6 +33,7 @@ import {
   isPlainObject,
   isReminderTime,
   isUuid,
+  MAX_ARGB,
   MAX_NAME_LENGTH,
   timestampMillis,
   toIsoMillis,
@@ -149,12 +152,28 @@ function requireObject(body: unknown, what: string): JsonObject {
   return body;
 }
 
+/**
+ * A project's colour: `{}` when the key is absent (an older app, the server
+ * keeps the stored colour), `{ color: null }` for "none", else an integer
+ * ARGB value (0..4294967295).
+ */
+function projectColor(b: JsonObject): Pick<Project, "color"> {
+  if (b.color === undefined) return {};
+  const v = b.color;
+  if (v === null) return { color: null };
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > MAX_ARGB) {
+    throw invalidInput("color must be an integer ARGB value (0..4294967295) or null");
+  }
+  return { color: v };
+}
+
 export function validateProject(body: unknown, pathId?: string): Project {
   const b = requireObject(body, "Project");
   return {
     id: resolveUuid(b, pathId),
     name: text(b, "name"),
     archived: bool(b, "archived", false),
+    ...projectColor(b),
     createdAt: timestamp(b, "createdAt"),
     updatedAt: timestamp(b, "updatedAt"),
     deletedAt: optionalTimestamp(b, "deletedAt"),
@@ -509,6 +528,63 @@ export function validateGoalProfile(body: unknown, pathId?: string): GoalProfile
     obstacles: answerIds(b, "obstacles"),
     obstacleNote: optionalText(b, "obstacleNote", MAX_OBSTACLE_NOTE_LENGTH),
     helps: answerIds(b, "helps"),
+    createdAt: timestamp(b, "createdAt"),
+    updatedAt: timestamp(b, "updatedAt"),
+    deletedAt: optionalTimestamp(b, "deletedAt"),
+  };
+}
+
+export const PLAN_PROMPT_KINDS: readonly PlanPromptKind[] = [
+  "shrink",
+  "checkin",
+  "fresh",
+  "fresh_start",
+];
+export const MAX_PROMPT_KEY_LENGTH = 200;
+/** `<kind>|<part>[|<part>...]`, 1 to 4 parts of ids, day keys or names. */
+const PROMPT_KEY = /^[a-z][a-z_]*(\|[A-Za-z0-9_-]{1,64}){1,4}$/;
+
+function optionalUuidField(body: JsonObject, field: string): string | null {
+  const v = body[field];
+  if (v === undefined || v === null) return null;
+  if (!isUuid(v)) throw invalidInput(`${field} must be a UUID or null`);
+  return v.toLowerCase();
+}
+
+/**
+ * One fact of the bad-day kit (public.plan_prompts): a prompt shown
+ * (`shrink`, `checkin`, `fresh`) or a fresh start taken (`fresh_start`,
+ * with `freshStartOn`). `promptKey` starts with `<kind>|`; only a
+ * `fresh_start` carries `freshStartOn`. `choice` is an option id (the
+ * check-in answer), never free text.
+ */
+export function validatePlanPrompt(body: unknown, pathId?: string): PlanPrompt {
+  const b = requireObject(body, "PlanPrompt");
+  const kind = b.kind;
+  if (!PLAN_PROMPT_KINDS.includes(kind as PlanPromptKind)) {
+    throw invalidInput(`kind must be one of ${PLAN_PROMPT_KINDS.join(", ")}`);
+  }
+  const key = b.promptKey;
+  if (
+    typeof key !== "string" || key.length > MAX_PROMPT_KEY_LENGTH || !PROMPT_KEY.test(key)
+  ) {
+    throw invalidInput('promptKey must look like "<kind>|<part>" (at most 200 characters)');
+  }
+  if (key.split("|")[0] !== kind) throw invalidInput("promptKey must start with the kind");
+  let freshStartOn: string | null = null;
+  if (kind === "fresh_start") {
+    freshStartOn = date(b, "freshStartOn");
+  } else if (b.freshStartOn !== undefined && b.freshStartOn !== null) {
+    throw invalidInput("freshStartOn must be null unless kind is fresh_start");
+  }
+  return {
+    id: resolveUuid(b, pathId),
+    promptKey: key,
+    kind: kind as PlanPromptKind,
+    projectId: optionalUuidField(b, "projectId"),
+    goalId: optionalUuidField(b, "goalId"),
+    choice: optionalAnswerId(b, "choice"),
+    freshStartOn,
     createdAt: timestamp(b, "createdAt"),
     updatedAt: timestamp(b, "updatedAt"),
     deletedAt: optionalTimestamp(b, "deletedAt"),

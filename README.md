@@ -100,8 +100,10 @@ Today opens Profile.
   keep going?") quotes the user's own setup answers. On a Monday (to
   Wednesday) or with four weeks left before a goal's date, a **fresh start**
   tucks away the earlier sessions that did not happen (UI only, nothing is
-  deleted). At most one of them per app open, each shown once; the memory
-  is device-local. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
+  deleted). At most one of them per app open, each shown once per account:
+  the memory (prompts shown, the check-in answer, fresh starts) **syncs**,
+  so a prompt seen on one phone is not shown on another and a fresh start
+  hides the same sessions everywhere. Rules: [docs/PROJECTS.md](docs/PROJECTS.md#bad-day-kit-issue-59).
 - **Habits linked to goals**: a habit can serve a goal (the habit form's
   "Goal" picker, "Habits for this goal" in the goal editor and the new-goal
   wizard). Finishing or deleting a goal archives its habits. Older goals'
@@ -228,7 +230,8 @@ Today opens Profile.
   [Home-screen widgets](#home-screen-widgets).
 - **Offline-first sync**: everything works offline; when signed in and
   online, habits, check-ins, the game state and the Projects records
-  (including focus sessions, session overrides and goal profiles) sync
+  (including focus sessions, session overrides, goal profiles and the
+  bad-day kit's plan prompts) sync
   with your account in the background (the ☁️ indicator in the Today
   header; tap it to sync now). See [Sync](#sync).
 - **Light and dark mode** follow the system setting (the status bar
@@ -467,8 +470,8 @@ key bypasses all of that and must **never** be put in the app, in
 Features merge into main behind compile-time flags in
 [`lib/core/config/feature_flags.dart`](lib/core/config/feature_flags.dart),
 one per implementation-plan phase. The **Release A** flags are **on by
-default** (release and debug alike, `FeatureFlags.releaseA`); `paywall`
-and `ai` stay **off** unless turned on, so half-built work never reaches
+default** (release and debug alike, `FeatureFlags.releaseA`); `paywall`,
+`ai` and `rewardedAds` stay **off** unless turned on, so half-built work never reaches
 users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 `0`, `no` or `off` turns a Release A flag off):
 
@@ -480,6 +483,7 @@ users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 | `FF_GOAL_HABITS` | `goalHabits` | on | Habits linked to goals (docs/PROJECTS.md "Habits for a goal"; with it on, the app runs the one-off consistent actions → habits migration at start) |
 | `FF_PAYWALL` | `paywall` | off | Paywall and paid plans (not built; nothing reads it yet) |
 | `FF_AI` | `ai` | off | AI breakdown and review (not built; nothing reads it yet) |
+| `FF_REWARDED_ADS` | `rewardedAds` | off | Opt-in rewarded ads that unlock a Plus feature for a day (see *Advertising* > *Rewarded ads and day passes*; no button uses it yet) |
 | `FF_ALL` | all of the above | off | Every flag on (an explicit `FF_X=false` still wins) |
 
 ```sh
@@ -528,6 +532,17 @@ signs in).
   battery, pending reminders, reminders seen delivered) and, if something
   stopped, shows one dismissible warning on Today with a fix link (shown
   again once, 3 days later, only if still broken).
+- **Missed notifications and the notifications list** (Android / iOS,
+  [docs/NOTIFICATIONS.md](docs/NOTIFICATIONS.md)): a fire time that has
+  passed is never handed to the OS. On app open / resume, what fired while
+  the app was away goes into the **notifications list** (the bell in the
+  Today header, with a dot while something is unread; `/notifications`,
+  14 days / 100 items, on this device only, per account) and is cleared
+  from the notification shade, so missed reminders no longer pop up one
+  after the other. At most **one** is shown again, as a calm "While you
+  were away" banner: the most recent one whose reason is still active (a
+  block that has not ended, a habit not yet checked in today, …; the
+  rules per kind are in the doc).
 - **Web (limitation)**: browsers can't schedule notifications for a closed
   page without a push server, so **web reminders only work while the app is
   open in a tab**. When a reminder is due, the app shows an in-app banner,
@@ -563,13 +578,24 @@ included):
 
 | Payload | Tap / action | Opens |
 |---|---|---|
-| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>` (session start) | Plain tap or **Start focus** | `/focus/start?block=…&date=…` |
-| `project:<projectId>` (lead, deadline, task) | Plain tap | The project |
+| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>\|k=start\|s=<start>` (session start) | Plain tap or **Start focus** | `/focus/start?block=…&date=…` |
+| `project:<projectId>\|<timeBlockId>\|<yyyy-MM-dd>\|k=lead\|s=<start>` (lead) | Plain tap | The project |
+| `project:<projectId>\|\|<yyyy-MM-dd>\|k=deadline` / `k=plan_task` | Plain tap | The project |
 | `focus:<sessionId>` ("Block done", "Break time — N min", "Back to work") | Plain tap | `/focus` |
 | A habit id | Plain tap | Nothing (the app opens) |
 
-With the flag off, payloads are `project:<projectId>`, there is no action
-and taps do not navigate (as before). The action is an
+Projects payloads are written and parsed by one class, `ProjectPayload`
+(`notification_taps.dart`). `k=` is the kind and `s=` the session start in
+minutes since the epoch; both are used only for the `reminder_opened`
+analytics event (docs/ANALYTICS.md). The date is the session's original
+date, or the deadline or delivery date. Unknown `key=value` parts are
+ignored. The older forms `project:<projectId>` (any Projects reminder) and
+`project:<projectId>|<timeBlockId>|<date>` (session start) still parse and
+route as before. They stay on phones until the next re-plan, which runs on
+every app open.
+
+With the flag off there is no action, no lead reminder, and taps do not
+navigate (as before). The action is an
 `AndroidNotificationAction` (`showsUserInterface`) on Android and the
 `session_start` `DarwinNotificationCategory` on iOS, registered by
 `MobileNotificationScheduler`. The same targets exist as deep links:
@@ -630,15 +656,34 @@ account is free, so everyone on iOS and Android sees them.
   check-in button. (`AdPlacement.habitsList`; the All habits list at
   `/habits` has no ads.)
 - **Habit details**: one ad under the monthly calendar, above the actions.
+  (`AdPlacement.habitDetails`)
+- **Week tab** (Week view only): one adaptive banner under the Week grid,
+  outside it, never inside the grid or next to the Earlier / Later strips or
+  the day headers (16 pt of extra space under "Later"). The Month view has
+  none. (`AdPlacement.weekView`)
+- **Goal screen** (`/projects/:id/goals/:gid`, saved goals): one ad under
+  the plan, 16 pt clear of the last task's tick / remove buttons. Never on
+  the new-goal wizard. (`AdPlacement.goalDetails`)
+- **Block done**: when a focus session finishes, `/focus` shows a calm
+  summary (minutes focused, attended yes / no, *Back to Today*) with one ad
+  under it, 40 pt below the button. Never while a session runs or is
+  paused, and none after *Stop without counting it*.
+  (`AdPlacement.focusDone`)
 - **Nowhere else**: never on login, splash, profile, settings, create or
-  edit screens, the guided setup, the focus timer, the Week tab or the
-  Projects screens.
+  edit screens, the wizards (`/welcome`, the new-goal wizard), the focus
+  timer while it runs, the Today "What to do now" card, the plans-change
+  sheet, the Projects list, a project's screen, or at app open. **No
+  interstitials.** Ads keep clear of frequently tapped buttons (AdMob's
+  accidental-click policy, `adGapAbove` in `ad_placement.dart`).
+- **Rewarded ads** are opt-in only and not wired to any button yet (see
+  *Rewarded ads and day passes* below).
 
 Each ad sits in a rounded frame about 85% as wide as a habit card, centred,
 with a small "Ad" label. Banners load lazily (when the slot is first laid
 out) and take no space until they load, so a failed ad collapses cleanly. The
-list uses an inline adaptive banner (max 100 pt tall); details uses a medium
-rectangle (300x250) when it fits, else an inline adaptive banner.
+list uses an inline adaptive banner (max 100 pt tall), the Week view a short
+inline adaptive banner (max 60 pt); habit details, goal and Block done use a
+medium rectangle (300x250) when it fits, else an inline adaptive banner.
 
 ### Where the IDs live
 
@@ -657,6 +702,39 @@ environment (see *Environment config*).
 | iOS Habit details banner | `ca-app-pub-5156448354942178/4842921616` | test `ca-app-pub-3940256099942544/2934735716` |
 | Android Habits list banner | `ca-app-pub-5156448354942178/3303618395` | test `ca-app-pub-3940256099942544/6300978111` |
 | Android Habit details banner | `ca-app-pub-5156448354942178/3338268258` | test `ca-app-pub-3940256099942544/6300978111` |
+| iOS Week view banner | `ca-app-pub-5156448354942178/9499501204` | test `ca-app-pub-3940256099942544/2934735716` |
+| iOS Goal details banner | `ca-app-pub-5156448354942178/9539863807` | test `ca-app-pub-3940256099942544/2934735716` |
+| iOS Focus done banner | `ca-app-pub-5156448354942178/3089684723` | test `ca-app-pub-3940256099942544/2934735716` |
+| Android Week view banner | `ca-app-pub-5156448354942178/3771522648` | test `ca-app-pub-3940256099942544/6300978111` |
+| Android Goal details banner | `ca-app-pub-5156448354942178/3166027141` | test `ca-app-pub-3940256099942544/6300978111` |
+| Android Focus done banner | `ca-app-pub-5156448354942178/4969054242` | test `ca-app-pub-3940256099942544/6300978111` |
+| iOS Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/1712485313` | test (same) |
+| Android Rewarded | **not created yet**: test `ca-app-pub-3940256099942544/5224354917` | test (same) |
+
+Until the rewarded units exist, release builds use Google's TEST rewarded
+units (they serve "Test Ad" ads, never real ones). The release CI
+(`.github/workflows/release.yml`) passes no AdMob defines: the real IDs are
+read from `env.dart`, so adding them there is enough.
+
+#### Ad units to create
+
+In AdMob, under each app (*Apps > Perseveo (iOS)* / *Perseveo (Android)* >
+*Ad units > Add ad unit*), create these, then paste each ID into
+`admobProdIds` in `lib/core/config/env.dart` (field in the last column):
+
+| Name | Format | Platform | `env.dart` field | Status |
+|---|---|---|---|---|
+| Week view | Banner | iOS | `iosWeekViewUnitId` | **created**: `ca-app-pub-5156448354942178/9499501204` |
+| Week view | Banner | Android | `androidWeekViewUnitId` | **created**: `ca-app-pub-5156448354942178/3771522648` |
+| Goal details | Banner | iOS | `iosGoalDetailsUnitId` | **created**: `ca-app-pub-5156448354942178/9539863807` |
+| Goal details | Banner | Android | `androidGoalDetailsUnitId` | **created**: `ca-app-pub-5156448354942178/3166027141` |
+| Focus done | Banner | iOS | `iosFocusDoneUnitId` | **created**: `ca-app-pub-5156448354942178/3089684723` |
+| Focus done | Banner | Android | `androidFocusDoneUnitId` | **created**: `ca-app-pub-5156448354942178/4969054242` |
+| Day pass (rewarded) | Rewarded (reward: 1 `day_pass`; server-side verification off) | iOS | `iosRewardedUnitId` | **to create** (test unit until then) |
+| Day pass (rewarded) | Rewarded (same) | Android | `androidRewardedUnitId` | **to create** (test unit until then) |
+
+The six banners are created and set in `env.dart`. The rewarded units are
+only needed once `FF_REWARDED_ADS` ships on.
 
 The native SDKs read the **app IDs** before any Dart code runs, so they are
 also set natively, for every build: `GADApplicationIdentifier` in
@@ -674,6 +752,7 @@ flutter run \
   --dart-define=ADMOB_ANDROID_HABITS_LIST_UNIT_ID=ca-app-pub-XXXX/YYYY \
   --dart-define=ADMOB_IOS_HABIT_DETAILS_UNIT_ID=ca-app-pub-XXXX/YYYY \
   --dart-define=ADMOB_ANDROID_HABIT_DETAILS_UNIT_ID=ca-app-pub-XXXX/YYYY
+# likewise ADMOB_{IOS,ANDROID}_{WEEK_VIEW,GOAL_DETAILS,FOCUS_DONE,REWARDED}_UNIT_ID
 flutter run --dart-define=ADS_ENABLED=false   # no ads at all
 ```
 
@@ -770,7 +849,32 @@ everyone sees ads exactly as before; paid plans (later, behind
 `AdFrame` (the widget and its look), `AdsBootstrap` (starts consent from
 `main.dart`), `ConsentDebugConfig` (`ad_consent_debug.dart`, the debug-only
 consent defines), `AdPrivacyTiles` (the ad rows of Settings › Privacy). Widget tests override `adServiceProvider` with
-`test/helpers/fake_ad_service.dart`, which renders a placeholder box.
+`test/helpers/fake_ad_service.dart`, which renders a placeholder box and
+fakes rewarded ads.
+
+#### Rewarded ads and day passes
+
+Behind `FF_REWARDED_ADS` (`FeatureFlags.rewardedAds`, **off** by default)
+and only for free accounts with ads on (`rewardedAdsAvailableProvider`).
+Opt-in only: a rewarded ad is shown only after the user taps an explicit
+"Watch an ad to unlock for a day" offer; never on a timer, at app open or
+as an interstitial.
+
+- `AdService.loadRewarded()` / `showRewarded(onReward:)`: load and show one
+  rewarded ad after consent (UMP / ATT, like banners); the callback fires
+  once when the reward is earned. The no-op service (web, tests, ads off)
+  never shows one.
+- `DayPassStore` (`lib/features/entitlements/day_pass.dart`): per feature
+  key, until when it is unlocked (`unlockedFeaturesUntil`), stored on the
+  device only (hive box `day_passes`). A grant lasts 24 h.
+- `RewardedDayPass` (`lib/features/ads/rewarded_day_pass.dart`) ties them
+  together: `unlock(DayPassFeature.forecast)` shows the ad and grants the
+  pass on reward.
+
+No button uses it yet: there is no Plus-only feature (the forecast #66 and
+the printable week #68 come later). Such a feature checks
+`plan != Plan.free || ref.read(dayPassStoreProvider).isUnlocked(key)` and,
+when locked and `rewardedDayPassProvider.available`, may offer the ad.
 
 ## Product analytics (PostHog)
 
@@ -1543,9 +1647,20 @@ Edge Functions in the background.
 What syncs: habits (with their optional `goalId`), check-ins, the game
 state, and the **Projects** records (projects, goals, plan tasks, time
 blocks, consistent actions, session marks and, since Release A, **focus
-sessions**, **session overrides** and **goal profiles**; see
-docs/PROJECTS.md and supabase/API.md "Projects"). Projects follow exactly
-the same rules as habits below. **The Release A backend is live since
+sessions**, **session overrides** and **goal profiles**, and the bad-day
+kit's **plan prompts**; see docs/PROJECTS.md and supabase/API.md
+"Projects"). Projects follow exactly the same rules as habits below.
+**Plan prompts** (backend not deployed yet: migration
+`20261216120000_plan_prompts.sql`, function `plan-prompts`, updated
+`account-delete`; see [Backend](#backend-supabase) "Deploy status") are the
+bad-day kit's facts: a prompt shown, the check-in answer, a fresh start
+taken. Their id is derived from the fact (UUID v5 of its key), so the same
+fact seen on two devices is one record and merging devices is a union: a
+prompt seen on either device counts as seen, and the latest fresh start
+applies everywhere. Deploy the backend before (or with) the app release
+that contains it. If the app meets a backend without the function (`404`),
+the rest still syncs and the plan prompts wait in the queue without an
+error until it exists; older app versions do not call it. **The Release A backend is live since
 2026-12-01** (`habits.goal_id`, the `focus_sessions`, `session_overrides`
 and `goal_profiles` tables, the new `focus-sessions`, `session-overrides`
 and `goal-profiles` functions, and the updated `habits` and
@@ -1569,7 +1684,7 @@ blocks rework (migration `20261127120000_goals_time_blocks.sql`, functions
   `completed: false` so the un-check syncs too.
 - **Projects** records (`Project`, `Goal`, `PlanTask`, `TimeBlock`,
   `ConsistentAction`, `SessionMark`, `FocusSession`, `SessionOverride`,
-  `GoalProfile`) carry the same `updatedAt` / `deletedAt`. Deleting a project, goal, task, time block or consistent
+  `GoalProfile`, `PlanPrompt`) carry the same `updatedAt` / `deletedAt`. Deleting a project, goal, task, time block or consistent
   action tombstones it **and its children** (the server does not cascade soft deletes); un-marking a
   session keeps the mark with `attended: false`.
 - **Upgrading**: data written by the previous version is still readable.
@@ -1579,7 +1694,10 @@ blocks rework (migration `20261127120000_goals_time_blocks.sql`, functions
   rework (`project_targets`, `project_actions`) is converted once on launch
   (`migrateHiveProjectsStorage`, docs/PROJECTS.md "Local data migration"),
   including the pending sync queue entries; the Projects pull cursors are
-  reset so the next sync is a full pull of the renamed resources.
+  reset so the next sync is a full pull of the renamed resources. The
+  bad-day kit's device-only box (`bad_day_kit`) is copied once into plan
+  prompt records on launch (`BadDayStore.migrateLegacy`, idempotent), so
+  prompts already seen are not shown again.
 
 ### Sync queue
 
@@ -1615,7 +1733,9 @@ sync time.
    whose parent it does not know (`409 habit_not_found` /
    `parent_not_found`; a tombstoned parent counts): habits → check-ins,
    then projects → goals and time blocks → plan tasks, consistent
-   actions and session marks. Through the batch endpoints (≤ 500 per call).
+   actions, session marks, focus sessions, session overrides and goal
+   profiles → plan prompts (which may reference a project or a goal).
+   Through the batch endpoints (≤ 500 per call).
    An entry is dropped once the server acknowledges it, whether it was
    applied or refused because the server has something newer (the pull
    brings that). If a batch is refused for a validation reason, its items
@@ -2235,6 +2355,27 @@ supabase functions deploy profile auth-change-password account-delete --no-verif
 supabase functions deploy projects goals time-blocks plan-tasks consistent-actions session-marks --no-verify-jwt
 # or all at once (uses config.toml): supabase functions deploy
 ```
+
+**Deploy status (bad-day kit sync: plan prompts): deployed: no (code
+only).** Migration `20261216120000_plan_prompts.sql` (additive: the
+`plan_prompts` table, RLS, the LWW functions `upsert_plan_prompt(s)`,
+`soft_delete_plan_prompt`, `pull_plan_prompts`), the new function
+`plan-prompts`, and `account-delete` (it now empties `plan_prompts`; the
+`23505` → `409 conflict` mapping is shared code). Checked locally with
+`supabase db reset --local`. Deploy before or with the app release that
+syncs them (an app that meets a backend without the function keeps the
+records queued, without an error; older apps never call it):
+
+```bash
+supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # must list ONLY 20261216120000_plan_prompts
+supabase db push --project-ref fwikodmrfoorbstmkedx --skip-vault
+supabase migration list
+supabase functions deploy plan-prompts account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
+supabase functions list
+```
+
+Then `plan-prompts`, `habits` and `check-ins` must answer `401` without a
+token.
 
 **Deploy status (functions resync with `main` after PRs #31, #36, #37,
 #38): deployed: yes, live since 2026-12-05** on `fwikodmrfoorbstmkedx`.

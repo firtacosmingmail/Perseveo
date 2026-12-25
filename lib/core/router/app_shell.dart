@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../domain/providers.dart';
+import '../../features/notifications/inbox/notification_entry.dart';
+import '../../features/notifications/inbox/notification_inbox_providers.dart';
+import '../../features/notifications/inbox/ui/missed_notification_banner.dart';
+import '../../features/notifications/inbox/ui/notification_visuals.dart';
+import '../../features/notifications/notifications_providers.dart';
+import '../../features/projects/projects_providers.dart';
 import '../../features/projects/ui/bad_day_sheets.dart';
 import '../../features/projects/ui/missed_block_sheet.dart';
 
@@ -33,9 +39,12 @@ class _AppShellState extends ConsumerState<AppShell> {
         _offerMissedBlocks();
       },
     );
+    _banner = ref.read(notificationInboxProvider).pendingBanner
+      ..addListener(_onBannerChanged);
     _offerMissedBlocks();
   }
 
+  ValueNotifier<NotificationEntry?>? _banner;
   GoRouter? _router;
 
   /// Set while missed sessions wait for the tabs to be on top again (the
@@ -56,23 +65,79 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (_offerWhenOnTop) _offerMissedBlocks();
   }
 
+  /// Set while the missed-block / bad-day sheets are being offered: the
+  /// missed-notification banner waits for them, so the user never gets
+  /// two things at once.
+  bool _offering = false;
+
   /// After the current frame, so the route stack has settled (a resume
   /// can come with a notification tap that opens /focus).
   void _offerMissedBlocks() {
     if (!mounted) return;
+    _offering = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final done = await offerMissedBlocks(context, ref);
-      _offerWhenOnTop = !done;
-      // Then at most one bad-day prompt (a lighter plan, the two-week
-      // check-in or a fresh start; docs/PROJECTS.md "Bad-day kit").
-      if (done && mounted) await offerBadDayKit(context, ref);
+      try {
+        if (!mounted) return;
+        final done = await offerMissedBlocks(context, ref);
+        _offerWhenOnTop = !done;
+        // Then at most one bad-day prompt (a lighter plan, the two-week
+        // check-in or a fresh start; docs/PROJECTS.md "Bad-day kit").
+        if (done && mounted) await offerBadDayKit(context, ref);
+      } finally {
+        _offering = false;
+        _showMissedBanner();
+      }
     });
     WidgetsBinding.instance.scheduleFrame();
   }
 
+  /// The one missed notification still relevant (NotificationInbox), as a
+  /// calm banner, once nothing else is being offered.
+  void _showMissedBanner() {
+    if (!mounted || _offering) return;
+    final inbox = ref.read(notificationInboxProvider);
+    if (inbox.pendingBanner.value == null) return;
+    final entry = inbox.takeBanner();
+    if (entry == null) return;
+    // Time passed while the sheets were open.
+    if (!ref.read(notificationRelevanceProvider)(entry)) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger
+      ..clearMaterialBanners()
+      ..showMaterialBanner(
+        missedNotificationBanner(
+          context: context,
+          entry: entry,
+          color: notificationAccent(
+            context,
+            entry,
+            ref.read(projectRepositoryProvider).getData(),
+          ),
+          onOpen: () {
+            messenger.hideCurrentMaterialBanner();
+            // Exactly like tapping the notification: the same routing and
+            // reminder_opened (action tap); listed as read.
+            ref.read(notificationTapsProvider).add(entry.toTap());
+          },
+          onDismiss: () {
+            messenger.hideCurrentMaterialBanner();
+            inbox.markRead(entry);
+          },
+        ),
+      );
+  }
+
+  void _onBannerChanged() {
+    if (ref.read(notificationInboxProvider).pendingBanner.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showMissedBanner());
+      WidgetsBinding.instance.scheduleFrame();
+    }
+  }
+
   @override
   void dispose() {
+    _banner?.removeListener(_onBannerChanged);
     _router?.routerDelegate.removeListener(_onRouteChanged);
     _lifecycle.dispose();
     super.dispose();

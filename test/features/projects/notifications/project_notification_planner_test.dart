@@ -355,7 +355,7 @@ void main() {
       );
       final r = plan(data).first.toRequest();
       expect(r.repeat, ReminderRepeat.once);
-      expect(r.habitId, '${kProjectPayloadPrefix}p1');
+      expect(r.habitId, '${kProjectPayloadPrefix}p1||2026-11-20|k=deadline');
       expect(r.firstFire, DateTime(2026, 11, 17, 9));
     });
   });
@@ -427,15 +427,31 @@ void main() {
       final start = ns.firstWhere((n) => n.key == 'split|a1|2026-11-16');
       final lead = ns.firstWhere((n) => n.key == 'lead|a1|2026-11-16');
       final r = start.toRequest();
-      expect(r.habitId, 'project:p1|a1|2026-11-16');
+      final s = DateTime(2026, 11, 16, 10).millisecondsSinceEpoch ~/ 60000;
+      expect(r.habitId, 'project:p1|a1|2026-11-16|k=start|s=$s');
       expect(r.category, kStartFocusCategory);
-      expect(lead.toRequest().habitId, 'project:p1');
+      expect(lead.toRequest().habitId, 'project:p1|a1|2026-11-16|k=lead|s=$s');
       expect(lead.toRequest().category, isNull);
+      // Routing: the start opens Start focus, the lead the project.
+      expect(
+        notificationTapLocation(
+          NotificationTap(payload: r.habitId),
+          focusTimer: true,
+        ),
+        '/focus/start?block=a1&date=2026-11-16',
+      );
+      expect(
+        notificationTapLocation(
+          NotificationTap(payload: lead.toRequest().habitId),
+          focusTimer: true,
+        ),
+        '/projects/p1',
+      );
       expect(isProjectNotificationId(lead.id), isTrue);
       expect(lead.id, isNot(start.id));
     });
 
-    test('flag off: no lead, no action, the same payload as before', () {
+    test('flag off: no lead, no action, taps open nothing', () {
       final ns = plan(
         data,
         settings: ProjectNotificationSettings.allOn,
@@ -446,8 +462,16 @@ void main() {
         isEmpty,
       );
       for (final n in ns) {
-        expect(n.toRequest().habitId, 'project:p1');
+        final payload = n.toRequest().habitId;
+        expect(ProjectPayload.parse(payload)!.kind, ProjectReminderKind.start);
         expect(n.toRequest().category, isNull);
+        expect(
+          notificationTapLocation(
+            NotificationTap(payload: payload),
+            focusTimer: false,
+          ),
+          isNull,
+        );
       }
     });
 

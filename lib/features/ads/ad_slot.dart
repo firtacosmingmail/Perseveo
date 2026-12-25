@@ -41,14 +41,18 @@ class AdFrame extends StatelessWidget {
 
   final Widget child;
 
-  const AdFrame({super.key, required this.child});
+  /// Extra empty space above the frame (see `adGapAbove`), keeping it away
+  /// from the button above.
+  final double gapAbove;
+
+  const AdFrame({super.key, required this.child, this.gapAbove = 0});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: inset, vertical: 10),
+      padding: EdgeInsets.fromLTRB(inset, 10 + gapAbove, inset, 10),
       child: FractionallySizedBox(
         widthFactor: widthFactor,
         child: Semantics(

@@ -2,7 +2,7 @@
  * Generic HTTP handler for the LWW resources (`habits`, `check-ins`, and the
  * Projects resources `projects`, `goals`, `time-blocks`, `plan-tasks`,
  * `consistent-actions`, `session-marks`, `focus-sessions`, `session-overrides`,
- * `goal-profiles`). The
+ * `goal-profiles`, `plan-prompts`). The
  * storage is behind [ResourceStore] so the routing and validation can be
  * tested without a database (see tests/resource_test.ts).
  */
@@ -22,6 +22,7 @@ import {
   validateFocusSession,
   validateGoal,
   validateGoalProfile,
+  validatePlanPrompt,
   validatePlanTask,
   validateProject,
   validateSessionMark,
@@ -36,6 +37,7 @@ import type {
   Goal,
   GoalProfile,
   Habit,
+  PlanPrompt,
   PlanTask,
   Project,
   SessionMark,
@@ -165,6 +167,13 @@ export const goalProfilesSpec: ResourceSpec<GoalProfile> = {
   validate: validateGoalProfile,
   parentFilter: "goalId",
   parseParent: uuidParam("goalId"),
+  parseId: parseUuidId,
+};
+
+/** The bad-day kit's facts (prompts shown, fresh starts taken); no parent filter. */
+export const planPromptsSpec: ResourceSpec<PlanPrompt> = {
+  name: "plan-prompts",
+  validate: validatePlanPrompt,
   parseId: parseUuidId,
 };
 

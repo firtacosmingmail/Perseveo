@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:habit_quest/core/router/app_router.dart';
 import 'package:habit_quest/core/router/app_routes.dart';
-import 'package:habit_quest/data/sync/string_store.dart';
-import 'package:habit_quest/features/projects/data/bad_day_store.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/domain/project_palette.dart';
 import 'package:habit_quest/features/projects/models/clock_time.dart';
 import 'package:habit_quest/features/projects/models/goal.dart';
+import 'package:habit_quest/features/projects/models/plan_prompt.dart';
 import 'package:habit_quest/features/projects/models/plan_task.dart';
 import 'package:habit_quest/features/projects/models/session_mark.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
@@ -17,6 +17,7 @@ import 'package:habit_quest/features/projects/ui/new_goal_wizard_screen.dart';
 import 'package:habit_quest/features/projects/ui/project_details_screen.dart';
 import 'package:habit_quest/features/projects/ui/projects_screen.dart';
 import 'package:habit_quest/features/projects/ui/time_block_form_sheet.dart';
+import 'package:habit_quest/features/projects/ui/widgets/project_widgets.dart';
 
 import '../../helpers/test_app.dart';
 import 'helpers.dart';
@@ -197,6 +198,91 @@ void main() {
       expect(find.text('Veggie garden'), findsNothing);
     });
 
+    testWidgets('the list shows each project in its colour; the edit dialog '
+        'changes it (same-size chips), and the project screen follows', (
+      tester,
+    ) async {
+      final c = await pumpApp(tester);
+      final service = c.read(projectServiceProvider);
+      Color stripe(String id) {
+        final box = tester.widget<DecoratedBox>(key('project-card-accent-$id'));
+        return ((box.decoration as BoxDecoration).border! as Border).left.color;
+      }
+
+      // Existing projects keep their derived colour.
+      expect(stripe('p1'), projectColor('p1'));
+      expect(service.data.project('p1')!.colorValue, isNull);
+
+      // Edit: name and colour.
+      await tapVisible(tester, key('project-menu-p1'));
+      await tester.tap(key('project-rename'));
+      await tester.pumpAndSettle();
+      expect(key('project-edit-dialog'), findsOneWidget);
+      final chips = [
+        for (var i = 0; i < ProjectPalette.swatches.length; i++)
+          key('project-edit-color-$i'),
+      ];
+      final current = ProjectPalette.swatches.indexWhere(
+        (s) => s.color == projectColor('p1'),
+      );
+      expect(tester.widget<ChoiceChip>(chips[current]).selected, isTrue);
+      final slate = ProjectPalette.swatches.length - 1;
+      final sizeBefore = tester.getSize(chips[slate]);
+      await tester.ensureVisible(chips[slate]);
+      await tester.pumpAndSettle();
+      await tester.tap(chips[slate]);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chips[slate]).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(chips[current]).selected, isFalse);
+      // Same size selected or not; no checkmark.
+      expect(tester.getSize(chips[slate]), sizeBefore);
+      expect(find.byIcon(Icons.check), findsNothing);
+      await tester.tap(key('text-dialog-ok'));
+      await tester.pumpAndSettle();
+
+      final slateValue = ProjectPalette.swatches[slate].value;
+      expect(service.data.project('p1')!.colorValue, slateValue);
+      expect(service.data.project('p1')!.name, 'Content business');
+      expect(stripe('p1'), Color(slateValue));
+
+      // Renaming only does not store a colour for a legacy project.
+      await tapVisible(tester, key('project-menu-p2'));
+      await tester.tap(key('project-rename'));
+      await tester.pumpAndSettle();
+      await tester.enterText(key('text-dialog-field'), 'Side hustle');
+      await tester.tap(key('text-dialog-ok'));
+      await tester.pumpAndSettle();
+      expect(service.data.project('p2')!.name, 'Side hustle');
+      expect(service.data.project('p2')!.colorValue, isNull);
+
+      // The project screen is themed with the colour.
+      await tester.tap(find.text('Content business'));
+      await tester.pumpAndSettle();
+      // Above the screen's Theme: the app theme.
+      final base = Theme.of(tester.element(find.byType(ProjectDetailsScreen)));
+      final screenTheme = Theme.of(tester.element(key('new-goal-fab')));
+      expect(screenTheme.colorScheme.primary, isNot(base.colorScheme.primary));
+      expect(
+        screenTheme.colorScheme.primary,
+        projectTheme(base, Color(slateValue)).colorScheme.primary,
+      );
+      final bar = tester.widget<AppBar>(
+        find.descendant(
+          of: key('project-theme'),
+          matching: find.byType(AppBar),
+        ),
+      );
+      expect(bar.backgroundColor ?? screenTheme.appBarTheme.backgroundColor,
+          projectHeaderTint(base, Color(slateValue)));
+      final fab = tester.widget<FloatingActionButton>(key('new-goal-fab'));
+      expect(
+        fab.backgroundColor ??
+            screenTheme.floatingActionButtonTheme.backgroundColor,
+        screenTheme.colorScheme.primary,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('tapping a project opens its details', (tester) async {
       await pumpApp(tester);
       await tester.tap(find.text('Content business'));
@@ -244,10 +330,15 @@ void main() {
               updatedAt: DateTime.utc(2026, 11, 12),
             ),
           ],
+          // A fresh start taken on 17 Nov (here or on another device).
+          planPrompts: [
+            PlanPrompt.freshStartTaken(
+              DateTime(2026, 11, 17),
+              at: DateTime.utc(2026, 11, 17, 9),
+            ),
+          ],
         ),
       );
-      final store = BadDayStore(MemoryStringStore());
-      await store.setFreshStart(DateTime(2026, 11, 17));
       await pumpHabitQuestApp(
         tester,
         projectRepository: repo,
@@ -255,7 +346,6 @@ void main() {
         initialLocation: '/projects/p1',
         overrides: [
           flagsOffOverride,
-          badDayStoreProvider.overrideWithValue(store),
         ],
       );
       expect(find.text('Past week'), findsOneWidget);

@@ -10,6 +10,7 @@ import '../../../domain/providers.dart';
 import '../domain/bad_day.dart';
 import '../domain/goal_progress.dart';
 import '../domain/overlap.dart';
+import '../domain/sessions.dart';
 import '../models/project.dart';
 import '../models/session.dart';
 import '../models/goal.dart';
@@ -78,9 +79,9 @@ class ProjectDetailsScreen extends ConsumerWidget {
     final blocks =
         ref.watch(timeBlocksOfProjectProvider(projectId)).value ??
         const <TimeBlock>[];
-    final color = projectColor(projectId);
+    final color = projectColor(projectId, project.colorValue);
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
         title: Text(project.name),
         actions: [
@@ -139,6 +140,13 @@ class ProjectDetailsScreen extends ConsumerWidget {
           ProjectWorkSplit(projectId: projectId),
         ],
       ),
+    );
+    // The project's colour themes the whole screen (header, buttons, FAB,
+    // chips, progress); pushed sheets and dialogs keep the app theme.
+    return Theme(
+      key: const ValueKey('project-theme'),
+      data: projectTheme(Theme.of(context), color),
+      child: scaffold,
     );
   }
 }
@@ -346,6 +354,7 @@ class _SessionsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final focusOn = ref.watch(featureFlagsProvider).focusTimer;
+    final now = ref.watch(clockProvider)();
     final sessions =
         ref
             .watch(
@@ -396,7 +405,8 @@ class _SessionsSection extends ConsumerWidget {
               title: title(s),
               color: color,
               canAttend: !s.date.isAfter(today),
-              showFocus: focusOn && s.date == today,
+              // Only on the session happening now; later ones have none.
+              showFocus: focusOn && isSessionNow(s, now),
             ),
         if (recent.isNotEmpty) ...[
           const SectionTitle('Past week'),

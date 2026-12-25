@@ -36,6 +36,12 @@ export interface Project {
   id: string;
   name: string;
   archived: boolean;
+  /**
+   * ARGB colour (0..4294967295) chosen by the user; null = none (the app
+   * derives one from the id). Absent on a write = keep the stored colour
+   * (an older app).
+   */
+  color?: number | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -172,6 +178,26 @@ export interface GoalProfile {
   obstacles: string[];
   obstacleNote: string | null;
   helps: string[];
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export type PlanPromptKind = "shrink" | "checkin" | "fresh" | "fresh_start";
+
+/**
+ * One fact of the bad-day kit (docs/PROJECTS.md "Bad-day kit"): a prompt
+ * shown, or a fresh start taken. The app derives `id` from `promptKey`, so
+ * every device writes the same row for the same fact.
+ */
+export interface PlanPrompt {
+  id: string;
+  promptKey: string;
+  kind: PlanPromptKind;
+  projectId: string | null;
+  goalId: string | null;
+  choice: string | null;
+  freshStartOn: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;

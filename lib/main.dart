@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -15,11 +17,14 @@ import 'domain/providers.dart';
 import 'features/ads/ads_bootstrap.dart';
 import 'features/analytics/analytics_bootstrap.dart';
 import 'features/analytics/analytics_consent.dart';
+import 'features/entitlements/day_pass.dart';
 import 'features/focus/data/focus_local_store.dart';
 import 'features/focus/focus_providers.dart';
 import 'features/game/game_providers.dart';
 import 'features/game/game_repository.dart';
 import 'features/goal_habits/goal_habits_bootstrap.dart';
+import 'features/notifications/inbox/notification_inbox_providers.dart';
+import 'features/notifications/inbox/notification_inbox_store.dart';
 import 'features/notifications/notifications_bootstrap.dart';
 import 'features/notifications/reminder_check/reminder_check_providers.dart';
 import 'features/notifications/reminder_check/reminder_check_store.dart';
@@ -28,6 +33,7 @@ import 'features/onboarding/onboarding_providers.dart';
 import 'features/projects/data/goal_habits_migration.dart';
 import 'features/projects/data/hive_project_repository.dart';
 import 'features/projects/data/bad_day_store.dart';
+import 'features/projects/domain/project_service.dart';
 import 'features/projects/data/missed_block_prompt_store.dart';
 import 'features/projects/data/projects_storage_migration.dart';
 import 'features/projects/notifications/project_notification_settings.dart';
@@ -80,8 +86,20 @@ Future<void> main() async {
   final missedBlockPrompts = MissedBlockPromptStore(
     await HiveStringStore.open(MissedBlockPromptStore.boxName),
   );
-  // The bad-day kit's prompts shown and last fresh start (device-local).
-  final badDay = BadDayStore(await HiveStringStore.open(BadDayStore.boxName));
+  // The bad-day kit's prompts shown and fresh starts are synced plan
+  // prompts records; the old device-only box is copied into them once
+  // (idempotent) and read as a fallback until then.
+  final badDayLegacy = await HiveStringStore.open(BadDayStore.boxName);
+  final migrationService = ProjectService(projectRepository);
+  try {
+    await BadDayStore(migrationService, badDayLegacy).migrateLegacy();
+  } on Object catch (e) {
+    // Never block the start: the old keys stay the fallback, and it is
+    // retried on the next launch (the marker is written last).
+    developer.log('Bad-day kit migration failed: $e', name: 'BadDayStore');
+  } finally {
+    await migrationService.dispose();
+  }
   // The onboarding wizard's draft and status (device-local).
   final onboardingStore = OnboardingStore(
     await HiveStringStore.open(OnboardingStore.boxName),
@@ -91,6 +109,11 @@ Future<void> main() async {
   final reminderCheckStore = ReminderCheckStore(
     await HiveStringStore.open(ReminderCheckStore.boxName),
   );
+  // The notifications list and the ledger of scheduled notifications
+  // (device-local, per account, docs/NOTIFICATIONS.md).
+  final notificationInbox = NotificationInboxStore(
+    await HiveStringStore.open(NotificationInboxStore.boxName),
+  );
   // Today's quote and the saved quotes, for offline use.
   final quotesCache = QuotesCache(
     await HiveStringStore.open(QuotesCache.boxName),
@@ -98,6 +121,11 @@ Future<void> main() async {
   // The analytics consent answer (device-local, never synced).
   final analyticsConsent = AnalyticsConsentStore(
     await HiveStringStore.open(AnalyticsConsentStore.boxName),
+  );
+  // Day passes (a Plus feature unlocked for a day by an opt-in rewarded ad;
+  // device-local, behind FeatureFlags.rewardedAds).
+  final dayPasses = DayPassStore(
+    await HiveStringStore.open(DayPassStore.boxName),
   );
 
   runApp(
@@ -110,15 +138,17 @@ Future<void> main() async {
         syncMetaProvider.overrideWithValue(meta),
         quotesCacheProvider.overrideWithValue(quotesCache),
         missedBlockPromptStoreProvider.overrideWithValue(missedBlockPrompts),
-        badDayStoreProvider.overrideWithValue(badDay),
+        badDayLegacyStoreProvider.overrideWithValue(badDayLegacy),
         onboardingStoreProvider.overrideWithValue(onboardingStore),
         reminderCheckStoreProvider.overrideWithValue(reminderCheckStore),
+        notificationInboxStoreProvider.overrideWithValue(notificationInbox),
         projectNotificationSettingsStoreProvider.overrideWithValue(
           projectNotificationSettings,
         ),
         focusLocalStoreProvider.overrideWithValue(focusLocal),
         analyticsProvider.overrideWithValue(analytics),
         analyticsConsentStoreProvider.overrideWithValue(analyticsConsent),
+        dayPassStoreProvider.overrideWithValue(dayPasses),
       ],
       // Home-screen widgets: snapshot writer + queued widget check-offs
       // (no-op on web; see docs/WIDGETS.md).

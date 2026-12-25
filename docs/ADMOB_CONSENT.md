@@ -231,3 +231,34 @@ The on-device check needs the published messages, so do it after sections
 - [ ] iOS (optional): IDFA explainer, then the ATT prompt, each shown once.
 - [ ] Screenshots without personal data: use a test account, and hide or
       blur the email on Profile.
+
+---
+
+## 6. Where ads appear (placements and their rules)
+
+Consent above covers every placement: no ad of any kind is requested before
+UMP (and ATT on iOS) finished. Ads are for free accounts only
+(`entitlements.showAds` and `ADS_ENABLED`); the code is
+`lib/features/ads/ad_placement.dart`, the full list is in the README
+*Advertising (AdMob) > Where ads appear*.
+
+| Placement | Screen | Rule |
+|---|---|---|
+| `habitsList` | Today | Inline between whole habit cards: after the 3rd, then every 6 more |
+| `habitDetails` | Habit details | One, under the monthly calendar |
+| `weekView` | Week tab (Week view) | One banner under the grid, outside it; 16 pt clear of the "Later" strip; none in the Month view |
+| `goalDetails` | A saved goal's screen | One, under the plan; 16 pt clear of the last task's buttons |
+| `focusDone` | Block done summary (`/focus` after a session finished) | One, 40 pt under *Back to Today*; never while a session runs or is paused, none after *Stop* |
+| rewarded | none yet | Opt-in only (`FF_REWARDED_ADS`, off): shown only after the user taps an explicit offer, grants a local day pass |
+
+Never: sign-in, splash, profile, settings, create / edit screens, the
+wizards (`/welcome`, the new-goal wizard), the running focus timer, the
+Today "What to do now" card, the plans-change sheet, the Projects list, a
+project's screen, app open. No interstitials.
+
+For the console: the week view, goal details and focus done slots are
+**Banner** units and the day pass is a **Rewarded** unit, one per app (iOS
+and Android). The six banner units are created and release builds use
+them; the rewarded units are not created yet, so the app uses Google's test
+rewarded units until they are (README *Ad units to create*). Debug builds
+always use Google's test units for every placement.

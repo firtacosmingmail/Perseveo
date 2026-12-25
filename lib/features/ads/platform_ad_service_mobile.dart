@@ -48,8 +48,8 @@ ConsentRequestParameters consentRequestParameters(ConsentDebugConfig debug) {
   );
 }
 
-/// AdMob banners behind Google UMP consent and, on iOS, App Tracking
-/// Transparency.
+/// AdMob banners (and opt-in rewarded ads) behind Google UMP consent and,
+/// on iOS, App Tracking Transparency.
 class GoogleAdService implements AdService {
   final AdConfig config;
   final bool ios;
@@ -182,6 +182,77 @@ class GoogleAdService implements AdService {
     debugPrint('Ads: consent reset (debug); restart the app to see the form');
   }
 
+  RewardedAd? _rewarded;
+  Future<bool>? _rewardedLoading;
+
+  @override
+  Future<bool> loadRewarded() {
+    if (_rewarded != null) return Future.value(true);
+    return _rewardedLoading ??= _loadRewarded().whenComplete(
+      () => _rewardedLoading = null,
+    );
+  }
+
+  Future<bool> _loadRewarded() async {
+    // Consent first (UMP, then ATT): without it no ad is requested.
+    await initialize();
+    final request = await adRequest;
+    if (request == null) return false;
+    final loaded = Completer<bool>();
+    try {
+      await RewardedAd.load(
+        adUnitId: config.rewardedUnitId(ios: ios),
+        request: request,
+        rewardedAdLoadCallback: RewardedAdLoadCallback(
+          onAdLoaded: (ad) {
+            _rewarded = ad;
+            if (!loaded.isCompleted) loaded.complete(true);
+          },
+          onAdFailedToLoad: (error) {
+            debugPrint('Ads: rewarded failed to load: ${error.message}');
+            if (!loaded.isCompleted) loaded.complete(false);
+          },
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('Ads: rewarded load error: $e');
+      if (!loaded.isCompleted) loaded.complete(false);
+    }
+    return loaded.future;
+  }
+
+  @override
+  Future<bool> showRewarded({
+    required void Function(AdReward reward) onReward,
+  }) async {
+    if (!await loadRewarded()) return false;
+    final ad = _rewarded;
+    _rewarded = null;
+    if (ad == null) return false;
+    final closed = Completer<void>();
+    var earned = false;
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        if (!closed.isCompleted) closed.complete();
+      },
+      onAdFailedToShowFullScreenContent: (ad, error) {
+        debugPrint('Ads: rewarded failed to show: ${error.message}');
+        ad.dispose();
+        if (!closed.isCompleted) closed.complete();
+      },
+    );
+    await ad.show(
+      onUserEarnedReward: (_, reward) {
+        if (earned) return;
+        earned = true;
+        onReward(AdReward(type: reward.type, amount: reward.amount));
+      },
+    );
+    await closed.future;
+    return earned;
+  }
+
   @override
   Widget buildAd(BuildContext context, AdPlacement placement) => _BannerSlot(
     key: ValueKey('ad-slot-${placement.name}'),
@@ -225,8 +296,14 @@ class _BannerSlotState extends State<_BannerSlot>
         width,
         100,
       ),
-      // Medium rectangle under the calendar when it fits.
-      AdPlacement.habitDetails =>
+      // A short adaptive banner under the Week grid: the grid keeps most
+      // of the height.
+      AdPlacement.weekView => AdSize.getInlineAdaptiveBannerAdSize(width, 60),
+      // Medium rectangle under the calendar / plan / Block done summary
+      // when it fits (screens with room to spare).
+      AdPlacement.habitDetails ||
+      AdPlacement.goalDetails ||
+      AdPlacement.focusDone =>
         width >= AdSize.mediumRectangle.width
             ? AdSize.mediumRectangle
             : AdSize.getInlineAdaptiveBannerAdSize(width, 250),
@@ -278,6 +355,7 @@ class _BannerSlotState extends State<_BannerSlot>
         final size = _size;
         if (ad == null || size == null) return const SizedBox.shrink();
         return AdFrame(
+          gapAbove: adGapAbove(widget.placement),
           child: SizedBox(
             width: size.width.toDouble(),
             height: size.height.toDouble(),

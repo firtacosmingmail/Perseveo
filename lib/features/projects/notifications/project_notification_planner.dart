@@ -69,9 +69,9 @@ class ProjectNotification {
   final String title;
   final String body;
 
-  /// The notification payload (see `notificationTapLocation`):
-  /// `project:<projectId>`, or `project:<projectId>|<timeBlockId>|<date>`
-  /// for a session start with the focus timer on.
+  /// The notification payload, a `ProjectPayload` (notification_taps.dart):
+  /// `project:<projectId>|<timeBlockId>|<date>|k=<kind>[|s=<block start>]`
+  /// (the block is empty for deadlines and plan tasks).
   final String payload;
 
   /// `kStartFocusCategory` when the notification carries the "Start
@@ -114,10 +114,11 @@ class ProjectNotification {
 ///   (open-ended ones included; sessions already marked attended are
 ///   skipped).
 /// * With [focusTimer] (`FeatureFlags.focusTimer`): the session start
-///   carries the "Start focus" action and a `project:<id>|<block>|<date>`
-///   payload, and a lead reminder fires [kWorkSplitLeadTime] before each
-///   session (toggle `workSplitLeads`). Without it, the work split
-///   reminders are exactly the pre-focus ones.
+///   carries the "Start focus" action, and a lead reminder fires
+///   [kWorkSplitLeadTime] before each session (toggle `workSplitLeads`).
+///   Without it: no action and no lead reminder (taps only open the app).
+/// * Every payload names its kind (and the session start for lead/start
+///   reminders) for the `reminder_opened` analytics event.
 /// * Deadline: 3 days before, 1 day before and on the deadline day, at
 ///   09:00.
 /// * Task delivery: the day before the delivery date, at 09:00.
@@ -165,7 +166,13 @@ List<ProjectNotification> planProjectNotifications(
         'block': s.label ?? project.name,
         'time': '${s.startTime}',
       };
-      final plainPayload = '$kProjectPayloadPrefix${project.id}';
+      ProjectPayload blockPayload(ProjectReminderKind kind) => ProjectPayload(
+        projectId: project.id,
+        timeBlockId: s.timeBlockId,
+        date: s.originalDate,
+        kind: kind,
+        blockStart: s.start,
+      );
       if (settings.workSplits && inWindow(s.start)) {
         final key = 'split|${s.key}';
         final seed = stableHash(key);
@@ -177,9 +184,7 @@ List<ProjectNotification> planProjectNotifications(
             fireAt: s.start,
             title: fill(pick(kWorkSplitTitles, seed), values),
             body: fill(pick(kWorkSplitBodies, seed >> 3), values),
-            payload: focusTimer
-                ? sessionStartPayload(project.id, s.timeBlockId, s.originalDate)
-                : plainPayload,
+            payload: blockPayload(ProjectReminderKind.start).encode(),
             category: focusTimer ? kStartFocusCategory : null,
           ),
         );
@@ -196,7 +201,7 @@ List<ProjectNotification> planProjectNotifications(
             fireAt: leadAt,
             title: fill(pick(kWorkSplitLeadTitles, seed), values),
             body: fill(pick(kWorkSplitLeadBodies, seed >> 3), values),
-            payload: plainPayload,
+            payload: blockPayload(ProjectReminderKind.lead).encode(),
           ),
         );
       }
@@ -224,7 +229,11 @@ List<ProjectNotification> planProjectNotifications(
             fireAt: at,
             title: fill(pick(kDeadlineTitles[left]!, seed), values),
             body: fill(pick(kDeadlineBodies, seed >> 3), values),
-            payload: '$kProjectPayloadPrefix${project.id}',
+            payload: ProjectPayload(
+              projectId: project.id,
+              date: t.deadline,
+              kind: ProjectReminderKind.deadline,
+            ).encode(),
           ),
         );
       }
@@ -256,7 +265,11 @@ List<ProjectNotification> planProjectNotifications(
           fireAt: at,
           title: fill(pick(kTaskDeliveryTitles, seed), values),
           body: fill(pick(kTaskDeliveryBodies, seed >> 3), values),
-          payload: '$kProjectPayloadPrefix${project.id}',
+          payload: ProjectPayload(
+            projectId: project.id,
+            date: delivery,
+            kind: ProjectReminderKind.planTask,
+          ).encode(),
         ),
       );
     }

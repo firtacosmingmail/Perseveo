@@ -17,6 +17,9 @@ abstract final class AppRoutes {
   static const login = '/login';
   static const profile = '/profile';
 
+  /// The notifications list (the bell in the Today header).
+  static const notifications = '/notifications';
+
   /// Settings (notification toggles), reached from Profile.
   static const settings = '/profile/settings';
 

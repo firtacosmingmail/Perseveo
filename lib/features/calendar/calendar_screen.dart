@@ -10,6 +10,8 @@ import '../../data/models/completion_log.dart';
 import '../../data/models/habit.dart';
 import '../../domain/providers.dart';
 import '../../domain/recurrence.dart';
+import '../ads/ad_placement.dart';
+import '../ads/ad_slot.dart';
 import '../projects/projects_providers.dart';
 import '../projects/ui/work_split_view.dart';
 import 'calendar_month.dart';
@@ -149,7 +151,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     onSelectionChanged: (s) => setState(() => _mode = s.first),
                   ),
                 ),
-                if (workSplit)
+                if (workSplit) ...[
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -158,8 +160,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         initialDate: widget.initialDate,
                       ),
                     ),
-                  )
-                else
+                  ),
+                  // Free accounts: one banner under the grid, outside it
+                  // and clear of the "Later" strip (adGapAbove).
+                  const AdSlot(placement: AdPlacement.weekView),
+                ] else
                   Expanded(
                     child: switch ((habits, log)) {
                       (AsyncValue(error: final Object e), _) ||

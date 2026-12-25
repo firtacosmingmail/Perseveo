@@ -3,6 +3,7 @@ import '../../data/sync/sync_queue.dart';
 import '../../domain/habit_service.dart';
 import '../game/game_engine.dart';
 import '../projects/domain/project_service.dart';
+import '../notifications/inbox/notification_inbox_store.dart';
 import '../notifications/scheduler/notification_scheduler.dart';
 
 /// Removes everything the app keeps on the device for an account: habits
@@ -17,6 +18,9 @@ class LocalDataWiper {
   final SyncMeta meta;
   final NotificationScheduler scheduler;
 
+  /// The notifications list (and its ledger), when there is one.
+  final NotificationInboxStore? notificationList;
+
   LocalDataWiper({
     required this.service,
     required this.projects,
@@ -24,6 +28,7 @@ class LocalDataWiper {
     required this.queue,
     required this.meta,
     required this.scheduler,
+    this.notificationList,
   });
 
   Future<void> wipe() async {
@@ -41,5 +46,6 @@ class LocalDataWiper {
     } catch (_) {
       // Notifications unavailable (e.g. permission revoked): nothing to do.
     }
+    await notificationList?.clearAll();
   }
 }

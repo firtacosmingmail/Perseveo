@@ -12,6 +12,7 @@ import 'package:habit_quest/features/onboarding/models/goal_profile.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
 import 'package:habit_quest/features/projects/domain/bad_day.dart';
 import 'package:habit_quest/features/projects/domain/goal_progress.dart';
+import 'package:habit_quest/features/projects/models/plan_prompt.dart';
 import 'package:habit_quest/features/projects/models/session_override.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
 import 'package:habit_quest/features/projects/projects_providers.dart';
@@ -294,6 +295,12 @@ void main() {
       expect(key('fresh-start-sheet'), findsNothing);
       expect(container.read(freshStartProvider), d(12));
       expect(container.read(badDayStoreProvider).freshStart, d(12));
+      // A synced fact, so the other devices hide the same sessions.
+      expect(
+        repo.getPlanPromptRecord(PlanPrompt.idFor('fresh_start|2026-01-12'))!
+            .freshStartOn,
+        d(12),
+      );
       expect(repo.getData().sessionOverrides, hasLength(1));
       expect(analytics.log, ['fresh_start_taken {boundary: monday}']);
     });
@@ -321,6 +328,12 @@ void main() {
         container.read(badDayStoreProvider).wasShown('shrink|p1|b1|2026-01-02'),
         isTrue,
       );
+      expect(
+        repo
+            .getPlanPromptRecord(PlanPrompt.idFor('shrink|p1|b1|2026-01-02'))!
+            .projectId,
+        'p1',
+      );
       await tester.tap(key('shrink-keep'));
       await tester.pumpAndSettle();
 
@@ -347,8 +360,17 @@ void main() {
       clock.now = DateTime(2026, 1, 11, 9); // Sunday, day 10
       await pump(tester, offerBadDayKit);
       expect(key('checkin-sheet'), findsOneWidget);
+      // Remembered as a synced record before the sheet opens.
+      final shown = repo.getPlanPromptRecord(PlanPrompt.idFor('checkin|g1'))!;
+      expect((shown.kind, shown.goalId, shown.choice),
+          (PlanPromptKind.checkin, 'g1', null));
       await tester.tap(key('checkin-keep-going'));
       await tester.pumpAndSettle();
+      // The answer travels with it.
+      expect(
+        repo.getPlanPromptRecord(PlanPrompt.idFor('checkin|g1'))!.choice,
+        'keep_going',
+      );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(key('checkin-sheet'), findsNothing);

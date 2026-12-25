@@ -16,6 +16,7 @@ import 'package:habit_quest/features/onboarding/domain/onboarding_options.dart';
 import 'package:habit_quest/features/onboarding/models/onboarding_draft.dart';
 import 'package:habit_quest/features/onboarding/onboarding_providers.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
+import 'package:habit_quest/features/projects/domain/project_palette.dart';
 import 'package:habit_quest/features/projects/models/clock_time.dart';
 import 'package:habit_quest/features/projects/models/project.dart';
 import 'package:habit_quest/features/projects/models/time_block.dart';
@@ -55,9 +56,11 @@ void main() {
     ProjectRepository? repo,
     FeatureFlags flags = _onboardingOn,
     SyncMeta? meta,
+    Size physicalSize = const Size(1080, 2800),
+    double pixelRatio = 2.5,
   }) {
-    tester.view.physicalSize = const Size(1080, 2800);
-    tester.view.devicePixelRatio = 2.5;
+    tester.view.physicalSize = physicalSize;
+    tester.view.devicePixelRatio = pixelRatio;
     addTearDown(tester.view.reset);
     return pumpHabitQuestApp(
       tester,
@@ -133,6 +136,20 @@ void main() {
     await tap(tester, 'welcome-type-creative');
     await type(tester, 'welcome-title', 'Finish my novel');
     expect(nextEnabled(tester), isTrue);
+    // The project colour: the default (the first, nothing used yet) is
+    // selected; picking another keeps every chip's size.
+    bool colorSelected(int i) => tester
+        .widget<ChoiceChip>(find.byKey(ValueKey('welcome-color-$i')))
+        .selected;
+    expect(colorSelected(0), isTrue);
+    final ocean = find.byKey(const ValueKey('welcome-color-4'));
+    await tester.ensureVisible(ocean);
+    await tester.pumpAndSettle();
+    final oceanRect = tester.getRect(ocean);
+    await tap(tester, 'welcome-color-4');
+    expect(colorSelected(4), isTrue);
+    expect(colorSelected(0), isFalse);
+    expect(tester.getRect(ocean), oceanRect);
     await tap(tester, 'welcome-next');
 
     // 2. By when.
@@ -148,7 +165,18 @@ void main() {
     await tap(tester, 'welcome-next');
 
     // 4. What would help: shorter sessions → 25 minutes by default.
+    // Chips keep their size when selected (no jumping list).
+    final help = find.byKey(const ValueKey('welcome-help-shorter_blocks'));
+    final before = tester.getRect(help);
+    final nextChip = tester.getRect(
+      find.byKey(const ValueKey('welcome-help-small_steps')),
+    );
     await tap(tester, 'welcome-help-shorter_blocks');
+    expect(tester.getRect(help), before);
+    expect(
+      tester.getRect(find.byKey(const ValueKey('welcome-help-small_steps'))),
+      nextChip,
+    );
     await tap(tester, 'welcome-next');
 
     // 5. Days (Mon/Wed/Fri by default), part of the day, length.
@@ -157,15 +185,21 @@ void main() {
     expect(find.text('Mon, Wed, Fri 08:00–08:25'), findsOneWidget);
     await tap(tester, 'welcome-next');
 
-    // 6. Starter tasks for a creative goal, editable.
+    // 6. Empty steps; the creative starter tasks are only hints.
     for (var i = 0; i < 3; i++) {
+      final field = tester.widget<TextField>(
+        find.byKey(ValueKey('welcome-task-$i')),
+      );
+      expect(field.controller!.text, isEmpty);
       expect(
-        find.text(starterTaskTemplates['creative']![i]),
-        findsOneWidget,
+        field.decoration!.hintText,
+        starterTaskTemplates['creative']![i],
       );
     }
     await type(tester, 'welcome-task-0', 'Write the blurb');
+    await type(tester, 'welcome-task-2', 'Read it aloud');
     await tap(tester, 'welcome-task-delete-2');
+    // Step 2 stays empty: it is simply not created.
     await tap(tester, 'welcome-next');
 
     // 7. First week, reminders, Pro.
@@ -190,12 +224,13 @@ void main() {
     final d = repo.getData();
     final p = d.projects.single;
     expect(p.name, 'Finish my novel');
+    expect(p.colorValue, ProjectPalette.swatches[4].value);
     final g = d.goalsOf(p.id).single;
     expect(g.title, 'Finish my novel');
     expect(g.deadline, DateTime(2027, 1, 1));
     expect(
       [for (final t in d.planTasksOf(g.id)) t.title],
-      ['Write the blurb', starterTaskTemplates['creative']![1]],
+      ['Write the blurb'],
     );
     final b = d.timeBlocksOf(p.id).single;
     expect(
@@ -219,6 +254,86 @@ void main() {
     );
     // The week-2 re-check counts from the end of setup.
     expect(reminderStore.recheck.setupAt, _now);
+  });
+
+  testWidgets('project colour: the next unused one by default; the choice '
+      'survives leaving and is saved', (tester) async {
+    // "Work" exists, with the colour derived from its id.
+    final repo = InMemoryProjectRepository(
+      seed: workBlock({2}, const ClockTime(9, 0), const ClockTime(10, 0)),
+    );
+    final c = await pumpApp(tester, repo: repo);
+    final used = ProjectPalette.fallback('work').toARGB32();
+    final values = [for (final s in ProjectPalette.swatches) s.value];
+    final expected = values.firstWhere((v) => v != used);
+    bool colorSelected(int i) => tester
+        .widget<ChoiceChip>(find.byKey(ValueKey('welcome-color-$i')))
+        .selected;
+    expect(find.text('Project colour'), findsOneWidget);
+    expect(colorSelected(values.indexOf(expected)), isTrue);
+    expect(colorSelected(values.indexOf(used)), isFalse);
+
+    // Without a choice the draft keeps none (the default is applied when
+    // the project is made); a choice is kept in the draft.
+    expect(c.read(onboardingDraftProvider).projectColor, isNull);
+    await tap(tester, 'welcome-color-10');
+    expect(c.read(onboardingDraftProvider).projectColor, values[10]);
+    expect(store.draft('test-user')!.projectColor, values[10]);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets('the colour row lays out on a small phone '
+        '(${dark ? 'dark' : 'light'})', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = dark
+          ? Brightness.dark
+          : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await pumpApp(
+        tester,
+        physicalSize: const Size(320, 568),
+        pixelRatio: 1,
+      );
+      final last = find.byKey(
+        ValueKey('welcome-color-${ProjectPalette.swatches.length - 1}'),
+      );
+      await tester.scrollUntilVisible(
+        last,
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final rect = tester.getRect(last);
+      expect(rect.right, lessThanOrEqualTo(320));
+      await tester.tap(last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(last).selected, isTrue);
+    });
+  }
+
+  testWidgets('the wizard project gets the default colour when none was '
+      'picked', (tester) async {
+    final repo = InMemoryProjectRepository();
+    store.saveDraft(
+      'test-user',
+      OnboardingDraft(
+        step: OnboardingDraft.lastStep,
+        goalTitle: 'Run a 10k',
+        deadline: DateTime(2027, 3, 1),
+        weekdays: const {1, 3},
+        partOfDay: PartOfDay.evening,
+        tasks: const ['Buy shoes'],
+      ),
+    );
+    await pumpApp(tester, repo: repo);
+    await tap(tester, 'welcome-allow-notifications');
+    await tap(tester, 'reminder-test-got-it');
+    await tap(tester, 'welcome-finish');
+    expect(
+      repo.getData().projects.single.colorValue,
+      ProjectPalette.swatches.first.value,
+    );
   });
 
   group('reminder check on the last step', () {
@@ -394,9 +509,8 @@ void main() {
     expect(find.text('Pass the exam'), findsOneWidget);
   });
 
-  testWidgets('step 5 runs the proposal through the overlap check', (
-    tester,
-  ) async {
+  testWidgets('an overlap is a calm warning: Next stays on and the block '
+      'is created', (tester) async {
     store.saveDraft(
       'test-user',
       OnboardingDraft(
@@ -411,20 +525,39 @@ void main() {
     );
     await pumpApp(tester, repo: repo);
 
-    // Tuesday mornings are full: reported, and Next stays off.
+    // Tuesday 08:00 clashes with "Work": named with its times, kept as is.
     await tap(tester, 'welcome-part-morning');
     expect(find.byKey(const ValueKey('welcome-clash')), findsOneWidget);
-    expect(find.textContaining('"Work"'), findsWidgets);
-    expect(nextEnabled(tester), isFalse);
+    expect(find.textContaining('"Work", Tue 06:00–12:00'), findsOneWidget);
+    expect(find.text('Mon, Tue 08:00–08:45'), findsOneWidget);
+    expect(nextEnabled(tester), isTrue);
 
-    // Evenings are free.
+    // Evenings are free: no warning.
     await tap(tester, 'welcome-part-evening');
     expect(find.byKey(const ValueKey('welcome-clash')), findsNothing);
     expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
-    expect(nextEnabled(tester), isTrue);
+
+    // Back to the clash, then through to the end: Finish works.
+    await tap(tester, 'welcome-part-morning');
+    await tap(tester, 'welcome-next'); // First steps.
+    await tap(tester, 'welcome-next'); // First week.
+    await tap(tester, 'welcome-skip-notifications');
+    expect(finishEnabled(tester), isTrue);
+    await tap(tester, 'welcome-finish');
+
+    final mine = repo
+        .getData()
+        .timeBlocks
+        .where((b) => b.projectId != 'work')
+        .single;
+    expect(
+      (mine.startTime, mine.endTime, mine.recurrence),
+      (const ClockTime(8, 0), const ClockTime(8, 45), WeeklyRecurrence({1, 2})),
+    );
+    expect(repo.getData().timeBlocks, hasLength(2));
   });
 
-  group('start time', () {
+  group('start and end time', () {
     OnboardingDraft atTimeStep(Set<int> days) => OnboardingDraft(
       step: 4,
       goalTitle: 'Run a 10k',
@@ -432,14 +565,28 @@ void main() {
       weekdays: days,
     );
 
-    String startLabel(WidgetTester tester) => tester
-        .widget<Text>(find.byKey(const ValueKey('welcome-start-time-label')))
-        .textSpan!
-        .toPlainText();
+    String startLabel(WidgetTester tester) => [
+      tester
+          .widget<Text>(find.byKey(const ValueKey('welcome-start-time-label')))
+          .data!,
+      tester
+          .widget<Text>(find.byKey(const ValueKey('welcome-end-time-label')))
+          .data!,
+    ].join('  ');
 
-    /// Opens the start time picker and types [hour]:[minute] (24-hour).
-    Future<void> pickStart(WidgetTester tester, int hour, int minute) async {
-      await tap(tester, 'welcome-start-time-change');
+    bool lengthSelected(WidgetTester tester, int m) => tester
+        .widget<ChoiceChip>(find.byKey(ValueKey('welcome-length-$m')))
+        .selected;
+
+    /// Opens the [which] ('start' / 'end') time picker and types
+    /// [hour]:[minute] (24-hour).
+    Future<void> pickTime(
+      WidgetTester tester,
+      String which,
+      int hour,
+      int minute,
+    ) async {
+      await tap(tester, 'welcome-$which-time-change');
       await tester.tap(find.byIcon(Icons.keyboard_outlined));
       await tester.pumpAndSettle();
       final fields = find.descendant(
@@ -452,6 +599,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> pickStart(WidgetTester tester, int hour, int minute) =>
+        pickTime(tester, 'start', hour, minute);
+
+    Future<void> pickEnd(WidgetTester tester, int hour, int minute) =>
+        pickTime(tester, 'end', hour, minute);
+
     testWidgets('Evening is a preset: changed to 20:30, the block starts '
         'at 20:30', (tester) async {
       store.saveDraft('test-user', atTimeStep({1, 2}));
@@ -459,11 +612,11 @@ void main() {
       await pumpApp(tester, repo: repo);
 
       await tap(tester, 'welcome-part-evening');
-      expect(startLabel(tester), 'Starts at 19:00  until 19:45');
+      expect(startLabel(tester), 'Starts at 19:00  Ends at 19:45');
       expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
 
       await pickStart(tester, 20, 30);
-      expect(startLabel(tester), 'Starts at 20:30  until 21:15');
+      expect(startLabel(tester), 'Starts at 20:30  Ends at 21:15');
       expect(find.text('Mon, Tue 20:30–21:15'), findsOneWidget);
       expect(store.draft('test-user')!.startTime, const ClockTime(20, 30));
 
@@ -493,22 +646,69 @@ void main() {
       );
     });
 
-    testWidgets('the overlap check uses the edited time', (tester) async {
+    testWidgets('a custom end time: the length chips are presets, and the '
+        'block uses the chosen start and end', (tester) async {
       store.saveDraft('test-user', atTimeStep({1, 2}));
-      final repo = InMemoryProjectRepository(
-        seed: workBlock({2}, const ClockTime(20, 0), const ClockTime(21, 0)),
-      );
+      final repo = InMemoryProjectRepository();
       await pumpApp(tester, repo: repo);
 
-      // 19:00–19:45 is free on both days.
       await tap(tester, 'welcome-part-evening');
-      expect(find.text('Mon, Tue 19:00–19:45'), findsOneWidget);
+      expect(lengthSelected(tester, 45), isTrue);
 
-      // 20:30 clashes with Tuesday's block: Tuesday moves to 21:00.
-      await pickStart(tester, 20, 30);
-      expect(find.text('Mon 20:30–21:15'), findsOneWidget);
-      expect(find.text('Tue 21:00–21:45'), findsOneWidget);
-      expect(find.textContaining('Moved a little'), findsOneWidget);
+      // A custom end: 19:00–20:10 (no preset length matches).
+      await pickEnd(tester, 20, 10);
+      expect(startLabel(tester), 'Starts at 19:00  Ends at 20:10');
+      expect(find.text('Mon, Tue 19:00–20:10'), findsOneWidget);
+      for (final m in sessionLengths) {
+        expect(lengthSelected(tester, m), isFalse, reason: '$m');
+      }
+      expect(store.draft('test-user')!.endTime, const ClockTime(20, 10));
+
+      // An end matching a preset selects that chip.
+      await pickEnd(tester, 20, 0);
+      expect(lengthSelected(tester, 60), isTrue);
+
+      // A chip fills in the end from the start.
+      await tap(tester, 'welcome-length-90');
+      expect(startLabel(tester), 'Starts at 19:00  Ends at 20:30');
+      expect(store.draft('test-user')!.endTime, isNull);
+
+      // A custom end again, then a new start: the end is kept.
+      await pickEnd(tester, 21, 15);
+      await pickStart(tester, 20, 0);
+      expect(find.text('Mon, Tue 20:00–21:15'), findsOneWidget);
+
+      await tap(tester, 'welcome-next'); // First steps.
+      await tap(tester, 'welcome-next'); // First week.
+      expect(find.text('20:00–21:15'), findsWidgets);
+      await tap(tester, 'welcome-skip-notifications');
+      await tap(tester, 'welcome-finish');
+
+      final b = repo.getData().timeBlocks.single;
+      expect(
+        (b.startTime, b.endTime, b.recurrence),
+        (
+          const ClockTime(20, 0),
+          const ClockTime(21, 15),
+          WeeklyRecurrence({1, 2}),
+        ),
+      );
+    });
+
+    testWidgets('an end before the start (past midnight) is refused with '
+        'a clear message', (tester) async {
+      store.saveDraft('test-user', atTimeStep({1}));
+      await pumpApp(tester);
+      await pickStart(tester, 23, 0);
+      await pickEnd(tester, 0, 30);
+      expect(find.byKey(const ValueKey('welcome-too-late')), findsOneWidget);
+      expect(find.text('End before start'), findsOneWidget);
+      expect(find.textContaining('end at 23:59'), findsOneWidget);
+      expect(nextEnabled(tester), isFalse);
+
+      await pickEnd(tester, 23, 59);
+      expect(find.byKey(const ValueKey('welcome-too-late')), findsNothing);
+      expect(find.text('Mon 23:00–23:59'), findsOneWidget);
       expect(nextEnabled(tester), isTrue);
     });
 
@@ -534,26 +734,86 @@ void main() {
     });
   });
 
-  testWidgets('a partly busy day is moved, not refused', (tester) async {
+  for (final dark in [false, true]) {
+    testWidgets('the time and first-steps steps lay out on a small phone '
+        '(${dark ? 'dark' : 'light'})', (tester) async {
+      tester.platformDispatcher.platformBrightnessTestValue = dark
+          ? Brightness.dark
+          : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      store.saveDraft(
+        'test-user',
+        OnboardingDraft(
+          step: 4,
+          goalType: 'health',
+          goalTitle: 'Run a 10k',
+          deadline: DateTime(2027, 3, 1),
+          weekdays: const {1, 2},
+          partOfDay: PartOfDay.morning,
+          endTime: const ClockTime(7, 0),
+        ),
+      );
+      await pumpApp(
+        tester,
+        physicalSize: const Size(320, 568),
+        pixelRatio: 1,
+        repo: InMemoryProjectRepository(
+          seed: workBlock({2}, const ClockTime(6, 0), const ClockTime(12, 0)),
+        ),
+      );
+      Future<void> scrollTo(String key) => tester.scrollUntilVisible(
+        find.byKey(ValueKey(key)),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      // End before start: the message fits.
+      expect(tester.takeException(), isNull);
+      await scrollTo('welcome-too-late');
+      expect(find.byKey(const ValueKey('welcome-too-late')), findsOneWidget);
+      // A clash warning fits too.
+      await tap(tester, 'welcome-length-60');
+      await scrollTo('welcome-clash');
+      expect(find.byKey(const ValueKey('welcome-clash')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tap(tester, 'welcome-next');
+      expect(find.byKey(const ValueKey('welcome-task-0')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('first steps start empty with the template as a hint; all '
+      'empty is fine (Skip) and creates no steps', (tester) async {
     store.saveDraft(
       'test-user',
       OnboardingDraft(
         step: 4,
-        goalTitle: 'Run a 10k',
+        goalType: 'learning',
+        goalTitle: 'Pass the exam',
         deadline: DateTime(2027, 3, 1),
-        weekdays: const {1, 3},
-        partOfDay: PartOfDay.afternoon,
-        minutes: 60,
+        weekdays: const {1},
+        partOfDay: PartOfDay.evening,
       ),
     );
-    final repo = InMemoryProjectRepository(
-      seed: workBlock({3}, const ClockTime(14, 0), const ClockTime(15, 0)),
-    );
+    final repo = InMemoryProjectRepository();
     await pumpApp(tester, repo: repo);
-    expect(find.text('Mon 14:00–15:00'), findsOneWidget);
-    expect(find.text('Wed 15:00–16:00'), findsOneWidget);
-    expect(find.textContaining('Moved a little'), findsOneWidget);
+    await tap(tester, 'welcome-next');
+
+    expect(find.text('Your first steps'), findsOneWidget);
+    final first = tester.widget<TextField>(
+      find.byKey(const ValueKey('welcome-task-0')),
+    );
+    expect(first.controller!.text, isEmpty);
+    expect(first.decoration!.hintText, starterTaskTemplates['learning']![0]);
+    // The hint is shown in the empty field.
+    expect(find.text(starterTaskTemplates['learning']![0]), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
     expect(nextEnabled(tester), isTrue);
+
+    await tap(tester, 'welcome-next');
+    await tap(tester, 'welcome-skip-notifications');
+    await tap(tester, 'welcome-finish');
+    expect(repo.getData().planTasks, isEmpty);
+    expect(repo.getData().goals, hasLength(1));
   });
 
   group('first run', () {

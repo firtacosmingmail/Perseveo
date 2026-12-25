@@ -335,6 +335,44 @@ void main() {
       },
     );
 
+    test('a project colour change rewrites both snapshots with the new '
+        'colour', () async {
+      final c = container();
+      final bridge = await started(c);
+      final service = c.read(projectServiceProvider);
+      const grape = 0xFF7C4DFF, slate = 0xFF64748B;
+      final p = await service.createProject(name: 'Book', colorValue: grape);
+      await service.createTimeBlock(
+        projectId: p.id,
+        label: 'Draft',
+        startTime: const ClockTime(9, 0),
+        endTime: const ClockTime(10, 0),
+        recurrence: WeeklyRecurrence({DateTime.saturday}),
+      );
+      await service.createGoal(
+        projectId: p.id,
+        title: 'Ship',
+        deadline: d(2026, 10, 20),
+      );
+      await settle();
+      await bridge.writeNow();
+      expect(storedWorkSplit()!.projects[p.id]!.color, grape);
+      expect(stored().countdowns.single.color, grape);
+
+      final splitBefore = store.workSplitRefreshCount;
+      // The countdowns are drawn by the Focus widget.
+      final focusBefore = store.focusRefreshCount;
+      await service.setProjectColor(p.id, slate);
+      // The data change alone schedules the write (no explicit writeNow).
+      await settle();
+      await bridge.writeNow();
+      expect(storedWorkSplit()!.projects[p.id]!.color, slate);
+      expect(storedWorkSplit()!.projects[p.id]!.colorHex, '#64748B');
+      expect(stored().countdowns.single.color, slate);
+      expect(store.workSplitRefreshCount, greaterThan(splitBefore));
+      expect(store.focusRefreshCount, greaterThan(focusBefore));
+    });
+
     test('unchanged content is not rewritten', () async {
       final c = container();
       final bridge = await started(c);

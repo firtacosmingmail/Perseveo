@@ -82,7 +82,7 @@ No streak to lose and no "failed" days.
 • We don't sell your data, and your goals, habits and answers are never shared with advertisers.
 Full policy: https://perseveo.csmf.ro/privacy
 
-Perseveo is free. The free version shows a few small, clearly labelled banner ads on the Today screen and on a habit's details. In the EU/UK you choose how ads use your data before any ad is shown. Pro features are coming later; everything you set up stays free.
+Perseveo is free. The free version shows a few small, clearly labelled banner ads on a few screens, never while a focus session runs. In the EU/UK you choose how ads use your data before any ad is shown. Pro features are coming later; everything you set up stays free.
 
 One goal, one block at a time. 🌱
 ```

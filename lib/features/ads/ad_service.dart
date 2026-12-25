@@ -45,6 +45,29 @@ abstract class AdService {
   /// Debug builds only: forgets the stored consent, so the form shows again
   /// on the next app start. Does nothing in release builds.
   Future<void> resetConsent();
+
+  /// Rewarded ads are OPT-IN only: call these only after the user tapped
+  /// an explicit "Watch an ad" offer (never on a timer, at app open or as
+  /// an interstitial). Gate the offer with `rewardedAdsAvailableProvider`.
+  ///
+  /// Preloads one rewarded ad so [showRewarded] opens without a wait. Waits
+  /// for consent ([initialize]); `false` when no ad could be loaded (no
+  /// consent, no fill, web, tests, ads disabled).
+  Future<bool> loadRewarded();
+
+  /// Shows a rewarded ad (loading one first when none is ready). Calls
+  /// [onReward] at most once, when the user earned the reward, and returns
+  /// `true` then; `false` when no ad could be shown or the user closed it
+  /// before the reward.
+  Future<bool> showRewarded({required void Function(AdReward reward) onReward});
+}
+
+/// What a rewarded ad granted (AdMob's reward item, set on the ad unit).
+class AdReward {
+  final String type;
+  final num amount;
+
+  const AdReward({required this.type, required this.amount});
 }
 
 /// Renders nothing and requests nothing.
@@ -72,6 +95,14 @@ class NoopAdService implements AdService {
 
   @override
   Future<void> resetConsent() async {}
+
+  @override
+  Future<bool> loadRewarded() async => false;
+
+  @override
+  Future<bool> showRewarded({
+    required void Function(AdReward reward) onReward,
+  }) async => false;
 }
 
 /// Whether to show the "Ad privacy choices" entry (Settings).

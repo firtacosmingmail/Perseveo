@@ -85,7 +85,11 @@ void main() {
     expect(scheduler.permissionRequests, 1);
     // Mondays 16 and 23 Nov 10:00 + deadline 17, 19, 20 Nov 09:00.
     expect(scheduler.pending, hasLength(5));
-    expect(payloadKinds(), {'${kProjectPayloadPrefix}p1'});
+    expect(
+      {for (final p in payloadKinds()) ProjectPayload.parse(p)!.projectId},
+      {'p1'},
+    );
+    expect(payloadKinds(), everyElement(startsWith(kProjectPayloadPrefix)));
     await controller.resync();
     expect(scheduler.permissionRequests, 1);
   });
@@ -298,8 +302,18 @@ void main() {
         .where((r) => r.category == kStartFocusCategory)
         .toList();
     expect(starts.map((r) => r.habitId), {
-      'project:p1|a1|2026-11-16',
-      'project:p1|a1|2026-11-23',
+      sessionStartPayload(
+        'p1',
+        'a1',
+        DateTime(2026, 11, 16),
+        start: DateTime(2026, 11, 16, 10),
+      ),
+      sessionStartPayload(
+        'p1',
+        'a1',
+        DateTime(2026, 11, 23),
+        start: DateTime(2026, 11, 23, 10),
+      ),
     });
     expect(
       scheduler.pending.values.map((r) => r.firstFire),

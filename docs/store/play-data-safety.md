@@ -35,7 +35,7 @@ sharing). "Ephemeral" = No unless stated.
 | Personal info → **Name** | Yes | No | Optional (email sign-up); provided by Google/Apple | App functionality, Account management | Display name on Profile |
 | Personal info → **User IDs** | Yes | No | Required | App functionality, Account management | Supabase user id |
 | App activity → **Other user-generated content** | Yes | No | Required | App functionality | Projects, goals (title, deadline, status), plan tasks, time blocks, habits (name, emoji, colour, schedule, reminder time, linked goal) synced to the account; **goal setup answers** (personal: kind of goal, chosen obstacles and helps, optional free-text note) from the guided setup (`goal_profiles`, deleted with the goal and the account). The free text is optional; the rest are fixed choices |
-| App activity → **Other actions** | Yes | No | Required | App functionality | Check-ins, attended marks, **focus sessions** (block, day, start, planned end, pauses, work / break lengths, skipped breaks, end, finished/stopped; `focus_sessions`), **session overrides** (moved / done as 10 minutes / let go; `session_overrides`), the internal game state (XP ledger, achievements; not shown in Release A), quote loves |
+| App activity → **Other actions** | Yes | No | Required | App functionality | Check-ins, attended marks, **focus sessions** (block, day, start, planned end, pauses, work / break lengths, skipped breaks, end, finished/stopped; `focus_sessions`), **session overrides** (moved / done as 10 minutes / let go; `session_overrides`), **bad-day kit memory** (which lighter-plan / check-in / fresh-start suggestions were shown, the check-in answer, fresh-start days; `plan_prompts`, no free text), the internal game state (XP ledger, achievements; not shown in Release A), quote loves |
 | App activity → **App interactions** | Yes | **Yes** (Google, ads) | Required (AdMob); **Optional** (PostHog: can be turned off in Settings, off until consent in the EEA/UK) | Advertising or marketing, Analytics, Fraud prevention/security (AdMob); **Analytics** (PostHog) | AdMob SDK: ad impressions/taps, app launches. **PostHog (EU, our processor, so not "shared")**: screens viewed and product events (sign-in, project/goal/habit created, focus started/finished, plan exported…), linked to the Supabase user id; no free text, no email (docs/ANALYTICS.md) |
 | Location → **Approximate location** | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | AdMob SDK derives it from the IP address |
 | App info and performance → **Diagnostics** | Yes | **Yes** (Google, ads) | Required | Analytics, Fraud prevention/security | AdMob SDK; PostHog (app version, platform, device model/OS with each event) |
@@ -78,6 +78,10 @@ Notes:
   and `goal_profiles` tables and functions exist as code only until the
   Release A backend deploy. Declare them anyway: the app collects them
   locally and syncs them as soon as the backend is live.
+- **Bad-day kit memory** (`plan_prompts`, synced since the bad-day kit sync
+  change): fits under *Other actions* above (same answers: collected, not
+  shared, required, app functionality), so the form does not change. Its
+  backend deploys with the app release that contains it.
 - **Passwords** are sent to Supabase Auth only to sign in; Play does not list
   passwords as a data type (they fall under account management).
 - *Shared* for the AdMob rows: Google's guidance says ads data is shared with
@@ -115,5 +119,6 @@ Google Mobile Ads SDK.
 ## Ads declaration
 
 *App content → Ads*: **Yes, my app contains ads.** Free accounts see
-AdMob banners (between the habits on the Today tab and on a habit's detail
-screen). In Release A every account is free, so everyone sees them.
+AdMob banners (between the habits on the Today tab, on a habit's detail
+screen, under the Week grid, under a goal's plan and on the summary after a
+focus session). In Release A every account is free, so everyone sees them.

@@ -495,8 +495,9 @@ void main() {
         (
           'split|b1|2026-01-06',
           DateTime(2026, 1, 7, 17),
-          // "Start focus" targets the session's identity (its old day).
-          sessionStartPayload('p1', 'b1', tue),
+          // "Start focus" targets the session's identity (its old day);
+          // the start it reports (reminder_opened) is the new one.
+          sessionStartPayload('p1', 'b1', tue, start: DateTime(2026, 1, 7, 17)),
         ),
       ]);
       expect(fires.any((f) => f.$2 == DateTime(2026, 1, 6, 10)), isFalse);
