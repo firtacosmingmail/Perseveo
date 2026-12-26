@@ -35,7 +35,13 @@ class FeatureFlags {
   /// Phase 4: habits linked to goals.
   final bool goalHabits;
 
-  /// Paywall and paid plans.
+  /// Perseveo Plus (docs/PLUS.md): the free plan's one-project limit, the
+  /// Plus screen's entry points (Settings, the second-project block, the
+  /// week-three offer). OFF by default until the store products exist; the
+  /// release CI turns it on with the repo variable `FF_PAYWALL=true`. Even
+  /// when on, the limit and the offers only apply in builds that can sell
+  /// Plus (a RevenueCat key, not web). An active Plus subscription always
+  /// hides ads, whatever the flag.
   final bool paywall;
 
   /// AI features (breakdown, review).

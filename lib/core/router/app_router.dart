@@ -16,6 +16,7 @@ import '../../features/notifications/reminder_check/ui/reminder_check_screen.dar
 import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
 import '../../features/notifications/inbox/ui/notifications_screen.dart';
+import '../../features/plus/ui/paywall_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/projects/ui/project_details_screen.dart';
 import '../../features/projects/ui/projects_screen.dart';
@@ -187,6 +188,15 @@ GoRouter createRouter({
         path: AppRoutes.welcome,
         builder: (_, state) => WelcomeScreen(
           fromNewProject: state.uri.queryParameters['from'] == 'new',
+        ),
+      ),
+      // Perseveo Plus, full screen (docs/PLUS.md); deep link perseveo://plus.
+      GoRoute(
+        path: AppRoutes.plus,
+        builder: (_, state) => PaywallScreen(
+          source: paywallSourceFor(
+            state.uri.queryParameters[AppRoutes.plusFromParam],
+          ),
         ),
       ),
       // The focus timer, full screen above the tabs (docs/FOCUS.md). Behind

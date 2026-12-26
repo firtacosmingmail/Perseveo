@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/utils/dates.dart';
 import '../../../core/widgets/message_view.dart';
 import '../../../domain/providers.dart';
+import '../../plus/project_limit.dart';
 import '../domain/bad_day.dart';
 import '../domain/goal_progress.dart';
 import '../domain/overlap.dart';
@@ -166,9 +167,14 @@ class _ArchivedBanner extends ConsumerWidget {
         title: const Text('Archived'),
         subtitle: const Text('Its time blocks still block clashing times.'),
         trailing: TextButton(
-          onPressed: () => ref
-              .read(projectServiceProvider)
-              .archiveProject(project.id, archived: false),
+          key: const ValueKey('archived-banner-unarchive'),
+          onPressed: () async {
+            // Free plan: one active project (docs/PLUS.md).
+            if (!await ensureCanAddActiveProject(context, ref)) return;
+            await ref
+                .read(projectServiceProvider)
+                .archiveProject(project.id, archived: false);
+          },
           child: const Text('Unarchive'),
         ),
       ),

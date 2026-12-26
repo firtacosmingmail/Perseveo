@@ -23,14 +23,32 @@ const _adsOff = AdConfig(enabled: false, ids: admobTestIds);
 
 void main() {
   group('Entitlements', () {
-    test('free: no limits, AI off, ads shown', () {
+    test('free: one active project, AI off, ads shown', () {
       const free = Entitlements.free;
       expect(free.plan, Plan.free);
-      expect(free.maxActiveProjects, isNull);
+      expect(free.maxActiveProjects, 1);
       expect(free.aiBreakdown, isFalse);
       expect(free.aiReview, isFalse);
       expect(free.showAds, isTrue);
-      expect(free.canHaveActiveProjects(1000), isTrue);
+      expect(free.canHaveActiveProjects(1), isTrue);
+      expect(free.canHaveActiveProjects(2), isFalse);
+      expect(free.canAddActiveProject(0), isTrue);
+      expect(free.canAddActiveProject(1), isFalse);
+    });
+
+    test('plus: unlimited projects, no ads', () {
+      const plus = Entitlements.plus;
+      expect(plus.plan, Plan.plus);
+      expect(plus.maxActiveProjects, isNull);
+      expect(plus.showAds, isFalse);
+      expect(plus.canAddActiveProject(1000), isTrue);
+    });
+
+    test('free without Plus for sale: no limit, ads shown', () {
+      const free = Entitlements.freeWithoutPlus;
+      expect(free.plan, Plan.free);
+      expect(free.maxActiveProjects, isNull);
+      expect(free.showAds, isTrue);
     });
 
     test('a project limit is inclusive', () {
@@ -49,7 +67,7 @@ void main() {
       expect(
         const Entitlements(
           plan: Plan.free,
-          maxActiveProjects: null,
+          maxActiveProjects: 1,
           aiBreakdown: false,
           aiReview: false,
           showAds: true,
@@ -59,10 +77,11 @@ void main() {
       expect(_paid == Entitlements.free, isFalse);
     });
 
-    test('entitlementsProvider is always the free plan for now', () {
+    test('entitlementsProvider: no purchases in this build (tests) and the '
+        'paywall flag off: free, without the limit', () {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      expect(container.read(entitlementsProvider), Entitlements.free);
+      expect(container.read(entitlementsProvider), Entitlements.freeWithoutPlus);
     });
   });
 
