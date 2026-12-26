@@ -57,4 +57,16 @@ class HomeWidgetStore implements WidgetStore {
       developer.log('Widget refresh skipped: $e', name: 'WidgetBridge');
     }
   }
+
+  @override
+  Future<void> refreshPomodoroWidget() async {
+    try {
+      await HomeWidget.updateWidget(
+        qualifiedAndroidName: WidgetConstants.androidPomodoroProvider,
+        iOSName: WidgetConstants.iosPomodoroKind,
+      );
+    } on Object catch (e) {
+      developer.log('Widget refresh skipped: $e', name: 'WidgetBridge');
+    }
+  }
 }

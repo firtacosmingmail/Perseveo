@@ -19,6 +19,20 @@ abstract interface class WidgetStore {
 
   /// Asks the Focus widget to redraw (it reads `focus` in the snapshot).
   Future<void> refreshFocusWidget();
+
+  /// Asks the Pomodoro widget (`WidgetConstants.androidPomodoroProvider` /
+  /// `iosPomodoroKind`) to redraw.
+  Future<void> refreshPomodoroWidget();
+}
+
+/// Redraws EVERY widget (the Plus gate changed, or a forced write):
+/// Android `updateWidget` for each provider, iOS `reloadTimelines` for each
+/// kind, which together amount to updateAll / reloadAllTimelines.
+Future<void> refreshAllWidgets(WidgetStore store) async {
+  await store.refreshWidgets();
+  await store.refreshFocusWidget();
+  await store.refreshWorkSplitWidget();
+  await store.refreshPomodoroWidget();
 }
 
 /// In-memory [WidgetStore] for tests.
@@ -56,4 +70,10 @@ class MemoryWidgetStore implements WidgetStore {
 
   @override
   Future<void> refreshFocusWidget() async => focusRefreshCount++;
+
+  /// Number of [refreshPomodoroWidget] calls.
+  int pomodoroRefreshCount = 0;
+
+  @override
+  Future<void> refreshPomodoroWidget() async => pomodoroRefreshCount++;
 }

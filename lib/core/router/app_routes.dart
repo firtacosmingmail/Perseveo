@@ -102,6 +102,18 @@ abstract final class AppRoutes {
   /// `/plus?from=<source>`.
   static String plusFrom(String source) => '$plus?$plusFromParam=$source';
 
+  /// Query parameter of [plus]: the kind of locked home-screen widget that
+  /// was tapped (`perseveo://plus?widget=pomodoro`), for `widget_locked_tap`.
+  static const plusWidgetParam = 'widget';
+
+  /// `/plus?from=link&widget=<kind>` (a locked widget's tap).
+  static String plusFromWidget(String kind) =>
+      '${plusFrom(plusFromLink)}&$plusWidgetParam=${Uri.encodeQueryComponent(kind)}';
+
+  /// The Pomodoro widget's in-app view (docs/WIDGETS.md "Pomodoro widget"),
+  /// full screen. Deep link `perseveo://pomodoro`.
+  static const pomodoro = '/pomodoro';
+
   static String habitDetails(String id) => '/habits/$id';
   static String editHabit(String id) => '/habits/$id/edit';
 

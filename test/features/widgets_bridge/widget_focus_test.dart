@@ -361,8 +361,8 @@ void main() {
       );
       final s = snapshot(focus);
       final json = jsonDecode(s.encode()) as Map<String, dynamic>;
-      expect(json['version'], 4);
-      expect(WidgetConstants.snapshotSchemaVersion, 4);
+      expect(json['version'], 5);
+      expect(WidgetConstants.snapshotSchemaVersion, 5);
       final f = json['focus'] as Map<String, dynamic>;
       expect(f['enabled'], isTrue);
       expect(f['uri'], WidgetConstants.focusUri);

@@ -33,6 +33,9 @@ abstract final class AnalyticsEvents {
   static const purchaseCancelled = 'purchase_cancelled';
   static const purchaseFailed = 'purchase_failed';
   static const restoreCompleted = 'restore_completed';
+  static const widgetLockedTap = 'widget_locked_tap';
+  static const pomodoroWidgetStarted = 'pomodoro_widget_started';
+  static const pomodoroWidgetFinished = 'pomodoro_widget_finished';
 }
 
 /// Where the Plus screen was opened from (`paywall_shown`).
@@ -334,7 +337,31 @@ extension AnalyticsEventsX on Analytics {
   /// Restore finished; [plus]: Plus is active afterwards.
   void restoreCompleted({required bool plus}) =>
       capture(AnalyticsEvents.restoreCompleted, {'plus': plus ? 'yes' : 'no'});
+
+  /// A locked home-screen widget was tapped (it opened `/plus`). [widget]:
+  /// `today_habits`, `work_split`, `focus` or `pomodoro` (any other value
+  /// is dropped).
+  void widgetLockedTap(String widget) {
+    if (!_widgetKinds.contains(widget)) return;
+    capture(AnalyticsEvents.widgetLockedTap, {'widget': widget});
+  }
+
+  /// The Pomodoro widget's Start was pressed ([minutes]: its length). Sent
+  /// by the app on its next start or resume (the widget records it).
+  void pomodoroWidgetStarted({required int minutes}) => capture(
+    AnalyticsEvents.pomodoroWidgetStarted,
+    {'minutes': minutes},
+  );
+
+  /// A Pomodoro started on the widget ran to its end (sent on the next app
+  /// start or resume, or when the in-app view sees it done).
+  void pomodoroWidgetFinished() =>
+      capture(AnalyticsEvents.pomodoroWidgetFinished);
 }
+
+/// The widget kinds `widget_locked_tap` accepts (the same values as
+/// `WidgetConstants.widgetKinds`).
+const _widgetKinds = {'today_habits', 'work_split', 'focus', 'pomodoro'};
 
 /// `letGo` → `let_go`.
 String _snake(String camel) => camel.replaceAllMapped(
