@@ -58,4 +58,31 @@
     <string name="widget_focus_signed_out">Sign in to see your focus timer.</string>
     <!-- Shared -->
     <string name="widget_open_app">Open Perseveo</string>
+    <!-- Plus gate: the locked preview (docs/WIDGETS.md › Plus gate) -->
+    <string name="widget_locked_unlock">Unlock with Plus</string>
+    <string name="widget_locked_description">Locked. Unlock with Perseveo Plus.</string>
+    <!-- Pomodoro widget (docs/WIDGETS.md › Pomodoro widget) -->
+    <string name="widget_pomodoro_label">Pomodoro</string>
+    <string name="widget_pomodoro_description">A Pomodoro timer you start right on your home screen.</string>
+    <string name="widget_pomodoro_title">Pomodoro</string>
+    <string name="widget_pomodoro_minutes">%1$d min</string>
+    <string name="widget_pomodoro_start">Start</string>
+    <string name="widget_pomodoro_stop">Stop</string>
+    <string name="widget_pomodoro_reset">Reset</string>
+    <string name="widget_pomodoro_done">Done</string>
+    <string name="widget_pomodoro_running">Focus · %1$d min</string>
+    <string name="widget_pomodoro_done_hint">Take a short break.</string>
+    <string name="widget_pomodoro_notification_title">Pomodoro done</string>
+    <string name="widget_pomodoro_notification_body">%1$d minutes of focus. Take a short break.</string>
+    <string name="widget_pomodoro_channel">Pomodoro timer</string>
+    <string name="widget_pomodoro_channel_description">The Pomodoro widget\'s "Pomodoro done" alert.</string>
+    <string name="widget_pomodoro_config_title">Pomodoro length</string>
+    <string name="widget_pomodoro_config_subtitle">How long this widget\'s Pomodoro runs. You can change it later by reconfiguring the widget.</string>
+    <string name="widget_pomodoro_config_custom">Custom</string>
+    <string name="widget_pomodoro_config_custom_hint">Minutes (1–180)</string>
+    <string name="widget_pomodoro_config_save">Save</string>
+    <string name="widget_pomodoro_config_invalid">Enter 1 to 180 minutes.</string>
+    <string name="widget_pomodoro_preset_25">25 minutes · short</string>
+    <string name="widget_pomodoro_preset_50">50 minutes · default</string>
+    <string name="widget_pomodoro_preset_90">90 minutes · deep work</string>
 </resources>

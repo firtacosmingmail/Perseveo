@@ -87,12 +87,20 @@ class WorkSplitWidget : GlanceAppWidget() {
             // Read on every recomposition: the header toggle and the
             // configuration screen change it, then call update().
             val display = WorkSplitDisplayStore.get(LocalContext.current, appWidgetId)
-            WorkSplitContent(
-                snapshot = WorkSplitSnapshot.parse(prefs.getString(WorkSplitContract.SNAPSHOT_KEY, null)),
-                display = display,
-                today = LocalDate.now(),
-                interactive = true,
-            )
+            // The Plus gate lives in the main snapshot (docs/WIDGETS.md › Plus gate).
+            if (PlusGate.isLocked(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))) {
+                val today = LocalDate.now()
+                LockedWidget(PlusGate.KIND_WORK_SPLIT) {
+                    WorkSplitContent(WorkSplitSample.build(today), display, today, interactive = false)
+                }
+            } else {
+                WorkSplitContent(
+                    snapshot = WorkSplitSnapshot.parse(prefs.getString(WorkSplitContract.SNAPSHOT_KEY, null)),
+                    display = display,
+                    today = LocalDate.now(),
+                    interactive = true,
+                )
+            }
         }
     }
 

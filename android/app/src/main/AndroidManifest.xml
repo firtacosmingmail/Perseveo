@@ -49,7 +49,8 @@
             <!-- Home-screen widget links (docs/WIDGETS.md): perseveo://open,
                  perseveo://quotes, perseveo://widget/toggle?habitId=...,
                  perseveo://calendar/work-split?date=..., perseveo://projects/<id>,
-                 perseveo://focus -->
+                 perseveo://focus, perseveo://plus (a locked widget),
+                 perseveo://pomodoro (the Pomodoro widget) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -60,6 +61,8 @@
                 <data android:scheme="perseveo" android:host="calendar"/>
                 <data android:scheme="perseveo" android:host="projects"/>
                 <data android:scheme="perseveo" android:host="focus"/>
+                <data android:scheme="perseveo" android:host="plus"/>
+                <data android:scheme="perseveo" android:host="pomodoro"/>
             </intent-filter>
             <meta-data
               android:name="flutter_deeplinking_enabled"
@@ -146,6 +149,42 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/focus_widget_info"/>
+        </receiver>
+        <!-- Pomodoro widget (Plus, docs/WIDGETS.md › Pomodoro widget): Start
+             on the home screen, a Chronometer countdown, Stop / Reset. The
+             length is chosen per widget in PomodoroConfigActivity. -->
+        <receiver
+            android:name=".widgets.PomodoroWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_pomodoro_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pomodoro_widget_info"/>
+        </receiver>
+        <activity
+            android:name=".widgets.PomodoroConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="@string/widget_pomodoro_config_title"
+            android:theme="@style/WorkSplitConfigTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <!-- "Pomodoro done": the end alarm (exact when allowed, like the
+             reminders) posts the notification without the app; re-armed from
+             the stored timestamps after a reboot / app update. -->
+        <receiver
+            android:name=".widgets.PomodoroAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
         </receiver>
         <activity
             android:name=".widgets.WorkSplitConfigActivity"
