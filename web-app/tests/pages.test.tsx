@@ -51,13 +51,39 @@ describe("Home (landing page)", () => {
     }
   });
 
-  it("states the facts: free with small ads, devices, offline; no ratings or testimonials", () => {
+  it("states the facts: two plans, devices, offline; no ratings or testimonials", () => {
     render(<Home />);
-    expect(screen.getByText("Free, with a few small ads")).toBeInTheDocument();
+    expect(screen.getByText("Free plan, or Plus with no ads")).toBeInTheDocument();
     expect(screen.getByText("iPhone, iPad & Android")).toBeInTheDocument();
     expect(screen.getByText("Works offline")).toBeInTheDocument();
     const text = screen.getByRole("main").textContent ?? "";
-    expect(text).not.toMatch(/★|\[|rating|testimonial|\$\d|€\d|\bAI\b/i);
+    expect(text).not.toMatch(/★|\[|rating|testimonial|\bAI\b|\bpro\b|one-time|founding|free with ads/i);
+    expect(text).not.toMatch(/19\.99/);
+  });
+
+  it("shows the Plans section: Free and Plus cards, prices, the trial line and store badges", () => {
+    render(<Home />);
+    const section = screen.getByRole("region", { name: /^plans$/i });
+    expect(section).toHaveAttribute("id", "plans");
+    const s = within(section);
+    const free = s.getByRole("article", { name: /^free$/i });
+    const plus = s.getByRole("article", { name: /^perseveo plus$/i });
+    for (const f of [/^one project$/i, /reminders and the focus timer/i, /week view and habits/i, /small ads, never on the timer/i]) {
+      expect(within(free).getByText(f)).toBeInTheDocument();
+    }
+    for (const f of [/^unlimited projects$/i, /^no ads$/i, /^all home-screen widgets$/i, /pomodoro widget/i]) {
+      expect(within(plus).getByText(f)).toBeInTheDocument();
+    }
+    expect(within(plus).getByText("from $2.99 / €2.99 a month")).toBeInTheDocument();
+    expect(within(plus).getByText("or $29.99 / €29.99 a year")).toBeInTheDocument();
+    expect(
+      s.getByText("Both Plus plans start with a 2-week free trial. Cancel any time in the App Store or Google Play."),
+    ).toBeInTheDocument();
+    expect(s.getByText(/prices may vary by country or region; the store shows your price/i)).toBeInTheDocument();
+    const ios = s.getByRole("link", { name: "Download on the App Store" });
+    const play = s.getByRole("link", { name: "Get it on Google Play" });
+    expect(ios.closest("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "pricing");
+    expect(play.closest("[data-analytics-placement]")).toHaveAttribute("data-analytics-placement", "pricing");
   });
 
   it("gives every screenshot a descriptive alt and lazy-loads all but the hero", () => {
@@ -78,16 +104,17 @@ describe("Home (landing page)", () => {
     }
   });
 
-  it("shows the official store badges in the hero and the closing band", () => {
+  it("shows the official store badges in the hero, the plans and the closing band", () => {
     render(<Home />);
     const ios = screen.getAllByRole("link", { name: "Download on the App Store" });
     const play = screen.getAllByRole("link", { name: "Get it on Google Play" });
-    expect(ios).toHaveLength(2);
-    expect(play).toHaveLength(2);
+    expect(ios).toHaveLength(3);
+    expect(play).toHaveLength(3);
     for (const a of ios) expect(a).toHaveAttribute("href", "https://apps.apple.com/app/perseveo/id6840350118");
     for (const a of play) expect(a).toHaveAttribute("href", "https://play.google.com/store/apps/details?id=ro.csm.perseveo");
     expect(ios.map((a) => a.closest("[data-analytics-placement]")?.getAttribute("data-analytics-placement"))).toEqual([
       "hero",
+      "pricing",
       "band",
     ]);
     // The hero badges are above the fold.
@@ -101,10 +128,12 @@ describe("Home (landing page)", () => {
   it("answers the FAQ, first question open", () => {
     const { container } = render(<Home />);
     const details = container.querySelectorAll("#faq details");
-    expect(details).toHaveLength(5);
+    expect(details).toHaveLength(6);
     expect(details[0]).toHaveAttribute("open");
     expect(screen.getByText("Is Perseveo free?")).toBeInTheDocument();
-    expect(screen.getByText(/pro features will come later; what you set up stays free/i)).toBeInTheDocument();
+    expect(screen.getByText(/the free plan gives you one project and the whole loop/i)).toBeInTheDocument();
+    expect(screen.getByText("How much is Perseveo Plus?")).toBeInTheDocument();
+    expect(screen.getByText(/from \$2\.99 \/ €2\.99 a month or \$29\.99 \/ €29\.99 a year/i)).toBeInTheDocument();
   });
 
   it("links to account deletion from the trust row", () => {
@@ -140,6 +169,7 @@ describe("SiteHeader", () => {
     const main = screen.getByRole("navigation", { name: "Main" });
     expect(link(/how it works/i, main)).toHaveAttribute("href", "/#how");
     expect(link(/features/i, main)).toHaveAttribute("href", "/#features");
+    expect(link(/^plans$/i, main)).toHaveAttribute("href", "/#plans");
     expect(link(/faq/i, main)).toHaveAttribute("href", "/#faq");
     expect(link(/get the app/i, main)).toHaveAttribute("href", "/#get");
     expect(screen.getByLabelText("Open menu").tagName).toBe("SUMMARY");
@@ -185,6 +215,31 @@ describe("Support page", () => {
     expect(link(/privacy policy/i)).toHaveAttribute("href", "/privacy");
   });
 
+  it("answers the Perseveo Plus questions: what it includes, trial, cancel, restore, when it ends", () => {
+    render(<SupportPage />);
+    for (const q of [
+      /what does perseveo plus include/i,
+      /how does the free trial work/i,
+      /how do i cancel or manage my subscription/i,
+      /new phone.*get plus back/i,
+      /what happens to my projects if plus ends/i,
+    ]) {
+      expect(screen.getByRole("heading", { level: 3, name: q })).toBeInTheDocument();
+    }
+    const text = screen.getByRole("main").textContent ?? "";
+    expect(text).toMatch(/unlimited projects/i);
+    expect(text).toMatch(/\$2\.99 \/ €2\.99 a month/);
+    expect(text).toMatch(/\$29\.99 \/ €29\.99 a year/);
+    expect(text).toMatch(/2-week free trial/);
+    expect(text).toMatch(/24 hours before the trial ends/);
+    expect(text).toMatch(/Settings → your name → Subscriptions/);
+    expect(text).toMatch(/Payments & subscriptions → Subscriptions/);
+    expect(text).toMatch(/Restore purchases/);
+    expect(text).toMatch(/all your projects stay/i);
+    expect(text).toMatch(/can.t add a new project beyond one/i);
+    expect(text).toMatch(/deleting your perseveo account doesn.t cancel/i);
+  });
+
   it("has a title, a description and Open Graph tags", () => {
     expect(supportMetadata.title).toBe("Support");
     expect(supportMetadata.description).toMatch(/contact/i);
@@ -220,6 +275,20 @@ describe("Privacy page", () => {
     expect(screen.getByRole("heading", { level: 2, name: /deleting your account/i })).toHaveAttribute("id", "delete-account");
     expect(link(/perseveo\.csmf\.ro\/delete-account/i)).toHaveAttribute("href", "/delete-account");
   });
+
+  it("names RevenueCat as the processor for Plus purchases, without card data", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /perseveo plus purchases \(revenuecat\)/i })).toHaveAttribute(
+      "id",
+      "purchases",
+    );
+    const text = screen.getByRole("main").textContent ?? "";
+    expect(text).toMatch(/RevenueCat, which acts as our data processor/);
+    expect(text).toMatch(/account id/);
+    expect(text).toMatch(/never receive or store your payment card details/);
+    expect(text).toMatch(/deleting your account does not cancel a perseveo plus subscription/i);
+    expect(link(/revenuecat\.com\/privacy/i)).toHaveAttribute("href", "https://www.revenuecat.com/privacy");
+  });
 });
 
 describe("Terms page", () => {
@@ -227,7 +296,7 @@ describe("Terms page", () => {
     render(<TermsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
     expect(screen.getByText(`Perseveo · effective ${TERMS_EFFECTIVE_DATE}`)).toBeInTheDocument();
-    expect(TERMS_EFFECTIVE_DATE).toBe("11 December 2026");
+    expect(TERMS_EFFECTIVE_DATE).toBe("26 December 2026");
     expect(screen.getAllByText(/VV Software/).length).toBeGreaterThan(0);
   });
 
@@ -239,7 +308,7 @@ describe("Terms page", () => {
       /^3\. your account$/i,
       /acceptable use/i,
       /your content and your data/i,
-      /ads, and future purchases/i,
+      /^6\. plans, ads and subscriptions$/i,
       /additional terms for the ios app \(apple\)/i,
       /your licence to use it/i,
       /third-party services/i,
@@ -255,6 +324,23 @@ describe("Terms page", () => {
     expect(screen.getByText(/you must be at least/i, { selector: "p" })).toHaveTextContent(/13 years old/);
     expect(screen.getByText(/third-party beneficiaries/i)).toBeInTheDocument();
     expect(screen.getByText(/laws of/i, { selector: "p" })).toHaveTextContent(/Romania/);
+  });
+
+  it("has the subscriptions section: auto-renewal, trial, billing and refunds, price changes", () => {
+    render(<TermsPage />);
+    expect(screen.getByRole("heading", { level: 2, name: /plans, ads and subscriptions/i })).toHaveAttribute("id", "subscriptions");
+    for (const h of [/the free plan and perseveo plus/i, /billing, renewal and the free trial/i, /when plus ends/i]) {
+      expect(screen.getByRole("heading", { level: 3, name: h })).toBeInTheDocument();
+    }
+    const text = screen.getByRole("main").textContent ?? "";
+    expect(text).toMatch(/auto-renewing subscription/i);
+    expect(text).toMatch(/renews\s+automatically/i);
+    expect(text).toMatch(/2-week free trial/);
+    expect(text).toMatch(/converts into the paid plan you chose unless you\s+cancel at least 24 hours before the trial ends/i);
+    expect(text).toMatch(/refunds are handled by Apple or Google/i);
+    expect(text).toMatch(/Price changes:/);
+    expect(text).toMatch(/new price applies from your next renewal/i);
+    expect(text).not.toMatch(/nothing is sold in perseveo today/i);
   });
 
   it("links the contact mailto, the privacy policy and the deletion page", () => {

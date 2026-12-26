@@ -714,6 +714,51 @@ body:has(.landing) { background: var(--bg); }
 .landing .trust h3 { margin: 0 0 6px; font-size: 20px; }
 .landing .trust p { margin: 0; font-size: 16px; }
 
+/* Plans (components/Pricing.tsx) */
+.pricing { max-width: 960px; margin: 0 auto; padding: 96px 24px 0; text-align: center; }
+.landing .pricing h2 { margin: 0; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); }
+.landing .pricing-lead { margin: 12px auto 0; max-width: 560px; font-size: 19px; }
+
+.plan-grid {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+  text-align: left;
+}
+
+.plan {
+  padding: 28px 28px 24px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--card-shadow);
+}
+
+.plan-plus { border: 2px solid var(--grape); }
+.landing .plan h3 { margin: 0; font-size: 24px; }
+.landing .plan-plus h3 { color: var(--violet-deep); }
+.landing .plan-summary { margin: 6px 0 0; font-size: 16px; }
+.landing .plan-price { margin: 20px 0 0; font-family: var(--font-heading); font-weight: 600; font-size: 26px; line-height: 1.2; color: var(--ink); }
+.landing .plan-price-note { margin: 4px 0 0; font-size: 15px; color: var(--ink-faint); }
+
+.plan-features {
+  margin: 20px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--hairline);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.plan-features li::before { content: "✓ "; color: var(--mint); font-weight: 800; }
+.landing .pricing-trial { margin: 32px auto 0; max-width: 620px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.landing .pricing-note { margin: 8px auto 0; max-width: 620px; font-size: 14px; color: var(--ink-faint); }
+.pricing-actions { margin-top: 24px; display: flex; justify-content: center; }
+.pricing-actions .platform-stores, .pricing-actions .store-row { justify-content: center; }
+
 /* FAQ */
 .faq { max-width: 820px; margin: 0 auto; padding: 96px 24px; }
 .landing .faq h2 { margin-bottom: 32px; }
@@ -822,6 +867,18 @@ body:has(.landing) .site-footer { margin-top: 0; }
   .phone-feature img { border-radius: 28px; }
 
   .trust { padding: 48px 20px; }
+  .pricing { padding: 56px 20px 0; }
+  .landing .pricing h2 { text-align: left; }
+  .landing .pricing-lead { margin-left: 0; font-size: 17px; text-align: left; }
+  .plan-grid { margin-top: 24px; gap: 16px; grid-template-columns: 1fr; }
+  .plan { padding: 22px 20px 20px; border-radius: 20px; }
+  .landing .plan h3 { font-size: 21px; }
+  .landing .plan-price { margin-top: 14px; font-size: 22px; }
+  .plan-features { margin-top: 14px; padding-top: 14px; gap: 6px; font-size: 15px; }
+  .landing .pricing-trial { margin: 22px 0 0; font-size: 16px; text-align: left; }
+  .landing .pricing-note { margin-left: 0; text-align: left; }
+  .pricing-actions { justify-content: flex-start; }
+  .pricing-actions .platform-stores, .pricing-actions .store-row { justify-content: flex-start; }
   .faq { padding: 56px 20px; }
   .faq details { padding: 16px 18px; }
   .faq summary { font-size: 17px; }

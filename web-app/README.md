@@ -8,14 +8,14 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 |---|---|
 | `/` | Landing page (App Store **Marketing URL**), built from the design (see [Landing page](#landing-page)): hero "Finish the goal you keep putting off.", How it works, four feature rows with store screenshots, trust row, FAQ, closing call to action. |
 | `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
-| `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 8 names the web deletion page) |
-| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (11 December 2026, the day it went live; change it with every revision) |
+| `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 11 names the web deletion page, section 6 RevenueCat) |
+| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (change it with every revision, to the day it goes live; the plans revision says 26 December 2026, set it to the deploy day on merge) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
 | `/app-ads.txt` | AdMob seller declaration, a static file (see [app-ads.txt](#app-adstxt-admob)) |
 
 Every page has the shared header (`components/SiteHeader.tsx`: logo, How it
-works · Features · FAQ · "Get the app — free", a no-JS menu on phones) and
+works · Features · Plans · FAQ · "Get the app — free", a no-JS menu on phones) and
 footer (`components/SiteFooter.tsx`: Support · Privacy · Terms · Delete
 account · Cookie settings (only with a PostHog key) · © 2026 VV Software),
 both rendered by `app/layout.tsx`.
@@ -37,10 +37,28 @@ that `next/font` self-hosts.
 | Store badges, footer "Get the app" links, QR code, sticky install bar | `components/StoreCta.tsx`, `PlatformStores.tsx`, `StickyInstallBar.tsx`, `lib/qr.ts`, `public/badges/` |
 | Store links | `lib/stores.ts` |
 
-Facts follow `docs/store/play-listing.md`: free with a few small ads, no
-purchases, prices or AI, and no ratings, quotes or numbers we don't have
-(the design's rating strip and testimonials are left out until real ones
-exist, with permission).
+Facts (Cosmin, set qs-c0a91329): **two plans**. Free = one project and the
+full loop, with small ads (never on the timer). Perseveo Plus = unlimited
+projects, no ads, all home-screen widgets and the Pomodoro widget, from
+$2.99 / €2.99 a month or $29.99 / €29.99 a year (prices vary by country; the
+store shows the visitor's price), with a 2-week free trial on both Plus
+plans. No AI, and no ratings, quotes or numbers we don't have (the design's
+rating strip and testimonials are left out until real ones exist, with
+permission).
+
+### Plans section
+
+`components/Pricing.tsx` (`#plans`, linked as "Plans" in the header), between
+the trust row and the FAQ: Free and Plus cards (side by side on wide
+screens, stacked on phones), the trial line, the price note and the store
+badges, tracked as `store_link_clicked` with placement `pricing`. Copy and
+prices are `PLANS`, `PRICES`, `TRIAL_LINE` and `PRICE_NOTE` in
+`lib/landing.ts`; the JSON-LD `offers` (`appOffers()` in `lib/jsonld.ts`)
+reads the same `PRICES`: Free (0) and Plus monthly / yearly in USD and EUR.
+`/support` answers the Plus questions (what it includes, trial, cancel and
+manage, restore, what happens to extra projects), `/terms` section 6 covers
+subscriptions, and `/privacy` section 6 names RevenueCat. **Merging deploys
+this, so merge only once the subscriptions are live in both stores.**
 
 ### Store links (live)
 
