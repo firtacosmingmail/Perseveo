@@ -12,8 +12,12 @@ import '../../core/config/feature_flags.dart';
 import '../../core/utils/dates.dart';
 import '../../data/models/completion_log.dart';
 import '../../domain/providers.dart';
+import '../../core/analytics/analytics_providers.dart';
 import '../auth/auth_providers.dart';
+import '../entitlements/entitlements.dart';
 import '../focus/focus_providers.dart';
+import '../plus/plus_status.dart';
+import '../pomodoro/widget_events.dart';
 import '../projects/models/projects_data.dart';
 import '../projects/projects_providers.dart';
 import '../quotes/quotes_providers.dart';
@@ -48,6 +52,12 @@ final widgetBridgeProvider = Provider<WidgetBridge?>((ref) {
   // synced) all arrive through the projects data stream.
   ref.listen(projectsDataProvider, (_, _) => bridge.scheduleWrite());
   ref.listen(todayProvider, (_, _) => bridge.scheduleWrite());
+  // The Plus gate (docs/WIDGETS.md "Plus gate"): every entitlement change
+  // (purchase, renewal, expiry, end of trial, restore; sign-in and sign-out
+  // reach it through the auth state too) rewrites the snapshot, and a gate
+  // change redraws every widget.
+  ref.listen(plusControllerProvider, (_, _) => bridge.scheduleWrite());
+  ref.listen(plusOfferedProvider, (_, _) => bridge.scheduleWrite());
   final subs = [
     service.completionEvents.listen((_) => bridge.scheduleWrite()),
     service.habitChanges.listen((_) => bridge.scheduleWrite()),
@@ -104,6 +114,7 @@ class WidgetBridge {
     _day = dateKey(_now());
     _armMidnight();
     await applyQueue();
+    await drainEvents();
   }
 
   /// App resumed: roll the day over if needed, apply queued check-offs and
@@ -113,6 +124,18 @@ class WidgetBridge {
     _checkDayChange();
     _armMidnight();
     await applyQueue();
+    await drainEvents();
+  }
+
+  /// Sends the analytics the widgets recorded while the app was away
+  /// (Pomodoro started / finished, see `widget_events.dart`). Never throws.
+  Future<int> drainEvents() async {
+    if (_disposed) return 0;
+    return drainWidgetEvents(
+      store,
+      _ref.read(analyticsProvider),
+      now: _now(),
+    );
   }
 
   /// The background refresh task ran while the app is alive (it delegates
@@ -207,12 +230,20 @@ class WidgetBridge {
     if (!force && last != null && last.sameContentAs(snapshot)) return;
     _last = snapshot;
     await store.write(WidgetConstants.snapshotKey, snapshot.encode());
+    // The Plus gate changed (or a forced write, e.g. app start): redraw
+    // EVERY widget, so a widget already on the home screen switches to (or
+    // out of) its locked preview at once (Android updateWidget for each
+    // provider, iOS reloadTimelines for each kind).
+    if (force || last == null || !last.sameGateAs(snapshot)) {
+      await refreshAllWidgets(store);
+      return;
+    }
     // Refresh only the widgets whose part changed: a focus event redraws
     // the Focus widget, a check-off the habit and quote widgets.
-    if (force || last == null || !last.sameContentExceptFocusAs(snapshot)) {
+    if (!last.sameContentExceptFocusAs(snapshot)) {
       await store.refreshWidgets();
     }
-    if (force || last == null || !last.sameFocusAs(snapshot)) {
+    if (!last.sameFocusAs(snapshot)) {
       await store.refreshFocusWidget();
     }
   }
@@ -280,6 +311,8 @@ class WidgetBridge {
             ],
       focus: signedIn ? _buildFocus() : null,
       countdowns: signedIn ? _buildCountdowns() : const [],
+      plus: signedIn && _ref.read(plusControllerProvider).isPlus,
+      plusOffered: _ref.read(plusOfferedProvider),
       now: _now(),
     );
   }

@@ -481,7 +481,7 @@ users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 | `FF_MISSED_BLOCK` | `missedBlock` | on | The missed-block path ("Plans change" sheet) |
 | `FF_ONBOARDING` | `onboarding` | on | The guided setup (`/welcome`) |
 | `FF_GOAL_HABITS` | `goalHabits` | on | Habits linked to goals (docs/PROJECTS.md "Habits for a goal"; with it on, the app runs the one-off consistent actions → habits migration at start) |
-| `FF_PAYWALL` | `paywall` | off | Paywall and paid plans (not built; nothing reads it yet) |
+| `FF_PAYWALL` | `paywall` | off | Perseveo Plus ([docs/PLUS.md](docs/PLUS.md)): the free plan's one-project limit and the Plus entry points. Only applies in builds with a RevenueCat key. The release CI reads the repo variable `FF_PAYWALL` (unset = off) |
 | `FF_AI` | `ai` | off | AI breakdown and review (not built; nothing reads it yet) |
 | `FF_REWARDED_ADS` | `rewardedAds` | off | Opt-in rewarded ads that unlock a Plus feature for a day (see *Advertising* > *Rewarded ads and day passes*; no button uses it yet) |
 | `FF_ALL` | all of the above | off | Every flag on (an explicit `FF_X=false` still wins) |
@@ -496,8 +496,10 @@ flutter run --dart-define-from-file=env/local.json
 
 Code reads them through `featureFlagsProvider` (override it in tests, e.g.
 `featureFlagsProvider.overrideWithValue(FeatureFlags.all)`), or
-`FeatureFlags.current` where there is no `ref`. Never turn `FF_PAYWALL` or
-`FF_AI` on in a release build until the feature is finished.
+`FeatureFlags.current` where there is no `ref`. Never turn `FF_AI` on in a
+release build until the feature is finished, and turn `FF_PAYWALL` on (repo
+variable) only once the subscriptions exist in both stores (docs/PLUS.md
+"Setup checklist").
 
 **Session storage**: the session (access + refresh token) is kept with
 `flutter_secure_storage`: Keychain on iOS, Keystore-backed encrypted
@@ -838,10 +840,10 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
 **Who sees ads:** ads show only when `adsVisibleProvider` is true, that is
 when the account's `Entitlements.showAds` is true (free plan) **and** the
 build allows ads (`ADS_ENABLED` is not off). `AdSlot` renders nothing and
-`AdsBootstrap` skips consent/ATT otherwise. Today every account is on the
-free plan (`entitlementsProvider` in `lib/features/entitlements/`), so
-everyone sees ads exactly as before; paid plans (later, behind
-`FF_PAYWALL`) will hide them.
+`AdsBootstrap` skips consent/ATT otherwise. Perseveo Plus subscribers
+(RevenueCat entitlement `plus`, trial included; `entitlementsProvider` in
+`lib/features/entitlements/`, [docs/PLUS.md](docs/PLUS.md)) see no ads;
+everyone else sees them as before.
 
 `lib/features/ads/`: `AdService` (interface), `NoopAdService` (web, tests,
 `ADS_ENABLED=false`, desktop), `GoogleAdService` (consent + banners,
@@ -875,6 +877,18 @@ No button uses it yet: there is no Plus-only feature (the forecast #66 and
 the printable week #68 come later). Such a feature checks
 `plan != Plan.free || ref.read(dayPassStoreProvider).isUnlocked(key)` and,
 when locked and `rewardedDayPassProvider.available`, may offer the ad.
+
+## Perseveo Plus (subscriptions)
+
+Free = one active project, with ads. Plus = unlimited projects, no ads,
+every home-screen widget and the Pomodoro widget; monthly or yearly
+auto-renewable subscriptions with a 2-week free trial, through RevenueCat
+(`purchases_flutter`). Behind `FF_PAYWALL` (off by default) and only active
+in builds with `--dart-define=REVENUECAT_IOS_KEY` /
+`REVENUECAT_ANDROID_KEY`. The paywall is `/plus` (deep link
+`perseveo://plus`). Existing users who already have several projects keep
+them all. Plans, rules, code map and Cosmin's store / RevenueCat setup
+checklist: [docs/PLUS.md](docs/PLUS.md).
 
 ## Product analytics (PostHog)
 
@@ -1180,11 +1194,17 @@ widget snapshot's `quote` field (kept for format compatibility).
 
 ## Home-screen widgets
 
-Three widgets on iOS and Android: **Today's habits** (what the Today tab
+Four widgets on iOS and Android: **Today's habits** (what the Today tab
 lists: today's habits of the active goals plus the unlinked ones, with
 check-off), **Work split** (the week's blocks) and **Focus** (the running
 focus session's countdown, frozen while paused, or the next block; tap
-opens `/focus`). The **Daily quote** widget is retired: a placed one shows
+opens `/focus`), and the Plus **Pomodoro** widget (Start a 25 / 50 / 90 /
+custom-minute countdown right on the home screen, default 50; Stop / Reset;
+"Pomodoro done" notification; iOS 17+; tap opens `/pomodoro`). **Plus
+gate:** every widget shows a locked preview ("Unlock with Plus", opens
+`perseveo://plus`) only when the build can sell Plus (`FF_PAYWALL` on and
+purchases available) **and** the account is not on Plus; otherwise they
+render normally (docs/WIDGETS.md "Plus gate"). The **Daily quote** widget is retired: a placed one shows
 "This widget is retired" and opens the app; Android hides it from the
 picker, iOS lists it as "Daily quote (retired)". Release A summary:
 [docs/WIDGETS.md › Release A](docs/WIDGETS.md#release-a-implementation-plan-phase-4).
@@ -2161,6 +2181,8 @@ Never commit any of these files.
 | `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → *Users and Access* → *Integrations* → *App Store Connect API* → *Team Keys* → generate a key with the **App Manager** (or Admin) role. Copy its Key ID |
 | `ASC_ISSUER_ID` | The Issuer ID (a UUID) shown at the top of that page | Copy it from the page |
 | `ASC_PRIVATE_KEY_P8_BASE64` | The downloaded `AuthKey_<KEYID>.p8`, base64. Apple lets you download it **only once** | `base64 -i AuthKey_ABC123DEFG.p8 \| gh secret set ASC_PRIVATE_KEY_P8_BASE64` |
+| `REVENUECAT_IOS_KEY` | *Optional.* RevenueCat's **public** Apple API key (`appl_…`), passed to the iOS build as `--dart-define=REVENUECAT_IOS_KEY=…` ([docs/PLUS.md](docs/PLUS.md)) | RevenueCat → Project settings → API keys. `gh secret set REVENUECAT_IOS_KEY`. Not set: the build succeeds with no purchases (free plan, no project limit) |
+| `REVENUECAT_ANDROID_KEY` | *Optional.* RevenueCat's **public** Google API key (`goog_…`), passed to the Android build as `--dart-define=REVENUECAT_ANDROID_KEY=…` | Same page. `gh secret set REVENUECAT_ANDROID_KEY`. Not set: no purchases |
 | `POSTHOG_API_KEY` | *Optional.* The PostHog project API key (`phc_…`, EU project), passed to both release builds as `--dart-define=POSTHOG_API_KEY=…` ([Product analytics](#product-analytics-posthog)) | PostHog → Project settings → Project API key. `gh secret set POSTHOG_API_KEY`. If it is not set the builds still succeed, with analytics off (no-op) |
 
 The workflow reads each profile's name and UUID itself, and fails with a

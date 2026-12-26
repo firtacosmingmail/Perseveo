@@ -89,6 +89,31 @@ abstract final class AppRoutes {
         focusDateParam: ?date,
       }).toString();
 
+  /// The Perseveo Plus screen (docs/PLUS.md), full screen. Deep link
+  /// `perseveo://plus`. [plusFromParam] says where it was opened from
+  /// (analytics only).
+  static const plus = '/plus';
+  static const plusFromParam = 'from';
+  static const plusFromSettings = 'settings';
+  static const plusFromProjectLimit = 'project_limit';
+  static const plusFromWeekThree = 'week_three';
+  static const plusFromLink = 'link';
+
+  /// `/plus?from=<source>`.
+  static String plusFrom(String source) => '$plus?$plusFromParam=$source';
+
+  /// Query parameter of [plus]: the kind of locked home-screen widget that
+  /// was tapped (`perseveo://plus?widget=pomodoro`), for `widget_locked_tap`.
+  static const plusWidgetParam = 'widget';
+
+  /// `/plus?from=link&widget=<kind>` (a locked widget's tap).
+  static String plusFromWidget(String kind) =>
+      '${plusFrom(plusFromLink)}&$plusWidgetParam=${Uri.encodeQueryComponent(kind)}';
+
+  /// The Pomodoro widget's in-app view (docs/WIDGETS.md "Pomodoro widget"),
+  /// full screen. Deep link `perseveo://pomodoro`.
+  static const pomodoro = '/pomodoro';
+
   static String habitDetails(String id) => '/habits/$id';
   static String editHabit(String id) => '/habits/$id/edit';
 

@@ -29,9 +29,24 @@ abstract final class WidgetConstants {
   /// 2: the `focus` object (Focus widget) was added. 3: the focus
   /// session's work / break phases (`phased`, `phase`, `phaseEndsAt`,
   /// `phases`, …), backward compatible. 4: the `countdowns` list (days left
-  /// to each active goal's date), backward compatible. Readers accept any
-  /// version and ignore unknown fields.
-  static const snapshotSchemaVersion = 4;
+  /// to each active goal's date), backward compatible. 5: the plan
+  /// (`plus`, `plusOffered`) and the Plus gate `widgetsLocked`, backward
+  /// compatible (a missing `widgetsLocked` means NOT locked). Readers accept
+  /// any version and ignore unknown fields.
+  static const snapshotSchemaVersion = 5;
+
+  /// Key of the Pomodoro widget's timer: ONE JSON string
+  /// (`{"startedAtMs", "lengthSeconds", "finishedRecorded"}`, docs/WIDGETS.md
+  /// "Pomodoro widget"), or missing when no Pomodoro is running or done.
+  /// Written by the native widget (Start / Stop / Reset) AND by the app (Stop
+  /// in the in-app view): the one key both sides write.
+  static const pomodoroKey = 'hq_pomodoro_v1';
+
+  /// Key of the widget events waiting for analytics: a JSON list appended to
+  /// by the native widgets (`{"type": "pomodoro_started", "minutes": 50,
+  /// "at": ms}`, `{"type": "pomodoro_finished", "at": ms}`, epoch ms) and drained
+  /// by the app on its next start or resume (docs/ANALYTICS.md).
+  static const widgetEventsKey = 'hq_widget_events_v1';
 
   /// Key of the Work split widget snapshot: ONE JSON string (schema in
   /// `docs/WIDGETS.md`, "Work split widget"). Separate from [snapshotKey]
@@ -72,6 +87,12 @@ abstract final class WidgetConstants {
   static const androidFocusProvider =
       'ro.csm.perseveo.widgets.FocusWidgetReceiver';
 
+  /// The Pomodoro widget (Plus): its own timer state ([pomodoroKey]) and
+  /// the gate (`widgetsLocked` in [snapshotKey]). Refreshed when the gate
+  /// changes, on a forced write, and when the in-app view stops the timer.
+  static const androidPomodoroProvider =
+      'ro.csm.perseveo.widgets.PomodoroWidgetReceiver';
+
   /// The Work split widget (Today / Week / Month). Refreshed separately
   /// from [androidProviders] when the work split snapshot changes.
   static const androidWorkSplitProvider =
@@ -90,6 +111,32 @@ abstract final class WidgetConstants {
 
   /// WidgetKit `kind` of the Focus widget.
   static const iosFocusKind = 'FocusWidget';
+
+  /// WidgetKit `kind` of the Pomodoro widget.
+  static const iosPomodoroKind = 'PomodoroWidget';
+
+  // Plus gate --------------------------------------------------------------------
+
+  /// The widget kinds a locked widget names in its tap link
+  /// (`perseveo://plus?widget=<kind>`) and in `widget_locked_tap`.
+  static const kindTodayHabits = 'today_habits';
+  static const kindWorkSplit = 'work_split';
+  static const kindFocus = 'focus';
+  static const kindPomodoro = 'pomodoro';
+
+  static const widgetKinds = {
+    kindTodayHabits,
+    kindWorkSplit,
+    kindFocus,
+    kindPomodoro,
+  };
+
+  /// Query parameter of [plusUri] naming the locked widget that was tapped.
+  static const plusWidgetParam = 'widget';
+
+  /// The link a locked widget of [kind] opens.
+  static String lockedWidgetUri(String kind) =>
+      '$plusUri?$plusWidgetParam=$kind';
 
   // URIs -----------------------------------------------------------------------
 
@@ -140,8 +187,22 @@ abstract final class WidgetConstants {
   /// (`/focus`). Tapping the Focus widget sends it.
   static const focusHost = 'focus';
 
+  /// Host of the Perseveo Plus link: `perseveo://plus` opens the Plus
+  /// screen (`/plus`), e.g. from a locked home-screen widget.
+  static const plusHost = 'plus';
+
+  /// Opens the Perseveo Plus screen.
+  static const plusUri = 'perseveo://plus';
+
   /// Opens the focus timer screen.
   static const focusUri = 'perseveo://focus';
+
+  /// Host of the Pomodoro link: `perseveo://pomodoro` opens the in-app
+  /// Pomodoro view (`/pomodoro`), from the Pomodoro widget's body.
+  static const pomodoroHost = 'pomodoro';
+
+  /// Opens the in-app Pomodoro view.
+  static const pomodoroUri = 'perseveo://pomodoro';
 
   /// The calendar Work split link for [day] (`yyyy-MM-dd`).
   static String workSplitUri(String day) =>

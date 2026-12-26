@@ -298,7 +298,15 @@ jobs:
           ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
         # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
         # secret gives an empty value, which means no analytics (no-op).
-        run: flutter build appbundle --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+        # REVENUECAT_ANDROID_KEY: Perseveo Plus purchases (docs/PLUS.md). A
+        # missing secret means no purchases (everyone on the free plan,
+        # without the project limit). FF_PAYWALL (repo variable, default
+        # off) turns on the limit and the Plus offers.
+        run: >-
+          flutter build appbundle --release $DART_DEFINES
+          --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+          --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
+          --dart-define=FF_PAYWALL=${{ vars.FF_PAYWALL }}
 
       - name: Check the bundle is not debug-signed
         run: |
@@ -467,7 +475,13 @@ jobs:
       - name: Build IPA
         # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
         # secret gives an empty value, which means no analytics (no-op).
-        run: flutter build ipa --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }} --export-options-plist=ios/ExportOptions.plist
+        # REVENUECAT_IOS_KEY / FF_PAYWALL: as in the Android build.
+        run: >-
+          flutter build ipa --release $DART_DEFINES
+          --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+          --dart-define=REVENUECAT_IOS_KEY=${{ secrets.REVENUECAT_IOS_KEY }}
+          --dart-define=FF_PAYWALL=${{ vars.FF_PAYWALL }}
+          --export-options-plist=ios/ExportOptions.plist
 
       - name: Upload to TestFlight
         env:

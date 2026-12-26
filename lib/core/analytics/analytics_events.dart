@@ -27,7 +27,35 @@ abstract final class AnalyticsEvents {
   static const freshStartTaken = 'fresh_start_taken';
   static const reminderOpened = 'reminder_opened';
   static const notificationsListOpened = 'notifications_list_opened';
+  static const paywallShown = 'paywall_shown';
+  static const purchaseStarted = 'purchase_started';
+  static const purchaseCompleted = 'purchase_completed';
+  static const purchaseCancelled = 'purchase_cancelled';
+  static const purchaseFailed = 'purchase_failed';
+  static const restoreCompleted = 'restore_completed';
+  static const widgetLockedTap = 'widget_locked_tap';
+  static const pomodoroWidgetStarted = 'pomodoro_widget_started';
+  static const pomodoroWidgetFinished = 'pomodoro_widget_finished';
 }
+
+/// Where the Plus screen was opened from (`paywall_shown`).
+enum PaywallSource {
+  /// Settings › Perseveo Plus.
+  settings,
+
+  /// Creating or unarchiving a second active project on the free plan.
+  projectLimit,
+
+  /// The one-time offer after three weeks of kept blocks.
+  weekThree,
+
+  /// `perseveo://plus` (e.g. a locked home-screen widget) or any other
+  /// link to `/plus`.
+  link,
+}
+
+/// Which Plus package (`purchase_*`): `monthly` or `annual`.
+enum PlusPackageKind { monthly, annual }
 
 /// Which notification was opened (`reminder_opened`).
 enum ReminderOpenedKind {
@@ -278,7 +306,62 @@ extension AnalyticsEventsX on Analytics {
         'unread': unread.clamp(0, 20),
         'total': total.clamp(0, 100),
       });
+
+  /// The Plus screen opened. [source]: `settings`, `project_limit`,
+  /// `week_three` or `link`.
+  void paywallShown(PaywallSource source) =>
+      capture(AnalyticsEvents.paywallShown, {'source': _snake(source.name)});
+
+  /// The store sheet was opened for [package]. No prices are sent.
+  void purchaseStarted(PlusPackageKind package) =>
+      capture(AnalyticsEvents.purchaseStarted, {'package': package.name});
+
+  /// Bought; [trial]: the purchase started the free trial.
+  void purchaseCompleted(PlusPackageKind package, {required bool trial}) =>
+      capture(AnalyticsEvents.purchaseCompleted, {
+        'package': package.name,
+        'trial': trial ? 'yes' : 'no',
+      });
+
+  void purchaseCancelled(PlusPackageKind package) =>
+      capture(AnalyticsEvents.purchaseCancelled, {'package': package.name});
+
+  /// [code]: a fixed snake_case error code of the store / RevenueCat
+  /// (`network_error`, `store_problem_error`...), never a message.
+  void purchaseFailed(PlusPackageKind package, {required String code}) =>
+      capture(AnalyticsEvents.purchaseFailed, {
+        'package': package.name,
+        'code': _snake(code),
+      });
+
+  /// Restore finished; [plus]: Plus is active afterwards.
+  void restoreCompleted({required bool plus}) =>
+      capture(AnalyticsEvents.restoreCompleted, {'plus': plus ? 'yes' : 'no'});
+
+  /// A locked home-screen widget was tapped (it opened `/plus`). [widget]:
+  /// `today_habits`, `work_split`, `focus` or `pomodoro` (any other value
+  /// is dropped).
+  void widgetLockedTap(String widget) {
+    if (!_widgetKinds.contains(widget)) return;
+    capture(AnalyticsEvents.widgetLockedTap, {'widget': widget});
+  }
+
+  /// The Pomodoro widget's Start was pressed ([minutes]: its length). Sent
+  /// by the app on its next start or resume (the widget records it).
+  void pomodoroWidgetStarted({required int minutes}) => capture(
+    AnalyticsEvents.pomodoroWidgetStarted,
+    {'minutes': minutes},
+  );
+
+  /// A Pomodoro started on the widget ran to its end (sent on the next app
+  /// start or resume, or when the in-app view sees it done).
+  void pomodoroWidgetFinished() =>
+      capture(AnalyticsEvents.pomodoroWidgetFinished);
 }
+
+/// The widget kinds `widget_locked_tap` accepts (the same values as
+/// `WidgetConstants.widgetKinds`).
+const _widgetKinds = {'today_habits', 'work_split', 'focus', 'pomodoro'};
 
 /// `letGo` → `let_go`.
 String _snake(String camel) => camel.replaceAllMapped(

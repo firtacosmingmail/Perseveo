@@ -31,6 +31,28 @@ import home_widget
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     registerFocusDndChannel(engineBridge.pluginRegistry)
+    registerPomodoroChannel(engineBridge.pluginRegistry)
+  }
+
+  /// The in-app Pomodoro view's Stop (lib/features/pomodoro/pomodoro_service.dart):
+  /// the app clears the shared state itself; here the widget's pending (or
+  /// delivered) "Pomodoro done" notification is removed. Same identifier as
+  /// PomodoroWidget.swift (`perseveo.pomodoro`).
+  private func registerPomodoroChannel(_ registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "PerseveoPomodoro") else { return }
+    let channel = FlutterMethodChannel(
+      name: "ro.csm.perseveo/pomodoro", binaryMessenger: registrar.messenger())
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "cancel":
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ["perseveo.pomodoro"])
+        center.removeDeliveredNotifications(withIdentifiers: ["perseveo.pomodoro"])
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 
   /// "Silence my phone during focus" (lib/features/focus/silence/focus_dnd.dart):

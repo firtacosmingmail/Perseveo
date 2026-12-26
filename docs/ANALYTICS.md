@@ -27,7 +27,7 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 
 | Event | Properties | Sent when |
 |---|---|---|
-| `$screen` | `$screen_name`: one of `today`, `week`, `projects`, `project`, `goal`, `goal_new`, `habits`, `habit`, `habit_new`, `habit_edit`, `focus`, `profile`, `settings`, `reminder_check`, `welcome`, `login`, `quotes`, `saved_quotes` | The router shows another screen (tab switches and pushed pages included; the same screen twice in a row counts once) |
+| `$screen` | `$screen_name`: one of `today`, `week`, `projects`, `project`, `goal`, `goal_new`, `habits`, `habit`, `habit_new`, `habit_edit`, `focus`, `profile`, `settings`, `reminder_check`, `welcome`, `plus`, `pomodoro`, `login`, `quotes`, `saved_quotes` | The router shows another screen (tab switches and pushed pages included; the same screen twice in a row counts once) |
 | `sign_up` | `method`: `email` | An account is created (also when the email still needs confirming) |
 | `sign_in` | `method`: `email` / `google` / `apple` | A sign-in succeeds (not the silent re-login after a password change). Google/Apple sign-ups count as `sign_in` (the server does not say whether the account is new) |
 | `sign_out` | none | The user logs out (then `reset()`) |
@@ -53,10 +53,34 @@ The website (`web-app/`) has its own setup; see `web-app/README.md`.
 | `progress_view_opened` | `where`: `today` / `goal` / `widget_tap` | A goal's screen opens (its progress card: countdown, sessions done, hours bank; docs/PROJECTS.md "Progress toward the date"), once per opening of an existing goal: `today` from a goal's card in "Toward the date" on the Today tab, `widget_tap` from the Focus widget's countdown line (`perseveo://projects/<id>/goals/<id>`), `goal` any other way (Goals tab, project screen). Seeing the Today tab itself is the `$screen` `today`. No goal id or title. |
 | `reminder_opened` | `platform`: `ios` / `android`; `kind`: `lead` / `start` / `deadline` / `plan_task` / `project_unknown` / `habit` / `test` / `block_done` / `phase`; `action`: `tap` / `start_focus`; `minutes_from_block_start`: number, rounded, negative before the start (only for `lead` / `start`, and only when the payload carries the start) | A notification is opened, by a plain tap or its "Start focus" action. This includes the tap that launched the app from a cold start (`getNotificationAppLaunchDetails`), which counts once per app run. Sent from the one tap handler (`NotificationTapHub` observer → `ReminderOpenedTracker`) whether or not the focus timer flag is on. `project_unknown` is a Projects reminder scheduled by an older version (`project:<id>`, could be a lead, deadline or plan task); an old three-part payload counts as `start` without minutes. A launch tap that arrives before consent is applied is held for up to 2 minutes: it is sent if sending turns on, and dropped if consent ends up off. No ids, titles or dates. |
 | `notifications_list_opened` | `unread`: number (capped at 20); `total`: number (capped at 100) | The notifications list (`/notifications`) is opened from the Today bell (docs/NOTIFICATIONS.md "Notifications list"). Counts only: no titles, payloads, ids or dates. Tapping the single "While you were away" banner counts as `reminder_opened` (`action` `tap`), like tapping the notification; tapping a row in the list sends nothing extra. |
+| `paywall_shown` | `source`: `settings` / `project_limit` / `week_three` / `link` | The Perseveo Plus screen (`/plus`, docs/PLUS.md) opens: from Settings › Perseveo Plus, from the free plan's second-project block, from the one-time week-three offer, or from `perseveo://plus` / any other link (e.g. a locked widget). |
+| `purchase_started` | `package`: `monthly` / `annual` | The store's purchase sheet is opened for that package. No price, currency or product id. |
+| `purchase_completed` | `package`; `trial`: `yes` / `no` | The purchase went through (`trial` yes when it started the free trial). |
+| `purchase_cancelled` | `package` | The user closed the store sheet. |
+| `purchase_failed` | `package`; `code`: a fixed snake_case RevenueCat / store error code (e.g. `network_error`, `store_problem_error`, `payment_pending_error`, `not_available`) | The purchase failed. Never the error message. |
+| `restore_completed` | `plus`: `yes` / `no` | "Restore purchases" finished (`plus` yes when Plus is active afterwards). A failed restore sends nothing. |
+| `widget_locked_tap` | `widget`: `today_habits` / `work_split` / `focus` / `pomodoro` | A locked home-screen widget (docs/WIDGETS.md "Plus gate") was tapped: its link `perseveo://plus?widget=<kind>` opened `/plus`. Sent by the app when the Plus screen opens from that link, right before `paywall_shown {source: link}`. Unknown kinds send nothing. |
+| `pomodoro_widget_started` | `minutes`: the Pomodoro's length | Start was pressed on the Pomodoro widget. **Recorded by the widget** in the shared storage (`hq_widget_events_v1`) and sent by the app on its next start or resume, so the event time is the send time, not the tap time. |
+| `pomodoro_widget_finished` | none | A Pomodoro started on the widget ran to its end (not when stopped early). Recorded by the Android end alarm, or by a native Stop / Reset / new Start over a done timer, and sent on the next app start or resume; or sent directly by the app when it notices a done, uncounted timer (next start / resume, the in-app view reaching 0, the in-app Reset). Counted once per timer (`finishedRecorded`). |
 | `$exception` | PostHog's exception properties; `fatal`: `yes` / `no` | An uncaught Flutter/Dart error, or a native crash (Android exceptions, iOS signals; sent on the next launch) |
 | `Application Opened` / `Application Backgrounded` / `Application Installed` / `Application Updated` | PostHog's defaults | App lifecycle (iOS/Android SDKs) |
 
 Focus sessions that arrive from another device (sync) are not counted again.
+
+**Widget events: what is feasible.** A home-screen widget has no PostHog
+SDK and no consent state, and on iOS no code runs when a timer ends (only
+the scheduled notification). So the widgets never send anything: the
+Pomodoro widget appends `{type, minutes, at}` to a small list in the shared
+widget storage (at most 50 kept), and the app sends it through the normal
+`Analytics` interface (so the consent gate applies) when it next starts or
+resumes (`drainWidgetEvents`, `lib/features/pomodoro/widget_events.dart`),
+then clears it. The events carry the send time, not the tap time; a user
+who never opens the app again sends nothing. A locked widget's tap opens
+the app, so `widget_locked_tap` is sent at once.
+
+Plus events never carry a price, a currency, a product or transaction id, or
+any text: the subscription itself is known to RevenueCat (docs/PLUS.md), not
+to PostHog.
 
 ### Insight: reminders opened at block start, by phone type (#57)
 

@@ -21,6 +21,7 @@ across other companies' apps/sites (needs the ATT prompt, which the app shows).
 | Usage Data → **Product Interaction** | App Functionality (our sync); **Analytics (PostHog)**; Third-Party Advertising, Analytics (AdMob) | **Yes** for our data and PostHog; No for AdMob | No for our data and PostHog; **Yes** for AdMob | Check-ins, attended marks, **focus sessions** (start, planned end, pauses, work / break lengths, skipped breaks, end, outcome), **session overrides** (moved / 10 minutes / let go), **bad-day kit memory** (suggestions already shown, the check-in answer, fresh-start days; `plan_prompts`), internal game state (not shown in Release A), quote loves (ours); **app interactions sent to PostHog EU** (screens viewed, product events such as sign-in, project/goal/habit created, focus started/finished, plan exported; linked to the Supabase user id, no free text, no email; docs/ANALYTICS.md); app launches/taps (AdMob) |
 | Usage Data → **Advertising Data** | Third-Party Advertising | No | **Yes** | Ads seen / tapped, AdMob SDK |
 | Location → **Coarse Location** | Third-Party Advertising, Analytics | No | **Yes** | Derived from IP by AdMob |
+| Purchases → **Purchase History** | App Functionality | **Yes** | No | **Perseveo Plus** (docs/PLUS.md): RevenueCat (our processor) receives the App Store subscription receipts / transactions and keeps the subscription status, linked to the RevenueCat app user id = the Supabase user id. No email, no name, no payment card data (Apple handles payment). Active only in builds with the `REVENUECAT_IOS_KEY` secret |
 | Diagnostics → **Crash Data**, **Performance Data**, **Other Diagnostic Data** | Analytics, Third-Party Advertising (AdMob); **App Functionality, Analytics (PostHog)** | No for AdMob; **Yes** for PostHog | No | AdMob SDK; **PostHog error tracking** (Flutter/Dart errors and native crashes, app version, device model/OS), linked to the user id |
 
 App Store Connect asks per data type; when one type has both "ours" and
@@ -40,8 +41,7 @@ when the first build with the key ships.**
 
 **Not collected**: health & fitness, financial info, precise location,
 sensitive info, contacts, emails or text messages, photos/videos, audio,
-gameplay content, customer support, browsing/search history, purchases
-(Release A has no in-app purchases). Reminders and the focus timer's
+gameplay content, customer support, browsing/search history. Reminders and the focus timer's
 "Block done" notification (local notifications), widgets (App Group
 storage), the onboarding draft and *Export my plan* (built on the device,
 handed to the share sheet) stay on the device.
@@ -71,6 +71,15 @@ The resulting label will show three sections: **Data Used to Track You**
 **Data Linked to You** (Contact Info, User Content, Identifiers, Usage Data,
 and Diagnostics once PostHog ships), **Data Not Linked to You**
 (Diagnostics, only until PostHog ships; then this section disappears).
+
+**Perseveo Plus (RevenueCat)** arrives with the Plus PR (#61) and is active
+only in builds made with the `REVENUECAT_IOS_KEY` secret. Before the first
+such build ships, add **Purchases → Purchase History** (App Functionality,
+linked: Yes, tracking: No) in App Store Connect. RevenueCat is configured to
+collect device identifiers only when set by hand (`manualOnly`; the app sets
+none), and never receives an email or a name. RevenueCat ships its own
+privacy manifest. The label then gains *Purchases* under **Data Linked to
+You**.
 
 ## Related Info.plist / privacy manifest facts
 

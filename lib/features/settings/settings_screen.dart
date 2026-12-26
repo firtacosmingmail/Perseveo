@@ -14,6 +14,7 @@ import '../notifications/reminder_check/reminder_check_providers.dart';
 import '../notifications/scheduler/notification_scheduler.dart';
 import '../projects/notifications/project_notification_settings.dart';
 import '../projects/notifications/project_notifications_providers.dart';
+import '../plus/ui/plus_settings_section.dart';
 import 'privacy_screen.dart';
 
 /// App settings (reached from Profile): the Projects notification toggles,
@@ -109,6 +110,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // Buy or manage Perseveo Plus any time (docs/PLUS.md).
+          const PlusSettingsSection(),
           Text('Project notifications', style: theme.textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
