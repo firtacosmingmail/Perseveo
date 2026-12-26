@@ -17,7 +17,6 @@ import 'package:habit_quest/features/plus/plus_status.dart';
 import 'package:habit_quest/features/plus/purchases_service.dart';
 import 'package:habit_quest/features/projects/data/project_repository.dart';
 import 'package:habit_quest/features/projects/projects_providers.dart';
-import 'package:habit_quest/features/quotes/quotes_providers.dart';
 import 'package:habit_quest/features/widgets_bridge/widget_bridge.dart';
 import 'package:habit_quest/features/widgets_bridge/widget_constants.dart';
 import 'package:habit_quest/features/widgets_bridge/widget_snapshot.dart';
@@ -91,8 +90,10 @@ void main() {
     });
 
     test('Plus → unlocked; flag off → unlocked', () {
-      expect(build(signedIn: true, plus: true, plusOffered: true).isLocked,
-          isFalse);
+      expect(
+        build(signedIn: true, plus: true, plusOffered: true).isLocked,
+        isFalse,
+      );
       expect(build(signedIn: true).isLocked, isFalse);
     });
 
@@ -100,8 +101,10 @@ void main() {
       expect(build(signedIn: false, plusOffered: true).isLocked, isTrue);
       expect(build(signedIn: false).isLocked, isFalse);
       // "plus" never survives a sign-out.
-      expect(build(signedIn: false, plus: true, plusOffered: true).plus,
-          isFalse);
+      expect(
+        build(signedIn: false, plus: true, plusOffered: true).plus,
+        isFalse,
+      );
     });
 
     test('a widget check-off or roll-over keeps the gate', () {

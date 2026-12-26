@@ -40,13 +40,19 @@ void main() {
       expect(t.remainingAt(_start), const Duration(minutes: 50));
       final later = _start.add(const Duration(minutes: 12, seconds: 30));
       expect(formatPomodoro(t.remainingAt(later)), '37:30');
-      expect(t.statusAt(_start.add(const Duration(minutes: 50))),
-          PomodoroStatus.done);
-      expect(t.remainingAt(_start.add(const Duration(hours: 2))),
-          Duration.zero);
+      expect(
+        t.statusAt(_start.add(const Duration(minutes: 50))),
+        PomodoroStatus.done,
+      );
+      expect(
+        t.remainingAt(_start.add(const Duration(hours: 2))),
+        Duration.zero,
+      );
       // Clock moved back: never more than the length.
-      expect(t.remainingAt(_start.subtract(const Duration(hours: 1))),
-          const Duration(minutes: 50));
+      expect(
+        t.remainingAt(_start.subtract(const Duration(hours: 1))),
+        const Duration(minutes: 50),
+      );
       expect(formatPomodoro(const Duration(minutes: 90)), '1:30:00');
     });
 
@@ -94,8 +100,9 @@ void main() {
       await drainWidgetEvents(store, analytics, now: after);
       expect(analytics.names, ['pomodoro_widget_finished']);
       expect(
-        PomodoroTimer.tryDecode(store.data[WidgetConstants.pomodoroKey])!
-            .finishedRecorded,
+        PomodoroTimer.tryDecode(
+          store.data[WidgetConstants.pomodoroKey],
+        )!.finishedRecorded,
         isTrue,
       );
     });
@@ -161,8 +168,9 @@ void main() {
       expect(find.byKey(const ValueKey('pomodoro-idle')), findsOneWidget);
     });
 
-    testWidgets('shows the widget\'s running countdown with a fake clock',
-        (tester) async {
+    testWidgets('shows the widget\'s running countdown with a fake clock', (
+      tester,
+    ) async {
       store = MemoryWidgetStore({
         WidgetConstants.pomodoroKey: _timer().encode(),
       });

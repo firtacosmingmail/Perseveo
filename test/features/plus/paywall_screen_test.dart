@@ -39,6 +39,7 @@ Future<_Harness> _pump(
   ThemeData? theme,
   Size size = const Size(400, 1400),
   bool settle = true,
+  String? lockedWidget,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -72,7 +73,7 @@ Future<_Harness> _pump(
       container: container,
       child: MaterialApp(
         theme: theme ?? AppTheme.light,
-        home: PaywallScreen(source: source),
+        home: PaywallScreen(source: source, lockedWidget: lockedWidget),
       ),
     ),
   );
@@ -161,6 +162,22 @@ void main() {
   testWidgets('paywall_shown with its source', (tester) async {
     final h = await _pump(tester, source: PaywallSource.projectLimit);
     expect(h.analytics.log, contains('paywall_shown {source: project_limit}'));
+  });
+
+  testWidgets('a locked widget\'s tap: widget_locked_tap with its kind', (
+    tester,
+  ) async {
+    final h = await _pump(
+      tester,
+      source: PaywallSource.link,
+      lockedWidget: 'pomodoro',
+    );
+    expect(h.analytics.log, [
+      'widget_locked_tap {widget: pomodoro}',
+      'paywall_shown {source: link}',
+    ]);
+    final plain = await _pump(tester);
+    expect(plain.analytics.names, isNot(contains('widget_locked_tap')));
   });
 
   testWidgets('purchase (yearly preselected): completed, Plus at once', (
