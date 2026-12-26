@@ -14,7 +14,7 @@ const DELETION_MAIL = "mailto:vvsoftware2022@gmail.com?subject=Perseveo%20accoun
 /*
   Ported from confirm-pages/privacy.html (live at csmf.ro/perseveo/privacy;
   a copy lives in the csmf.ro repo: apps/web/public/perseveo/privacy.html).
-  Same text, except section 10, which adds the web deletion page, and the
+  Same text, except section 11, which adds the web deletion page, and the
   website analytics section. Edit all copies together until csmf.ro redirects here.
 */
 export default function PrivacyPage() {
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
-        <p className="updated">Perseveo · effective 16 December 2026</p>
+        <p className="updated">Perseveo · effective 26 December 2026</p>
 
         <p>
           Perseveo (“the app”) helps you finish a goal: you plan it, book time
@@ -48,11 +48,17 @@ export default function PrivacyPage() {
             plan or your answers with anyone, advertisers included.
           </li>
           <li>
-            The free version of the iOS and Android apps shows{" "}
+            The Free plan of the iOS and Android apps shows{" "}
             <strong>Google AdMob</strong> banners. Google may use device
             identifiers for ads, <strong>only as your consent choices
-            allow</strong>; you can turn ad tracking off (section 4). The web
-            version has no ads.
+            allow</strong>; you can turn ad tracking off (section 4). Perseveo
+            Plus and the web version have no ads.
+          </li>
+          <li>
+            If you subscribe to <strong>Perseveo Plus</strong>, the App Store
+            or Google Play handles the payment. <strong>RevenueCat</strong>{" "}
+            keeps the status of your purchase, linked to your account id; we
+            never receive your payment card details (section 6).
           </li>
           <li>
             Perseveo <strong>does not access your calendar</strong>: it does
@@ -206,8 +212,8 @@ export default function PrivacyPage() {
 
         <h2 id="ads">4. Ads (iOS and Android): what they track and how to turn it off</h2>
         <p>
-          The free version of Perseveo shows a few small banner ads from{" "}
-          <strong>Google AdMob</strong>. Ads appear only between the habits on
+          The Free plan of Perseveo shows a few small banner ads from{" "}
+          <strong>Google AdMob</strong>; Perseveo Plus shows none. Ads appear only between the habits on
           the Today screen and on a habit&apos;s detail screen; never in the
           guided setup, the focus timer, your goals or your week. The web
           version has no ads.
@@ -310,9 +316,11 @@ export default function PrivacyPage() {
             which method), finishing the guided setup, creating a project,
             goal, time block or habit, starting, finishing or stopping a focus
             session (with its length and whether it counted as attended), your
-            choice when a block passes without you, exporting your plan, and
-            deleting your account, with a few fixed details such as counts and
-            lengths;
+            choice when a block passes without you, exporting your plan,
+            seeing the Perseveo Plus offer and starting, finishing, cancelling
+            or restoring a purchase (with the plan and whether it is a trial,
+            never the price), and deleting your account, with a few fixed
+            details such as counts and lengths;
           </li>
           <li>
             <strong>crash and error reports</strong> (the error, where in the
@@ -341,7 +349,45 @@ export default function PrivacyPage() {
           when it is off, nothing is sent.
         </p>
 
-        <h2>6. Reminders and notifications</h2>
+        <h2 id="purchases">6. Perseveo Plus purchases (RevenueCat)</h2>
+        <p>
+          Perseveo Plus is a subscription bought through the{" "}
+          <strong>App Store</strong> or <strong>Google Play</strong>. The store
+          handles the payment: we never receive or store your payment card
+          details, and Apple and Google process your purchase under their own
+          privacy policies.
+        </p>
+        <p>
+          To know whether your account has Plus (on every device you sign in
+          to), the app uses <strong>RevenueCat</strong>, which acts as our
+          data processor. It receives:
+        </p>
+        <ul>
+          <li>
+            your <strong>account id</strong> (the same random identifier as
+            above), never your email address or name;
+          </li>
+          <li>
+            the store&apos;s <strong>purchase records</strong> for Perseveo:
+            which plan, when it was bought, renewed, cancelled or refunded,
+            whether it is in a free trial, when it expires, the store country
+            and the price and currency charged;
+          </li>
+          <li>
+            technical details such as the app version, your platform and your
+            IP address, used to run the service.
+          </li>
+        </ul>
+        <p>
+          We use this only to unlock Plus for you, restore it on a new phone
+          and understand how many people subscribe. It is not used for
+          advertising and not sold. If you never subscribe, the app only asks
+          RevenueCat whether your account has Plus. Legal basis: providing the
+          service you bought (contract). RevenueCat&apos;s privacy policy:{" "}
+          <a href="https://www.revenuecat.com/privacy">revenuecat.com/privacy</a>.
+        </p>
+
+        <h2>7. Reminders and notifications</h2>
         <p>
           All reminders are <strong>local notifications</strong> scheduled on
           your device: 15 minutes before a time block and at its start (with a
@@ -354,7 +400,7 @@ export default function PrivacyPage() {
           off in Settings, or turn notifications off in your device settings.
         </p>
 
-        <h2>7. Home-screen widgets</h2>
+        <h2>8. Home-screen widgets</h2>
         <p>
           The widgets show today&apos;s habits, your week&apos;s time blocks
           and the focus timer (the running session or your next block). The
@@ -409,7 +455,7 @@ export default function PrivacyPage() {
           <a href="https://posthog.com/privacy">posthog.com/privacy</a>.
         </p>
 
-        <h2 id="calendar">8. Your calendar</h2>
+        <h2 id="calendar">9. Your calendar</h2>
         <p>
           Perseveo <strong>does not access your device calendar</strong> (or
           any online calendar). It does not ask for calendar permission and
@@ -422,7 +468,7 @@ export default function PrivacyPage() {
           written, and we will update this policy first.
         </p>
 
-        <h2>9. What we don&apos;t do</h2>
+        <h2>10. What we don&apos;t do</h2>
         <ul>
           <li>We don&apos;t sell or rent your personal data.</li>
           <li>
@@ -436,7 +482,7 @@ export default function PrivacyPage() {
           </li>
         </ul>
 
-        <h2 id="delete-account">10. How long we keep data, and deleting your account</h2>
+        <h2 id="delete-account">11. How long we keep data, and deleting your account</h2>
         <p>
           We keep your account and synced data for as long as you have an
           account. You can delete your account at any time:
@@ -463,7 +509,12 @@ export default function PrivacyPage() {
           the app also deletes its setup answers. Analytics events already sent
           to PostHog are kept for a limited time (at most the retention of our
           PostHog plan) and are no longer linked to a live account; ask us by
-          email to delete them sooner.
+          email to delete them sooner. Purchase records at RevenueCat are no
+          longer linked to a live account either; ask us by email and we will
+          delete them there too. Apple and Google keep their own purchase
+          history under their policies. Deleting your account does not cancel
+          a Perseveo Plus subscription: cancel it in the App Store or Google
+          Play.
         </p>
         <p>
           If you can&apos;t use the app or the web page (for example, the
@@ -474,7 +525,7 @@ export default function PrivacyPage() {
           period after deletion.
         </p>
 
-        <h2>11. Your rights</h2>
+        <h2>12. Your rights</h2>
         <p>
           Depending on where you live (for example under the GDPR in the EU/UK
           or US state laws such as the CCPA), you may have the right to access,
@@ -487,8 +538,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           Legal bases (GDPR): running the app and syncing your account is
-          necessary to provide the service you asked for (contract);
-          personalised ads rely on your consent, which you can withdraw; usage
+          necessary to provide the service you asked for (contract), and so
+          is checking your Perseveo Plus purchase with RevenueCat; personalised ads rely on your consent, which you can withdraw; usage
           analytics and crash reports rely on your consent in the EEA and UK
           (withdraw it in Settings) and elsewhere on our legitimate interest in
           improving the app, which you can object to with the same switch;
@@ -496,7 +547,7 @@ export default function PrivacyPage() {
           safe.
         </p>
 
-        <h2>12. Children</h2>
+        <h2>13. Children</h2>
         <p>
           Perseveo is not directed at children under 13 (or the minimum age in
           your country), and we do not knowingly collect their data. If you
@@ -504,13 +555,13 @@ export default function PrivacyPage() {
           it.
         </p>
 
-        <h2>13. Changes to this policy</h2>
+        <h2>14. Changes to this policy</h2>
         <p>
           If we change this policy, we will update this page and its effective
           date. For significant changes we will also tell you in the app.
         </p>
 
-        <h2>14. Who we are</h2>
+        <h2>15. Who we are</h2>
         <p>
           VV Software, Romania.
           <br />
