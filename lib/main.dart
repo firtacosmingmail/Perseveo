@@ -38,6 +38,9 @@ import 'features/projects/data/missed_block_prompt_store.dart';
 import 'features/projects/data/projects_storage_migration.dart';
 import 'features/projects/notifications/project_notification_settings.dart';
 import 'features/projects/notifications/project_notifications_providers.dart';
+import 'features/plus/plus_bootstrap.dart';
+import 'features/plus/plus_status.dart';
+import 'features/plus/week_three_offer.dart';
 import 'features/projects/projects_providers.dart';
 import 'features/quotes/quotes_providers.dart';
 import 'features/sync/sync_bootstrap.dart';
@@ -127,6 +130,15 @@ Future<void> main() async {
   final dayPasses = DayPassStore(
     await HiveStringStore.open(DayPassStore.boxName),
   );
+  // Perseveo Plus (docs/PLUS.md): the last known plan per account, so an
+  // offline start keeps a subscriber on Plus, and whether the week-three
+  // offer was shown (device-local, never synced).
+  final plusCache = PlusStatusCache(
+    await HiveStringStore.open(PlusStatusCache.boxName),
+  );
+  final weekThreeOffer = WeekThreeOfferStore(
+    await HiveStringStore.open(WeekThreeOfferStore.boxName),
+  );
 
   runApp(
     ProviderScope(
@@ -149,6 +161,8 @@ Future<void> main() async {
         analyticsProvider.overrideWithValue(analytics),
         analyticsConsentStoreProvider.overrideWithValue(analyticsConsent),
         dayPassStoreProvider.overrideWithValue(dayPasses),
+        plusStatusCacheProvider.overrideWithValue(plusCache),
+        weekThreeOfferStoreProvider.overrideWithValue(weekThreeOffer),
       ],
       // Home-screen widgets: snapshot writer + queued widget check-offs
       // (no-op on web; see docs/WIDGETS.md).
@@ -156,9 +170,13 @@ Future<void> main() async {
         child: NotificationsBootstrap(
           child: SyncBootstrap(
             child: GoalHabitsBootstrap(
-              // Analytics consent follows the ad consent (UMP) form.
-              child: AdsBootstrap(
-                child: AnalyticsBootstrap(child: HabitQuestApp()),
+              // RevenueCat follows the signed-in account (docs/PLUS.md);
+              // before the ads, so a subscriber's cached plan is known.
+              child: PlusBootstrap(
+                // Analytics consent follows the ad consent (UMP) form.
+                child: AdsBootstrap(
+                  child: AnalyticsBootstrap(child: HabitQuestApp()),
+                ),
               ),
             ),
           ),

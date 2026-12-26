@@ -50,6 +50,27 @@ Perseveo is free. The free version shows a few small, clearly labelled banner ad
 
 3. Replace the "🔒 PRIVACY" block with the iOS privacy paragraph below.
 
+## With Perseveo Plus (use once the subscriptions are live)
+
+Perseveo Plus (docs/PLUS.md) ships behind `FF_PAYWALL`. **Until the
+subscriptions are approved and the flag is on, keep the description above**
+(and the "no purchase in this version" review note). Then:
+
+1. Replace the description's last "Perseveo is free…" paragraph with the
+   text below. Apple requires the auto-renewal terms and working Terms of
+   Use (EULA) and Privacy Policy links in the metadata (Guideline 3.1.2).
+2. Review notes: replace "there is no purchase in this version" with:
+   `Perseveo Plus is an auto-renewable subscription (monthly / yearly, 2-week
+   free trial) that unlocks unlimited projects, no ads and every home-screen
+   widget. Open it from Profile → Settings → Perseveo Plus, or by creating a
+   second project. Restore purchases is on the same screen.`
+
+```
+Perseveo is free to use for one project, with a few small, clearly labelled banner ads on a few screens, never while a focus session runs. Perseveo Plus adds unlimited projects, no ads, every home-screen widget and the Pomodoro widget: monthly or yearly, with a 2-week free trial. Payment is charged to your Apple Account at confirmation of purchase (after the free trial). Plus renews automatically unless cancelled at least 24 hours before the end of the current period; your account is charged for renewal within 24 hours before that. Manage or cancel any time in your Apple Account settings.
+Terms of Use: https://perseveo.csmf.ro/terms
+Privacy Policy: https://perseveo.csmf.ro/privacy
+```
+
 ## Privacy paragraph (issue #60)
 
 For the description's "🔒 PRIVACY" block. Same facts as the Play block
@@ -103,7 +124,13 @@ goal,planner,focus,timer,time blocking,reminder,habit,productivity,schedule,rout
   the web page's sign-in link; the page and policy section 10 point them to
   the email fallback (vvsoftware2022@gmail.com).
 - Copyright: `2026 VV Software`
-- In-App Purchases: **none** in Release A.
+- In-App Purchases: **none** in Release A. With Perseveo Plus (docs/PLUS.md,
+  behind `FF_PAYWALL`): the subscription group *Perseveo Plus* with
+  `perseveo_plus_monthly` and `perseveo_plus_yearly`. Submit both products
+  **with the app version** that first contains the paywall (each needs a
+  review screenshot of the Plus screen and a review note). Never submit a
+  build that has the products attached but the flag off, or the reverse
+  (Guideline 2.1 / 3.1.1).
 - Sign-in information for App Review: the same reviewer email account as for
   Play (*App Review Information → Sign-in required*).
 - Review notes: `Sign in with email/password (account provided) or Sign in with

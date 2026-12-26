@@ -4,7 +4,9 @@ Play Console → *Policy → App content → Data safety*. Based on the code at
 local main d94aea2, Release A (see the privacy policy
 [`confirm-pages/privacy.html`](../../confirm-pages/privacy.html), served at
 <https://perseveo.csmf.ro/privacy>, also <https://csmf.ro/perseveo/privacy>). Release A has no purchases and no AI; the free version
-still shows AdMob ads, so every AdMob row below stays.
+still shows AdMob ads, so every AdMob row below stays. Perseveo Plus
+(subscriptions through RevenueCat, docs/PLUS.md) adds *Purchase history*
+once its first build ships.
 
 The Google Mobile Ads SDK part follows Google's own guidance,
 <https://developers.google.com/admob/android/privacy/play-data-disclosure>.
@@ -40,6 +42,7 @@ sharing). "Ephemeral" = No unless stated.
 | Location → **Approximate location** | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | AdMob SDK derives it from the IP address |
 | App info and performance → **Diagnostics** | Yes | **Yes** (Google, ads) | Required | Analytics, Fraud prevention/security | AdMob SDK; PostHog (app version, platform, device model/OS with each event) |
 | App info and performance → **Crash logs** | Yes | **Yes** (Google, ads) | Required (AdMob); Optional (PostHog) | Analytics | AdMob SDK (per Google's disclosure page); **PostHog error tracking** (Flutter/Dart errors and native crashes, linked to the user id) |
+| Financial info → **Purchase history** | Yes | No | Required (only for subscribers) | App functionality | **Perseveo Plus** (docs/PLUS.md): RevenueCat (our processor, so not "shared") receives the Google Play subscription purchase tokens and keeps the subscription status, linked to the Supabase user id. No email, no name, no payment card data (Google Play handles payment). Only in builds with the `REVENUECAT_ANDROID_KEY` secret |
 | Device or other IDs | Yes | **Yes** (Google, ads) | Required | Advertising or marketing, Analytics, Fraud prevention/security | Advertising ID / App set ID, AdMob SDK |
 
 Notes:
@@ -55,8 +58,15 @@ Notes:
 - **Not collected**: precise location, contacts, photos/videos, audio, files,
   calendar, messages, health & fitness data (a planner; the app doesn't read
   health sensors or Health Connect, and the setup's "Health or fitness" kind
-  of goal is a planning category, not health data), financial info, web
-  browsing, installed apps.
+  of goal is a planning category, not health data), financial info other
+  than purchase history (no card or bank data: Google Play takes the
+  payment), web browsing, installed apps.
+- **Perseveo Plus (RevenueCat)**: added with the Plus PR (#61), active only
+  in builds made with the `REVENUECAT_ANDROID_KEY` secret. Before the first
+  such build ships, add *Financial info → Purchase history* (collected, not
+  shared, purpose App functionality) in Play Console. RevenueCat collects
+  device identifiers only when set by hand (`manualOnly`; the app sets
+  none) and never receives an email or a name.
 - **Calendar** (checked for issue #60, 2026-12-16): no `READ_CALENDAR` /
   `WRITE_CALENDAR` permission and no calendar code; the Week tab and the
   `perseveo://calendar/...` widget links are the app's own plan view.

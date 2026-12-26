@@ -1,29 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The subscription plan an account is on.
+import '../../core/config/feature_flags.dart';
+import '../plus/plus_status.dart';
+import '../plus/purchases_service.dart';
+
+/// The subscription plan an account is on. Pro (AI) is on hold: nothing
+/// maps to it yet.
 enum Plan { free, plus, pro }
 
 /// What the signed-in account may use. The app reads features from here
 /// rather than checking the [plan] directly, so the mapping from a plan to
-/// its features stays in one place.
-///
-/// For now every account is on [Entitlements.free]: no limits are enforced,
-/// AI is off and ads are shown (still subject to `ADS_ENABLED`, see
-/// `adsVisibleProvider`). A later phase (paywall) will derive this from the
-/// account's purchase.
+/// its features stays in one place (docs/PLUS.md "Plans").
 class Entitlements {
   final Plan plan;
 
-  /// How many projects may be active at once; `null` means no limit.
+  /// How many projects may be active (not archived) at once; `null` means
+  /// no limit.
   final int? maxActiveProjects;
 
-  /// AI breakdown of a goal into steps.
+  /// AI breakdown of a goal into steps (Pro, on hold).
   final bool aiBreakdown;
 
-  /// AI weekly review.
+  /// AI weekly review (Pro, on hold).
   final bool aiReview;
 
-  /// Whether this account sees ads. Free accounts do; paid plans don't.
+  /// Whether this account sees ads. Free accounts do; Plus doesn't.
   final bool showAds;
 
   const Entitlements({
@@ -34,8 +35,28 @@ class Entitlements {
     required this.showAds,
   });
 
-  /// The free plan as it is today: no limits, no AI, ads shown.
+  /// The free plan: one active project, ads shown.
   static const free = Entitlements(
+    plan: Plan.free,
+    maxActiveProjects: 1,
+    aiBreakdown: false,
+    aiReview: false,
+    showAds: true,
+  );
+
+  /// Perseveo Plus (trial included): unlimited projects, no ads.
+  static const plus = Entitlements(
+    plan: Plan.plus,
+    maxActiveProjects: null,
+    aiBreakdown: false,
+    aiReview: false,
+    showAds: false,
+  );
+
+  /// The free plan while Plus can't be bought in this build (the paywall
+  /// flag is off, or no purchases: web, no RevenueCat key): no project
+  /// limit, ads shown. Nobody is limited without a way to upgrade.
+  static const freeWithoutPlus = Entitlements(
     plan: Plan.free,
     maxActiveProjects: null,
     aiBreakdown: false,
@@ -46,6 +67,10 @@ class Entitlements {
   /// True when having [count] active projects is within the limit.
   bool canHaveActiveProjects(int count) =>
       maxActiveProjects == null || count <= maxActiveProjects!;
+
+  /// True when one more project may become active while [activeCount] are.
+  bool canAddActiveProject(int activeCount) =>
+      canHaveActiveProjects(activeCount + 1);
 
   @override
   bool operator ==(Object other) =>
@@ -66,6 +91,33 @@ class Entitlements {
       'aiBreakdown: $aiBreakdown, aiReview: $aiReview, showAds: $showAds)';
 }
 
-/// The current account's entitlements. Always [Entitlements.free] for now;
-/// override in tests to simulate a paid plan.
-final entitlementsProvider = Provider<Entitlements>((ref) => Entitlements.free);
+/// The plan's features for the given state (pure, see [entitlementsProvider]).
+Entitlements entitlementsFor({
+  required bool plusActive,
+  required bool paywallEnabled,
+  required bool purchasesAvailable,
+}) {
+  if (plusActive) return Entitlements.plus;
+  return paywallEnabled && purchasesAvailable
+      ? Entitlements.free
+      : Entitlements.freeWithoutPlus;
+}
+
+/// Whether Plus can be offered in this build: `FeatureFlags.paywall` on and
+/// a purchases service that works (not web, a RevenueCat key).
+final plusOfferedProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(featureFlagsProvider).paywall &&
+      ref.watch(purchasesServiceProvider).isAvailable,
+);
+
+/// The current account's entitlements, from RevenueCat's `plus`
+/// entitlement ([plusControllerProvider], live and cached). Override in
+/// tests to simulate a plan.
+final entitlementsProvider = Provider<Entitlements>(
+  (ref) => entitlementsFor(
+    plusActive: ref.watch(plusControllerProvider).isPlus,
+    paywallEnabled: ref.watch(featureFlagsProvider).paywall,
+    purchasesAvailable: ref.watch(purchasesServiceProvider).isAvailable,
+  ),
+);
