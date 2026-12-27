@@ -67,24 +67,29 @@ describe("content files", () => {
     expect(new Set(allPages.map((p) => p.path)).size).toBe(allPages.length);
   });
 
-  it("keep titles ≤ 60 characters with the suffix and descriptions ≤ 155", () => {
+  it("keep the whole <title> ≤ 60 characters and descriptions ≤ 155", () => {
+    // /for titles get the layout's " · Perseveo" suffix; /compare titles are absolute (they already name Perseveo).
+    const fullTitles = new Map([
+      ...FOR_PAGES.map((p) => [forPath(p.slug), `${p.title} · Perseveo`] as const),
+      ...COMPARE_PAGES.map((p) => [comparePath(p.slug), p.title] as const),
+    ]);
     for (const p of allPages) {
-      expect(`${p.title} · Perseveo`.length, p.path).toBeLessThanOrEqual(60);
+      expect(fullTitles.get(p.path)!.length, p.path).toBeLessThanOrEqual(60);
       expect(p.description.length, p.path).toBeLessThanOrEqual(155);
       expect(p.description.length, p.path).toBeGreaterThan(50);
     }
   });
 
-  it("give every comparison row one value per product, three products, and a Last checked date", () => {
+  it("give every comparison row one value per product, three products, sourced prices and a Last checked date", () => {
     for (const p of COMPARE_PAGES) {
       expect(p.products).toEqual(["Perseveo", "TickTick", "TimeAlign"]);
-      for (const row of p.features) expect(row.values).toHaveLength(p.products.length);
-      expect(p.strengths.map((s) => s.product)).toEqual([...p.products]);
+      for (const row of p.features.rows) expect(row.values).toHaveLength(p.products.length);
+      expect(p.choose.items.map((c) => c.product)).toEqual([...p.products]);
+      // A "*" in the table needs the footnote that explains it.
+      if (JSON.stringify(p.features.rows).includes("*")) expect(p.features.footnote).toMatch(/^\*/);
       expect(p.pricing.lastChecked).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
-      for (const r of p.pricing.rows) {
-        expect(r.sources.length, r.product).toBeGreaterThan(0);
-        for (const s of r.sources) expect(s.url).toMatch(/^https:\/\//);
-      }
+      expect(p.pricing.sources.length).toBeGreaterThan(0);
+      for (const s of p.pricing.sources) expect(s.url).toMatch(/^https:\/\//);
     }
   });
 
@@ -119,9 +124,15 @@ describe("content files", () => {
     // The web app shows no ads.
     expect(all).not.toMatch(/and on the web, with a few small ads/);
     // Every competitor source on the page is listed in docs/web/compare-sources.md.
-    for (const p of COMPARE_PAGES)
-      for (const r of p.pricing.rows.filter((r) => r.product !== "Perseveo"))
-        for (const s of r.sources) expect(sources, s.url).toContain(s.url);
+    for (const p of COMPARE_PAGES) for (const s of p.pricing.sources) expect(sources, s.url).toContain(s.url);
+    // Cosmin's rules (27 Dec 2026): never "free forever"; TimeAlign's listing names no iPad, and its
+    // sources disagree on which plan has Apple Health, so neither is claimed.
+    expect(all).not.toMatch(/free forever/i);
+    const compare = JSON.stringify(COMPARE_PAGES);
+    expect(compare).not.toMatch(/Apple Health/);
+    for (const p of COMPARE_PAGES) for (const row of p.features.rows) expect(row.values[2]).not.toMatch(/iPad/);
+    // No leftover jargon or pasted citation residue.
+    expect(compare).not.toMatch(/whole loop|\btoki\b|timealignapp(?!\.com)|apps\.apple\.com"/i);
   });
 });
 
@@ -182,30 +193,73 @@ describe.each(FOR_PAGES)("/for/$slug", (page) => {
 });
 
 describe.each(COMPARE_PAGES)("/compare/$slug", (page) => {
-  it("renders the three-column table, strengths, prices with Last checked and sources, FAQ and CTA", async () => {
+  it("renders the hero with store badges, then Cosmin's sections in order", async () => {
     const { container } = await renderCompare(page.slug);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.hero.heading);
-    const table = screen.getByRole("table");
-    const cols = within(table).getAllByRole("columnheader").map((c) => c.textContent);
-    expect(cols).toEqual(["Feature", "Perseveo", "TickTick", "TimeAlign"]);
-    expect(within(table).getAllByRole("row")).toHaveLength(page.features.length + 1);
-    expect(screen.getByRole("heading", { level: 2, name: /where each one is stronger/i })).toBeInTheDocument();
-    expect(screen.getByText(`Last checked: ${page.pricing.lastChecked}`)).toBeVisible();
-    for (const r of page.pricing.rows) {
-      for (const s of r.sources) expect(screen.getByRole("link", { name: s.label })).toHaveAttribute("href", s.url);
-    }
-    for (const f of page.faq) expect(screen.getByText(f.q)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: page.cta.heading })).toBeInTheDocument();
-    expect(container.querySelectorAll('a[href="https://play.google.com/store/apps/details?id=ro.csm.perseveo"]').length).toBeGreaterThan(0);
-    const related = screen.getByRole("navigation", { name: /more from perseveo/i });
-    for (const p of FOR_PAGES) expect(within(related).getByRole("link", { name: new RegExp(p.label, "i") })).toHaveAttribute("href", forPath(p.slug));
+    // Store badges in the hero, under the lead, followed by the note.
+    const hero = container.querySelector(".content-hero") as HTMLElement;
+    expect(within(hero).getByRole("img", { name: "Download on the App Store" })).toBeInTheDocument();
+    expect(within(hero).getByRole("img", { name: "Get it on Google Play" })).toBeInTheDocument();
+    expect(within(hero).getByText(page.hero.note)).toBeInTheDocument();
+    const h2s = [...container.querySelectorAll("h2")].map((h) => h.textContent);
+    expect(h2s).toEqual([
+      page.choose.heading,
+      page.perseveo.heading,
+      page.recovery.heading,
+      page.features.heading,
+      page.pricing.heading,
+      page.alternatives.heading,
+      "Questions",
+      page.cta.heading,
+      "More from Perseveo",
+    ]);
     expectHeadingOrder(container);
   });
 
-  it("has FAQPage JSON-LD only, no Review or rating markup", async () => {
+  it("shows the three choices, the three Perseveo points and the recovery button to the stores", async () => {
+    await renderCompare(page.slug);
+    for (const c of page.choose.items) expect(screen.getByText(`Choose ${c.product}`)).toBeInTheDocument();
+    for (const pt of page.perseveo.points) expect(screen.getByRole("heading", { level: 3, name: pt.title })).toBeInTheDocument();
+    expect(screen.getByText(/37 days left\. 9 of 24 sessions done\./)).toBeInTheDocument();
+    // Before hydration (and on a computer) the button jumps to the hero's badges and QR code.
+    expect(screen.getByRole("link", { name: page.recovery.button })).toHaveAttribute("href", "#get");
+    expect(document.getElementById("get")).not.toBeNull();
+  });
+
+  it("renders the side-by-side table with its footnote, prices with Last checked and sources, FAQ and CTA", async () => {
     const { container } = await renderCompare(page.slug);
-    expect(jsonLdNodes(container).map((n) => n["@type"])).toEqual(["FAQPage"]);
+    const table = screen.getByRole("table");
+    const cols = within(table).getAllByRole("columnheader").map((c) => c.textContent);
+    expect(cols).toEqual(["Feature", "Perseveo", "TickTick", "TimeAlign"]);
+    expect(within(table).getAllByRole("row")).toHaveLength(page.features.rows.length + 1);
+    expect(page.features.rows).toHaveLength(8);
+    expect(screen.getByText(page.features.footnote)).toBeInTheDocument();
+    expect(screen.getByText(`Last checked: ${page.pricing.lastChecked}`)).toBeVisible();
+    for (const s of page.pricing.sources) expect(screen.getByRole("link", { name: s.label })).toHaveAttribute("href", s.url);
+    for (const f of page.faq) expect(screen.getByText(f.q)).toBeInTheDocument();
+    const cta = screen.getByRole("heading", { level: 2, name: page.cta.heading }).closest("section") as HTMLElement;
+    expect(within(cta).getByRole("img", { name: "Download on the App Store" })).toBeInTheDocument();
+    expect(within(cta).getByRole("img", { name: "Get it on Google Play" })).toBeInTheDocument();
+    expect(container.querySelectorAll('a[href="https://play.google.com/store/apps/details?id=ro.csm.perseveo"]').length).toBeGreaterThan(0);
+    const related = screen.getByRole("navigation", { name: /more from perseveo/i });
+    for (const p of FOR_PAGES) expect(within(related).getByRole("link", { name: new RegExp(p.label, "i") })).toHaveAttribute("href", forPath(p.slug));
+  });
+
+  it("has FAQPage JSON-LD with the six questions, and no Review or rating markup", async () => {
+    const { container } = await renderCompare(page.slug);
+    const nodes = jsonLdNodes(container);
+    expect(nodes.map((n) => n["@type"])).toEqual(["FAQPage"]);
+    const faq = nodes[0].mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    expect(faq).toHaveLength(6);
+    expect(faq.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(page.faq.map((f) => [f.q, f.a]));
     expectNoReviewMarkup(container);
+  });
+
+  it("sets the title as absolute, with no suffix", async () => {
+    const m = await compareRoute.generateMetadata(params(page.slug) as never);
+    expect(m.title).toEqual({ absolute: page.title });
+    expect(page.title.length).toBeLessThanOrEqual(60);
+    expect(m.openGraph).toMatchObject({ title: page.title });
   });
 });
 

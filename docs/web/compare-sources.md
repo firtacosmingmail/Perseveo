@@ -2,76 +2,76 @@
 
 Page: `/compare/perseveo-vs-ticktick-vs-timealign` (data in `web-app/lib/content/compare.ts`).
 
-The baseline is `founder/competitors.md` and `founder/competitors.csv` (researched 12 December 2026; the CSV rows for TickTick and TimeAlign are dated 2026-12-09 and 2026-11-20). Every competitor figure was re-checked read-only on the public pages below on **27 December 2026**, the "Last checked" date shown on the page. US prices.
+The copy is Cosmin's (27 December 2026). Every competitor figure in it was re-checked read-only on the public pages below on **27 December 2026**, the "Last checked" date shown on the page. US prices. The earlier baseline was `founder/competitors.md` / `founder/competitors.csv` (12 December 2026).
 
-## What changed since 12 December 2026
+## Result of the 27 December 2026 check
 
-| Item | founder/competitors.csv | 27 Dec 2026 | Source |
-|---|---|---|---|
-| TickTick Premium, yearly | $35.99/yr | **$49.99/yr** | TickTick App Store listing (IAP "Annual TickTick Premium $49.99"); TickTick Premium page ("US$49.99/Year") |
-| TickTick Premium, monthly | $3.99/mo | **$4.99/mo** | TickTick App Store listing (IAP "Monthly TickTick Premium $4.99") |
-| TickTick ratings | 4.9 (47K) | 4.9 (48K) | TickTick App Store listing |
+Every figure in Cosmin's copy matched its source, so no figure was changed. Things worth knowing:
 
-TimeAlign prices, free plan and rating (4.1, 26 ratings) are unchanged. The TimeAlign listing has a new name and URL (see S3).
-
-The page's FAQ says the facts come from "TickTick’s App Store listing and Premium page, TimeAlign’s App Store listing and our own competitor research" (S1–S4), because a few lines rest on S4 only.
+- **TimeAlign Apple Health:** the sources disagree. The App Store listing (S3) puts "Apple Health sync" under Pro; the pricing page (S4) lists "Apple Health workouts" and "Weekly reports and insights" under Free. Cosmin's copy says nothing about Apple Health or weekly reports, and the page keeps it that way.
+- **TimeAlign iPad:** S3's compatibility lists iPhone and Apple Watch only; S4 never mentions iPad. The page says "iPhone" only.
+- **TimeAlign monthly price:** S3 has both "TimeAlign Pro (Monthly) $7.99" and a non-Pro "TimeAlign Monthly Subscription $7.99" (plus "TimeAlign Annual Subscription $47.99", Pro Student $34.99/yr and $4.99/mo, Early Bird $34.99). The page shows Pro: $59.99 a year or $7.99 a month, which S3 names explicitly. S4 shows Pro as "$60/year" ("$5/month, billed annually").
+- **TickTick calendar view:** S2's comparison row "Calendar View" did not render as text on this check; the 12 Dec research recorded it as "Basic / Unlimited", and S1 lists "Full access to calendar views" under Premium. "Basic unless you pay" rests on those two.
 
 ## Sources
 
-- **S1. TickTick on the US App Store**: https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601 (checked 27 Dec 2026; the CSV links the same app, id626144601)
+- **S1. TickTick on the US App Store**: https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601 (checked 27 Dec 2026)
 - **S2. TickTick Premium page**: https://ticktick.com/about/upgrade (checked 27 Dec 2026)
-- **S3. TimeAlign on the US App Store**: https://apps.apple.com/us/app/timealign-plan-track-align/id6448807385 (checked 27 Dec 2026; the app is now called "TimeAlign: Plan Track Align", and the old `timealign-track-manage-time` URL in the CSV redirects here with a 301)
-- **S4. founder/competitors.md / founder/competitors.csv** (12 Dec 2026)
-- **P1. README.md** on main (8023ba6): what Perseveo builds today
-- **P2. founder/features.md**: confirms paid plans (Plus/RevenueCat) and AI are not built
+- **S3. TimeAlign on the US App Store**: https://apps.apple.com/us/app/timealign-plan-track-align/id6448807385 (checked 27 Dec 2026; app name "TimeAlign: Plan Track Align")
+- **S4. TimeAlign pricing page**: https://www.timealignapp.com/pricing (and the home page https://www.timealignapp.com/), checked 27 Dec 2026
+- **S5. founder/competitors.md / founder/competitors.csv** (12 Dec 2026)
+- **P1. README.md** on main: what Perseveo builds today
+- **P2. founder/features.md**: paid plans and AI are not built
+- **P3. App code in `lib/`** (Flutter), cited by file below
 
-## Claim → source
+## Claim → source → date checked
 
 ### TickTick
 
-| Claim on the page | Source |
-|---|---|
-| Premium $49.99/yr or $4.99/mo (US) | S1 (in-app purchases), S2 ("US$49.99/Year") |
-| Has a free plan | S2 (Free column) |
-| Pomo timer on the free plan | S1 ("Pomo Timer"); S4 ("free tier incl. Pomodoro + habits"); S2 does not list it among Premium features |
-| Habits: 5 free, 299 on Premium | S2 ("Habit Count 5 / 299") |
-| Calendar view, basic on the free plan; more calendar views on Premium | S2 ("Calendar View Basic / Unlimited", "Multiple Calendar Views") |
-| Task reminders free; email reminders on Premium | S2 ("Task Reminders" free; "Email Reminder" Premium) |
-| Task duration and more lists on Premium | S2 ("Task Duration"; "299 Lists, 999 Tasks per list") |
-| Countdowns | S2 ("Countdown Count 5 / 299"); S1 subtitle "Task remind, planner, countdown" |
-| Built around tasks and lists, not one goal | S4 ("Direct (feature match, not goal-centred)") |
-| Booking a goal into weekly blocks: not described | Not found on S1 or S2 (stated as "not described", not as absent) |
-| Recovery when a block slips: not described | Not found on S1 or S2 |
-| Platforms: iPhone, iPad, Apple Watch, Android, web and desktop | S1 (iPhone, iPad, Apple Watch compatibility); S4 ("iOS, Android, web, desktop"). Mac and Windows are not named separately because neither source names them, so the page says "desktop" |
-| "Well rated by a lot of people": 4.9 stars from about 48,000 ratings (US App Store) | S1 (4.9 out of 5, 48K ratings) |
+| Claim on the page | Source | Checked |
+|---|---|---|
+| Built around tasks and lists | S5 ("feature match, not goal-centred"); S1 | 27 Dec 2026 |
+| Calendar view, basic unless you pay | S2 ("Calendar View" row; "Multiple Calendar Views" on Premium), S1 ("Full access to calendar views" on Premium), S5 ("Basic / Unlimited") | 27 Dec 2026 |
+| Up to 2 reminders on each task for free | S2 table "Task Reminders 2 / 5"; S1 Premium "Add up to 5 reminders to each task" | 27 Dec 2026 |
+| Pomo timer | S1 ("Use the Pomo Timer to stay focused") | 27 Dec 2026 |
+| When you miss a session: not listed* | Not found on S1 or S2 | 27 Dec 2026 |
+| Habit tracking; free plan covers 5 habits | S2 ("Habit Count 5 / 299"); S1 ("Set goals to build habits") | 27 Dec 2026 |
+| Free plan covers 9 lists | S2 ("9 Lists, 99 Tasks per list"; "List Count 9 / 299") | 27 Dec 2026 |
+| iPhone, iPad, Apple Watch, Android, web, desktop | S1 (iPhone, iPad, Apple Watch); S2 banner "All Platforms"; S5 ("iOS, Android, web, desktop"). Mac/Windows are not named by any source, so the page says "desktop" | 27 Dec 2026 |
+| $49.99 a year or $4.99 a month | S1 in-app purchases ("Annual TickTick Premium $49.99", "Monthly TickTick Premium $4.99"); S2 ("US$49.99/Year") | 27 Dec 2026 |
+| Rated 4.9 on the US App Store, about 48,000 ratings | S1 ("4.9 out of 5", "48K Ratings") | 27 Dec 2026 |
 
 ### TimeAlign
 
-| Claim on the page | Source |
-|---|---|
-| $47.99/yr or $7.99/mo; Pro $59.99/yr; Pro Student $34.99/yr | S3 (in-app purchases); S4 (same figures) |
-| Free plan: one calendar, up to three active goals | S3 (free plan: core planning and tracking, one calendar, up to three active goals); S4 |
-| Goals and life areas connected to calendar time; Apple and Google Calendar in one timeline | S3 ("Connect goals and Life Areas to calendar time. Bring Apple Calendar and Google Calendar into one timeline.") |
-| A deadline is not described | Not found on S3 |
-| Tracking timer, widgets and Live Activities; no focus/Pomodoro timer described | S3 ("Start a timer in the app. Use widgets and Live Activities…"); S4 ("Store listing describes no focus/Pomodoro timer or block reminders") |
-| Block reminders not described | S3; S4 (same line) |
-| AI Clarity Coach (Pro) can suggest next steps and schedule adjustments | S3 ("Ask AI Clarity Coach… It can suggest next steps and schedule adjustments"; AI Coach listed under Pro) |
-| Planned vs lived time, Alignment Score, weekly feedback | S3 ("Compare planned time with lived time… Alignment Score and weekly feedback") |
-| Apple Watch and Apple Health on Pro | S3 (Pro unlocks Apple Watch, Apple Health sync) |
-| Habits not described | Not found on S3 |
-| Platforms: iPhone and iPad (Apple Watch on Pro) | S3 ("Compatible with iPhone, iPad, and iPod touch"; Apple Watch under Pro); S4 ("Android not confirmed"). The page never states that TimeAlign lacks Android or web |
+| Claim on the page | Source | Checked |
+|---|---|---|
+| Weekly goals across areas of your life | S3 ("Connect goals and Life Areas to calendar time"); S4 | 27 Dec 2026 |
+| Blocks you schedule per goal | S3 (goals connected to calendar time, one timeline) | 27 Dec 2026 |
+| Block reminders not listed* | Not found on S3 or S4 (only weekly-report notifications are mentioned) | 27 Dec 2026 |
+| In-app tracking timer | S3 ("Start a timer in the app. Use widgets and Live Activities"); no focus/Pomodoro timer described | 27 Dec 2026 |
+| Pro's AI coach proposes changes | S3 ("AI THAT PROPOSES. YOU DECIDE. (PRO) … It can suggest next steps and schedule adjustments"); S4 ("AI Coach" under Pro) | 27 Dec 2026 |
+| Alignment Score, daily and weekly | S4 Free list ("Daily and weekly Alignment Score"); S3 ("Alignment Score and weekly feedback", release notes on the daily ring and weekly ring) | 27 Dec 2026 |
+| iPhone; Android in beta sign-up | S3 compatibility (iPhone, Apple Watch; no iPad); S4 ("Join the Google Play beta" badge, "Join the Android waitlist", FAQ "Coming soon. Join the waitlist to get early access.") | 27 Dec 2026 |
+| Pro: $59.99 a year or $7.99 a month | S3 ("TimeAlign Pro (Annual) $59.99", "TimeAlign Pro (Monthly) $7.99"); S4 ("$60/year") | 27 Dec 2026 |
+| Free plan: three active goals and a single calendar | S3 ("one calendar, and up to three active goals"); S4 ("3 active goals") | 27 Dec 2026 |
+| Apple Watch tracking on Pro | S3 ("With Pro, track from Apple Watch"); S4 ("Apple Watch is a Pro feature") | 27 Dec 2026 |
+| A record of where your hours went | S3 ("Compare planned time with lived time"); S4 ("Unlimited time tracking") | 27 Dec 2026 |
 
 ### Perseveo (what main builds today)
 
-| Claim on the page | Source |
-|---|---|
-| Guided setup asks what you want to finish and by when; books weekly time blocks and warns about clashes | P1, "Guided setup"; docs/PROJECTS.md "Overlaps only warn here" (`createPlanFromWizard(allowOverlaps: true)`). README.md says "do not clash", which is out of date |
-| Reminder 15 minutes before each block and at its start, with Start focus (iOS and Android) | P1 intro and "Projects notifications" |
-| Focus timer on the block, 50/10 by default | P1, "Focus timer" |
-| Recovery: Move it, Do 10 minutes now, Let it go; lighter plan after two slipped sessions in a row | P1, "Plans change" and "Bad-day kit" |
-| Habits linked to the goal they serve | P1, "Habits linked to goals" |
-| iOS, Android and web | P1 intro |
-| Free; small ads on iOS and Android, none on the web; no paid plan | P1 intro and "Advertising (AdMob)"; P2 (paid plan not built) |
-| No AI features today | P1 ("paid plans and AI are not built yet"); P2 |
+| Claim on the page | Source | Checked |
+|---|---|---|
+| Setup asks what you want to finish, by when and when you're free; ends with the first week booked | P1 "Guided setup" (seven steps, ends with weekly time blocks) | 27 Dec 2026 |
+| Clash warnings during setup; several projects, each with its own date and blocks, checked for clashes | docs/PROJECTS.md (setup: "Overlaps only warn here"); P1 "No overlapping time blocks" (across all projects); P3 `lib/features/projects/domain/overlap.dart` | 27 Dec 2026 |
+| Reminder 15 minutes before and at the start, with Start focus opening the timer | P1 intro and "Projects notifications". On the web, reminders only fire while the app is open in a tab (P1 "Web (limitation)") | 27 Dec 2026 |
+| Focus timer built into every block | P1 "Focus timer" | 27 Dec 2026 |
+| "37 days left. 9 of 24 sessions done." (days-left countdown and sessions done of needed) | P3 `lib/features/projects/domain/goal_progress.dart` (`daysLeftUntil`, "37 days left", "9 of 24 sessions done"), `goal_progress_card.dart`; P1 "Toward the date" | 27 Dec 2026 |
+| A missed day resets none of it; no streak to lose | P1 (missed-block sheet: no "missed", "failed" or streak wording; the progress views never reset) | 27 Dec 2026 |
+| Works offline | P1 intro ("offline-first … works without a connection") and "Offline-first sync" | 27 Dec 2026 |
+| Missed session: move it to a free slot this week, do 10 minutes now, or let it go | P1 "Plans change"; P3 `lib/features/projects/ui/missed_block_sheet.dart` | 27 Dec 2026 |
+| Two sessions in a row slip → offers a lighter plan | P1 "Bad-day kit"; P3 `bad_day_sheets.dart`, `analytics_events.dart` | 27 Dec 2026 |
+| iPhone, iPad, Android, web | P1 intro; `ios/Runner.xcodeproj` `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone and iPad) | 27 Dec 2026 |
+| Free; small labelled ads in the phone and tablet apps, none on the web; no paid plan today | P1 intro and "Advertising (AdMob)" (banners carry a small "Ad" label); P2 | 27 Dec 2026 |
+| No AI; the plan comes from your setup answers | P1 ("paid plans and AI are not built yet"); P2 | 27 Dec 2026 |
 
-No Perseveo price, Pro feature or AI claim appears on the page.
+No Perseveo price, Pro feature or AI claim appears on the page, and it never says "free forever".

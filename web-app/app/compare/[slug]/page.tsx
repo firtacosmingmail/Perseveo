@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CtaSection, FaqSection, RelatedPages } from "@/components/ContentSections";
+import { GetAppButton } from "@/components/GetAppButton";
+import { HeroStoreCta } from "@/components/StoreCta";
 import { COMPARE_PAGES, comparePath, getComparePage } from "@/lib/content/compare";
 import { faqPageJsonLd, jsonLdString } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/site";
@@ -15,7 +17,8 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/compare/[slug]">): Promise<Metadata> {
   const page = getComparePage((await params).slug);
   if (!page) return {};
-  return pageMetadata({ title: page.title, description: page.description, path: comparePath(page.slug) });
+  // The title already names Perseveo, so it is used as is (no " · Perseveo" suffix).
+  return pageMetadata({ title: page.title, description: page.description, path: comparePath(page.slug), absoluteTitle: true });
 }
 
 /* Comparison page, e.g. /compare/perseveo-vs-ticktick-vs-timealign. Copy lives in lib/content/compare.ts. */
@@ -32,16 +35,55 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
           <p className="eyebrow-chip">{page.hero.eyebrow}</p>
           <h1 id="hero-title">{page.hero.heading}</h1>
           <p className="hero-lead">{page.hero.lead}</p>
-          <p className="who-for">{page.whoFor}</p>
+          <HeroStoreCta />
+          <p className="hero-note">{page.hero.note}</p>
+        </section>
+
+        <section className="choose" aria-labelledby="choose-title">
+          <h2 id="choose-title">{page.choose.heading}</h2>
+          <ul className="choose-list">
+            {page.choose.items.map((c) => (
+              <li key={c.product}>
+                <strong>Choose {c.product}</strong> {c.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="how" aria-labelledby="perseveo-title">
+          <h2 id="perseveo-title">{page.perseveo.heading}</h2>
+          <ol className="steps">
+            {page.perseveo.points.map((s, i) => (
+              <li key={s.title} className={`step step-${(i % 3) + 1}`}>
+                <span className="step-number" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3>{s.title}</h3>
+                  <p>{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="recovery" aria-labelledby="recovery-title" data-analytics-placement="recovery">
+          <h2 id="recovery-title">{page.recovery.heading}</h2>
+          {page.recovery.paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
+          <GetAppButton>{page.recovery.button}</GetAppButton>
         </section>
 
         <section className="compare-features" aria-labelledby="features-title">
-          <h2 id="features-title">Features side by side</h2>
+          <h2 id="features-title">{page.features.heading}</h2>
           <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="features-title">
             <table className="compare-table">
               <thead>
                 <tr>
-                  <th scope="col">Feature</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Feature</span>
+                  </th>
                   {page.products.map((p) => (
                     <th key={p} scope="col">
                       {p}
@@ -50,7 +92,7 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
                 </tr>
               </thead>
               <tbody>
-                {page.features.map((row) => (
+                {page.features.rows.map((row) => (
                   <tr key={row.feature}>
                     <th scope="row">{row.feature}</th>
                     {row.values.map((v, i) => (
@@ -61,50 +103,36 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
               </tbody>
             </table>
           </div>
-        </section>
-
-        <section className="strengths" aria-labelledby="strengths-title">
-          <h2 id="strengths-title">Where each one is stronger</h2>
-          <div className="strengths-grid">
-            {page.strengths.map((s) => (
-              <div key={s.product} className="strength">
-                <h3>{s.heading}</h3>
-                <ul>
-                  {s.points.map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <p className="table-footnote">{page.features.footnote}</p>
         </section>
 
         <section className="pricing" aria-labelledby="pricing-title">
-          <h2 id="pricing-title">Prices</h2>
-          {page.pricing.intro && <p className="section-intro">{page.pricing.intro}</p>}
+          <h2 id="pricing-title">{page.pricing.heading}</h2>
+          {page.pricing.paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
           <p className="last-checked">
             <strong>Last checked: {page.pricing.lastChecked}</strong>
           </p>
-          <div className="pricing-grid">
-            {page.pricing.rows.map((r) => (
-              <div key={r.product} className="price-card">
-                <h3>{r.product}</h3>
-                <p className="price">{r.price}</p>
-                {r.note && <p>{r.note}</p>}
-                <p className="sources">
-                  Source:{" "}
-                  {r.sources.map((s, i) => (
-                    <span key={s.url}>
-                      {i > 0 && ", "}
-                      <a href={s.url} rel="noopener noreferrer">
-                        {s.label}
-                      </a>
-                    </span>
-                  ))}
-                </p>
-              </div>
+          <p className="sources">
+            Sources:{" "}
+            {page.pricing.sources.map((s, i) => (
+              <span key={s.url}>
+                {i > 0 && ", "}
+                <a href={s.url} rel="noopener noreferrer">
+                  {s.label}
+                </a>
+              </span>
             ))}
-          </div>
+            . US prices; store prices vary by country and change often.
+          </p>
+        </section>
+
+        <section className="alternatives" aria-labelledby="alternatives-title">
+          <h2 id="alternatives-title">{page.alternatives.heading}</h2>
+          {page.alternatives.paragraphs.map((p) => (
+            <p key={p}>{p}</p>
+          ))}
         </section>
 
         <FaqSection faq={page.faq} />

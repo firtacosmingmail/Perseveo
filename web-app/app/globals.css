@@ -1068,6 +1068,27 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .content-page .price { color: var(--ink); font-weight: 800; }
 .content-page .sources { margin: 0; font-size: 15px; }
 
+/* Comparison page sections (app/compare) */
+.choose, .recovery, .alternatives { max-width: 860px; margin: 0 auto; padding: 56px 24px; }
+.content-page .choose h2, .content-page .recovery h2, .content-page .alternatives h2 {
+  margin: 0 0 24px;
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem);
+  text-align: center;
+}
+.choose-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.choose-list li { padding: 16px 20px; border-radius: 16px; background: var(--surface); color: var(--ink-soft); font-size: 18px; }
+.choose-list strong { color: var(--ink); }
+.recovery { text-align: center; }
+.content-page .recovery { margin: 32px auto; border-radius: 28px; background: var(--band); }
+@media (max-width: 900px) { .content-page .recovery { margin: 24px 16px; } }
+.content-page .recovery p { margin: 0 auto 8px; max-width: 640px; font-size: 19px; }
+.content-page .recovery .pill { margin-top: 20px; }
+.content-page .hero-note { margin: 16px 0 0; font-size: 16px; }
+.content-page .table-footnote { margin: 12px 0 0; font-size: 15px; }
+.content-page .pricing p, .content-page .alternatives p { max-width: 680px; margin: 0 auto 14px; font-size: 18px; }
+.content-page .pricing .last-checked { margin: 24px auto 8px; text-align: center; }
+.content-page .pricing .sources { text-align: center; font-size: 15px; }
+
 .related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; }
 
 .footer-pages { flex-basis: 100%; }
@@ -1076,6 +1097,6 @@ body:has(.landing) .site-footer { margin-top: 0; }
 @media (max-width: 767px) {
   .content-hero { padding: 24px 20px 0; }
   .content-page .section-intro { margin-top: -8px; font-size: 16px; }
-  .example-week, .stories, .compare-features, .strengths, .pricing, .related { padding: 40px 20px; }
+  .example-week, .stories, .compare-features, .strengths, .pricing, .related, .choose, .recovery, .alternatives { padding: 40px 20px; }
   .week-day { flex-direction: column; gap: 2px; padding: 12px 16px; }
 }
