@@ -26,15 +26,18 @@ export type ComparePage = {
   description: string;
   /** YYYY-MM-DD, for the sitemap. Bump it when the copy changes. */
   lastModified: string;
-  /** Label, H1, lead, store badges, then `note` under the badges. */
-  hero: { eyebrow: string; heading: string; lead: string; note: string };
+  /**
+   * Label, H1, lead, store badges, then `note` under the badges. `highlight`
+   * is a word in the lead shown in the brand colour (the first match only).
+   */
+  hero: { eyebrow: string; heading: string; lead: string; highlight?: string; note: string };
   /** "Which one is for you?": one line per product, in `products` order. */
   choose: { heading: string; items: { product: string; text: string }[] };
   /** What Perseveo does, as numbered points. */
   perseveo: { heading: string; points: { title: string; body: string }[] };
   /** The missed-session story, with a button to the stores. */
   recovery: { heading: string; paragraphs: string[]; button: string };
-  /** Column headings of the feature table, Perseveo first. */
+  /** Column headings of the feature table, Perseveo first (its column is highlighted). */
   products: readonly [string, string, string];
   features: {
     heading: string;
@@ -46,8 +49,7 @@ export type ComparePage = {
   pricing: {
     heading: string;
     paragraphs: string[];
-    /** Shown as "Last checked: <date>", e.g. "27 December 2026". */
-    lastChecked: string;
+    /* The date the figures were checked is kept in docs/web/compare-sources.md, not on the page. */
     sources: SourceLink[];
   };
   /** Where another app is the better choice. */
@@ -74,7 +76,8 @@ export const COMPARE_PAGES: ComparePage[] = [
       eyebrow: "Comparison",
       heading: "Perseveo vs TickTick vs TimeAlign: which one helps you finish?",
       lead: "TickTick organises your tasks. TimeAlign compares your plans with your days. Perseveo takes the goal you keep putting off, books time for it this week and helps you start when that time comes.",
-      note: "Free on iPhone, iPad, Android and the web. Setup takes a few minutes.",
+      highlight: "Perseveo",
+      note: "Free on iPhone, iPad and Android. Setup takes a few minutes.",
     },
     choose: {
       heading: "Which one is for you?",
@@ -130,7 +133,7 @@ export const COMPARE_PAGES: ComparePage[] = [
         {
           feature: "Works on",
           values: [
-            "iPhone, iPad, Android, web; works offline",
+            "iPhone, iPad, Android; works offline",
             "iPhone, iPad, Apple Watch, Android, web, desktop",
             "iPhone; Android in beta sign-up",
           ],
@@ -145,10 +148,9 @@ export const COMPARE_PAGES: ComparePage[] = [
     pricing: {
       heading: "What it costs",
       paragraphs: [
-        "Perseveo is free. Reminders, the focus timer and missed-session help are all included. The phone and tablet apps show a few small, labelled ads. The web app has none.",
+        "Perseveo is free. Reminders, the focus timer and missed-session help are all included. The phone and tablet apps show a few small, labelled ads.",
         "TickTick and TimeAlign have free plans too. TickTick's covers 9 lists and 5 habits. TimeAlign's covers three active goals and a single calendar.",
       ],
-      lastChecked: "27 December 2026",
       sources: [
         { label: "TickTick on the App Store", url: TICKTICK_APP_STORE },
         { label: "TickTick Premium page", url: TICKTICK_PRICING },
@@ -161,6 +163,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       paragraphs: [
         "TickTick covers more ground if your days are full of small, unrelated tasks. It's also rated 4.9 on the US App Store, across about 48,000 ratings.",
         "TimeAlign is the better fit if you want an AI coach, Apple Watch tracking on Pro, or a record of where your hours went.",
+        "But if you have something to finish by a date and starting is the hard part, Perseveo is the one for you. It books your weekly blocks, reminds you 15 minutes before and as each one starts, opens the focus timer, helps you recover a missed session and shows the days left and the sessions done.",
       ],
     },
     faq: [
@@ -191,7 +194,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     ],
     cta: {
       heading: "Pick one goal. Book your first week tonight.",
-      body: "Free on iPhone, iPad, Android and the web.",
+      body: "Free on iPhone, iPad and Android.",
     },
   },
 ];

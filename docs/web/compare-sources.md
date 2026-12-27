@@ -2,7 +2,7 @@
 
 Page: `/compare/perseveo-vs-ticktick-vs-timealign` (data in `web-app/lib/content/compare.ts`).
 
-The copy is Cosmin's (27 December 2026). Every competitor figure in it was re-checked read-only on the public pages below on **27 December 2026**, the "Last checked" date shown on the page. US prices. The earlier baseline was `founder/competitors.md` / `founder/competitors.csv` (12 December 2026).
+The copy is Cosmin's (27 December 2026). Every competitor figure in it was re-checked read-only on the public pages below on **27 December 2026**. The page no longer shows a "Last checked" line (Cosmin, PR #83); the date is kept here as an internal note. US prices. The earlier baseline was `founder/competitors.md` / `founder/competitors.csv` (12 December 2026).
 
 ## Result of the 27 December 2026 check
 
@@ -63,15 +63,15 @@ Every figure in Cosmin's copy matched its source, so no figure was changed. Thin
 |---|---|---|
 | Setup asks what you want to finish, by when and when you're free; ends with the first week booked | P1 "Guided setup" (seven steps, ends with weekly time blocks) | 27 Dec 2026 |
 | Clash warnings during setup; several projects, each with its own date and blocks, checked for clashes | docs/PROJECTS.md (setup: "Overlaps only warn here"); P1 "No overlapping time blocks" (across all projects); P3 `lib/features/projects/domain/overlap.dart` | 27 Dec 2026 |
-| Reminder 15 minutes before and at the start, with Start focus opening the timer | P1 intro and "Projects notifications". On the web, reminders only fire while the app is open in a tab (P1 "Web (limitation)") | 27 Dec 2026 |
+| Reminder 15 minutes before and at the start, with Start focus opening the timer | P1 intro and "Projects notifications" | 27 Dec 2026 |
 | Focus timer built into every block | P1 "Focus timer" | 27 Dec 2026 |
 | "37 days left. 9 of 24 sessions done." (days-left countdown and sessions done of needed) | P3 `lib/features/projects/domain/goal_progress.dart` (`daysLeftUntil`, "37 days left", "9 of 24 sessions done"), `goal_progress_card.dart`; P1 "Toward the date" | 27 Dec 2026 |
 | A missed day resets none of it; no streak to lose | P1 (missed-block sheet: no "missed", "failed" or streak wording; the progress views never reset) | 27 Dec 2026 |
 | Works offline | P1 intro ("offline-first … works without a connection") and "Offline-first sync" | 27 Dec 2026 |
 | Missed session: move it to a free slot this week, do 10 minutes now, or let it go | P1 "Plans change"; P3 `lib/features/projects/ui/missed_block_sheet.dart` | 27 Dec 2026 |
 | Two sessions in a row slip → offers a lighter plan | P1 "Bad-day kit"; P3 `bad_day_sheets.dart`, `analytics_events.dart` | 27 Dec 2026 |
-| iPhone, iPad, Android, web | P1 intro; `ios/Runner.xcodeproj` `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone and iPad) | 27 Dec 2026 |
-| Free; small labelled ads in the phone and tablet apps, none on the web; no paid plan today | P1 intro and "Advertising (AdMob)" (banners carry a small "Ad" label); P2 | 27 Dec 2026 |
+| iPhone, iPad, Android (no web app: Cosmin, PR #83, 27 Dec 2026) | P1 intro; `ios/Runner.xcodeproj` `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone and iPad) | 27 Dec 2026 |
+| Free; small labelled ads in the phone and tablet apps; no paid plan today | P1 intro and "Advertising (AdMob)" (banners carry a small "Ad" label); P2 | 27 Dec 2026 |
 | No AI; the plan comes from your setup answers | P1 ("paid plans and AI are not built yet"); P2 | 27 Dec 2026 |
 
 No Perseveo price, Pro feature or AI claim appears on the page, and it never says "free forever".

@@ -80,14 +80,13 @@ describe("content files", () => {
     }
   });
 
-  it("give every comparison row one value per product, three products, sourced prices and a Last checked date", () => {
+  it("give every comparison row one value per product, three products and sourced prices", () => {
     for (const p of COMPARE_PAGES) {
       expect(p.products).toEqual(["Perseveo", "TickTick", "TimeAlign"]);
       for (const row of p.features.rows) expect(row.values).toHaveLength(p.products.length);
       expect(p.choose.items.map((c) => c.product)).toEqual([...p.products]);
       // A "*" in the table needs the footnote that explains it.
       if (JSON.stringify(p.features.rows).includes("*")) expect(p.features.footnote).toMatch(/^\*/);
-      expect(p.pricing.lastChecked).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
       expect(p.pricing.sources.length).toBeGreaterThan(0);
       for (const s of p.pricing.sources) expect(s.url).toMatch(/^https:\/\//);
     }
@@ -121,7 +120,7 @@ describe("content files", () => {
     expect(all).not.toMatch(/only ever goes up/);
     // No source names Mac or Windows for TickTick.
     expect(all).not.toMatch(/Mac and Windows/);
-    // The web app shows no ads.
+    // An old claim from before Cosmin said there is no web app (PR #83).
     expect(all).not.toMatch(/and on the web, with a few small ads/);
     // Every competitor source on the page is listed in docs/web/compare-sources.md.
     for (const p of COMPARE_PAGES) for (const s of p.pricing.sources) expect(sources, s.url).toContain(s.url);
@@ -226,7 +225,7 @@ describe.each(COMPARE_PAGES)("/compare/$slug", (page) => {
     expect(document.getElementById("get")).not.toBeNull();
   });
 
-  it("renders the side-by-side table with its footnote, prices with Last checked and sources, FAQ and CTA", async () => {
+  it("renders the side-by-side table with its footnote, prices with sources (no Last checked line), FAQ and CTA", async () => {
     const { container } = await renderCompare(page.slug);
     const table = screen.getByRole("table");
     const cols = within(table).getAllByRole("columnheader").map((c) => c.textContent);
@@ -234,7 +233,8 @@ describe.each(COMPARE_PAGES)("/compare/$slug", (page) => {
     expect(within(table).getAllByRole("row")).toHaveLength(page.features.rows.length + 1);
     expect(page.features.rows).toHaveLength(8);
     expect(screen.getByText(page.features.footnote)).toBeInTheDocument();
-    expect(screen.getByText(`Last checked: ${page.pricing.lastChecked}`)).toBeVisible();
+    // Cosmin (PR #83): the date stays in docs/web/compare-sources.md, not on the page.
+    expect(container.textContent).not.toMatch(/last checked/i);
     for (const s of page.pricing.sources) expect(screen.getByRole("link", { name: s.label })).toHaveAttribute("href", s.url);
     for (const f of page.faq) expect(screen.getByText(f.q)).toBeInTheDocument();
     const cta = screen.getByRole("heading", { level: 2, name: page.cta.heading }).closest("section") as HTMLElement;
@@ -243,6 +243,41 @@ describe.each(COMPARE_PAGES)("/compare/$slug", (page) => {
     expect(container.querySelectorAll('a[href="https://play.google.com/store/apps/details?id=ro.csm.perseveo"]').length).toBeGreaterThan(0);
     const related = screen.getByRole("navigation", { name: /more from perseveo/i });
     for (const p of FOR_PAGES) expect(within(related).getByRole("link", { name: new RegExp(p.label, "i") })).toHaveAttribute("href", forPath(p.slug));
+  });
+
+  it("shows 'Perseveo' in the hero lead in the brand colour", async () => {
+    const { container } = await renderCompare(page.slug);
+    const lead = container.querySelector(".hero-lead") as HTMLElement;
+    expect(lead).toHaveTextContent(page.hero.lead);
+    const word = lead.querySelectorAll(".brand-word");
+    expect(word).toHaveLength(1);
+    expect(word[0]).toHaveTextContent(/^Perseveo$/);
+    expect(word[0].tagName).toBe("STRONG");
+  });
+
+  it("highlights the Perseveo column, header and every cell, and no other", async () => {
+    await renderCompare(page.slug);
+    const table = screen.getByRole("table");
+    const marked = [...table.querySelectorAll(".is-perseveo")];
+    expect(marked).toHaveLength(page.features.rows.length + 1);
+    expect(marked[0]).toHaveTextContent(/^Perseveo$/);
+    for (const row of within(table).getAllByRole("row").slice(1)) {
+      const cells = row.querySelectorAll("td");
+      expect(cells[0]).toHaveClass("is-perseveo");
+      expect(row.querySelectorAll(".is-perseveo")).toHaveLength(1);
+    }
+  });
+
+  it("closes 'When another app is the better choice' with when Perseveo is the one, using built features only", async () => {
+    await renderCompare(page.slug);
+    const section = screen.getByRole("heading", { level: 2, name: page.alternatives.heading }).closest("section") as HTMLElement;
+    const last = [...section.querySelectorAll("p")].at(-1)?.textContent ?? "";
+    expect(last).toMatch(/^But if you have something to finish by a date and starting is the hard part, Perseveo is the one for you\./);
+    expect(last).toMatch(/weekly blocks/);
+    expect(last).toMatch(/15 minutes before/);
+    expect(last).toMatch(/focus timer/);
+    // Pending decisions (pricing, ads, several projects) stay out of it.
+    expect(last).not.toMatch(/free|ad-free|\bads?\b|price|projects|\$|\bAI\b/i);
   });
 
   it("has FAQPage JSON-LD with the six questions, and no Review or rating markup", async () => {
@@ -365,5 +400,57 @@ describe("ExampleStory", () => {
     expect(screen.getByRole("heading", { level: 2, name: "How people might use Perseveo" })).toBeInTheDocument();
     expect(screen.getByText("Illustrative examples, not customer reviews.")).toBeVisible();
     expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
+  });
+});
+
+/*
+  Cosmin (PR #83): Perseveo has no web app. The marketing site stays, but no
+  page may say the app runs in a browser. Competitors' platform lists (TickTick
+  has a web app) are facts about them and are allowed in their own column.
+*/
+describe("no web app claims", () => {
+  const WEB_CLAIM = /and the web|or the web|on the web|,\s*web\b|\bweb app|\bweb version|in (a|your) browser/i;
+
+  /** Page text without the competitor columns of the comparison table. */
+  function perseveoText(container: HTMLElement) {
+    const copy = container.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".compare-table td:not(.is-perseveo)").forEach((td) => td.remove());
+    const jsonLd = [...copy.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(" ");
+    return `${copy.textContent} ${jsonLd}`;
+  }
+
+  it("on the home page", () => {
+    const { container } = render(<Home />);
+    expect(perseveoText(container)).not.toMatch(WEB_CLAIM);
+    expect(JSON.stringify(homeMetadata)).not.toMatch(WEB_CLAIM);
+  });
+
+  it("in the footer", () => {
+    const { container } = render(<SiteFooter />);
+    expect(container.textContent).not.toMatch(WEB_CLAIM);
+  });
+
+  it.each(FOR_PAGES.map((p) => p.slug))("on /for/%s, its JSON-LD and metadata", async (slug) => {
+    const { container } = await renderFor(slug);
+    expect(perseveoText(container)).not.toMatch(WEB_CLAIM);
+    expect(container.textContent).not.toMatch(/\bweb\b/i);
+    expect(JSON.stringify(await forRoute.generateMetadata(params(slug) as never))).not.toMatch(WEB_CLAIM);
+  });
+
+  it.each(COMPARE_PAGES.map((p) => p.slug))("on /compare/%s, its JSON-LD and metadata", async (slug) => {
+    const { container } = await renderCompare(slug);
+    expect(perseveoText(container)).not.toMatch(WEB_CLAIM);
+    expect(JSON.stringify(await compareRoute.generateMetadata(params(slug) as never))).not.toMatch(WEB_CLAIM);
+    const page = COMPARE_PAGES.find((p) => p.slug === slug)!;
+    // Perseveo's own platform cell and every non-table string in the data.
+    for (const row of page.features.rows) expect(row.values[0]).not.toMatch(/\bweb\b/i);
+    expect(JSON.stringify({ ...page, features: null })).not.toMatch(/\bweb\b/i);
+  });
+
+  it("the test catches a web claim", () => {
+    for (const bad of ["Free on iPhone, iPad, Android and the web.", "iPhone, iPad, Android, web; works offline", "The web app has none."]) {
+      expect(bad).toMatch(WEB_CLAIM);
+    }
+    expect("Free on iPhone, iPad and Android.").not.toMatch(WEB_CLAIM);
   });
 });

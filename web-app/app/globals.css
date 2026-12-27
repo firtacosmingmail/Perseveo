@@ -1058,13 +1058,18 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .compare-table tbody th { color: var(--ink); font-weight: 700; }
 .compare-table td { color: var(--ink-soft); }
 .compare-table tbody tr:last-child > * { border-bottom: 0; }
+/* Perseveo's column: tinted, framed in grape, header in the brand violet. It is
+   the first product column, so on a phone it shows next to the feature names
+   before the table scrolls sideways. */
+.compare-table .is-perseveo { background: var(--chip); border-left: 2px solid var(--grape); border-right: 2px solid var(--grape); }
+.compare-table thead th.is-perseveo { color: var(--violet-deep); border-top: 4px solid var(--grape); }
+.compare-table td.is-perseveo { color: var(--ink); }
 
 .strengths-grid, .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .strength, .price-card { padding: 22px 24px; border-radius: 18px; background: var(--surface); }
 .content-page .strength h3, .content-page .price-card h3 { margin: 0 0 8px; font-size: 20px; }
 .strength ul { margin: 0; padding-left: 20px; color: var(--ink-soft); }
 .strength li { margin-bottom: 6px; }
-.content-page .last-checked { margin: -16px 0 24px; text-align: center; }
 .content-page .price { color: var(--ink); font-weight: 800; }
 .content-page .sources { margin: 0; font-size: 15px; }
 
@@ -1086,8 +1091,9 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .content-page .hero-note { margin: 16px 0 0; font-size: 16px; }
 .content-page .table-footnote { margin: 12px 0 0; font-size: 15px; }
 .content-page .pricing p, .content-page .alternatives p { max-width: 680px; margin: 0 auto 14px; font-size: 18px; }
-.content-page .pricing .last-checked { margin: 24px auto 8px; text-align: center; }
-.content-page .pricing .sources { text-align: center; font-size: 15px; }
+.content-page .pricing .sources { margin-top: 24px; text-align: center; font-size: 15px; }
+/* "Perseveo" in the comparison hero: the deep brand violet passes WCAG AA on both page backgrounds. */
+.content-page .brand-word { color: var(--violet-deep); font-weight: 800; }
 
 .related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; }
 

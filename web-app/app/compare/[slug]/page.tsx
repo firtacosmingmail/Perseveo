@@ -21,6 +21,22 @@ export async function generateMetadata({ params }: PageProps<"/compare/[slug]">)
   return pageMetadata({ title: page.title, description: page.description, path: comparePath(page.slug), absoluteTitle: true });
 }
 
+/** The product whose column the feature table highlights. */
+const PERSEVEO = "Perseveo";
+
+/** `text` with the first `highlight` shown in the brand colour. */
+function HighlightedText({ text, highlight }: { text: string; highlight?: string }) {
+  const at = highlight ? text.indexOf(highlight) : -1;
+  if (!highlight || at < 0) return text;
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="brand-word">{highlight}</strong>
+      {text.slice(at + highlight.length)}
+    </>
+  );
+}
+
 /* Comparison page, e.g. /compare/perseveo-vs-ticktick-vs-timealign. Copy lives in lib/content/compare.ts. */
 export default async function ComparePage({ params }: PageProps<"/compare/[slug]">) {
   const page = getComparePage((await params).slug);
@@ -34,7 +50,9 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
         <section className="content-hero" aria-labelledby="hero-title">
           <p className="eyebrow-chip">{page.hero.eyebrow}</p>
           <h1 id="hero-title">{page.hero.heading}</h1>
-          <p className="hero-lead">{page.hero.lead}</p>
+          <p className="hero-lead">
+            <HighlightedText text={page.hero.lead} highlight={page.hero.highlight} />
+          </p>
           <HeroStoreCta />
           <p className="hero-note">{page.hero.note}</p>
         </section>
@@ -85,7 +103,7 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
                     <span className="visually-hidden">Feature</span>
                   </th>
                   {page.products.map((p) => (
-                    <th key={p} scope="col">
+                    <th key={p} scope="col" className={p === PERSEVEO ? "is-perseveo" : undefined}>
                       {p}
                     </th>
                   ))}
@@ -96,7 +114,9 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
                   <tr key={row.feature}>
                     <th scope="row">{row.feature}</th>
                     {row.values.map((v, i) => (
-                      <td key={page.products[i]}>{v}</td>
+                      <td key={page.products[i]} className={page.products[i] === PERSEVEO ? "is-perseveo" : undefined}>
+                        {v}
+                      </td>
                     ))}
                   </tr>
                 ))}
@@ -111,9 +131,6 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
           {page.pricing.paragraphs.map((p) => (
             <p key={p}>{p}</p>
           ))}
-          <p className="last-checked">
-            <strong>Last checked: {page.pricing.lastChecked}</strong>
-          </p>
           <p className="sources">
             Sources:{" "}
             {page.pricing.sources.map((s, i) => (

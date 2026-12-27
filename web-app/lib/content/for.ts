@@ -49,7 +49,7 @@ export type ForPage = {
 };
 
 const FREE_ANSWER =
-  "Yes. Perseveo is free on iPhone, iPad, Android and the web. The phone and tablet apps show a few small ads; the web app has none. There is no paid plan today.";
+  "Yes. Perseveo is free on iPhone, iPad and Android. The phone and tablet apps show a few small ads. There is no paid plan today.";
 
 export const FOR_PAGES: ForPage[] = [
   /* ------------------------------------------------------------------ */
@@ -700,8 +700,8 @@ export const FOR_PAGES: ForPage[] = [
         a: "No. Perseveo plans your own focus time: goals, weekly blocks, reminders and the focus timer. Keep your calendar for meetings with other people.",
       },
       {
-        q: "Does it work across my phone and laptop?",
-        a: "Yes. Sign in on iPhone, iPad, Android or the web and your projects, blocks and focus sessions sync in the background. It also works offline.",
+        q: "Does it work across my phone and tablet?",
+        a: "Yes. Sign in on iPhone, iPad or Android and your projects, blocks and focus sessions sync in the background. It also works offline.",
       },
       {
         q: "What happens when an emergency takes the whole day?",
