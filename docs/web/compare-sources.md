@@ -12,13 +12,15 @@ The baseline is `founder/competitors.md` and `founder/competitors.csv` (research
 | TickTick Premium, monthly | $3.99/mo | **$4.99/mo** | TickTick App Store listing (IAP "Monthly TickTick Premium $4.99") |
 | TickTick ratings | 4.9 (47K) | 4.9 (48K) | TickTick App Store listing |
 
-TimeAlign prices, free plan and rating (4.1, 26 ratings) are unchanged.
+TimeAlign prices, free plan and rating (4.1, 26 ratings) are unchanged. The TimeAlign listing has a new name and URL (see S3).
+
+The page's FAQ says the facts come from "TickTick’s App Store listing and Premium page, TimeAlign’s App Store listing and our own competitor research" (S1–S4), because a few lines rest on S4 only.
 
 ## Sources
 
 - **S1. TickTick on the US App Store**: https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601 (checked 27 Dec 2026; the CSV links the same app, id626144601)
 - **S2. TickTick Premium page**: https://ticktick.com/about/upgrade (checked 27 Dec 2026)
-- **S3. TimeAlign on the US App Store**: https://apps.apple.com/us/app/timealign-track-manage-time/id6448807385 (checked 27 Dec 2026)
+- **S3. TimeAlign on the US App Store**: https://apps.apple.com/us/app/timealign-plan-track-align/id6448807385 (checked 27 Dec 2026; the app is now called "TimeAlign: Plan Track Align", and the old `timealign-track-manage-time` URL in the CSV redirects here with a 301)
 - **S4. founder/competitors.md / founder/competitors.csv** (12 Dec 2026)
 - **P1. README.md** on main (8023ba6): what Perseveo builds today
 - **P2. founder/features.md**: confirms paid plans (Plus/RevenueCat) and AI are not built
@@ -40,8 +42,8 @@ TimeAlign prices, free plan and rating (4.1, 26 ratings) are unchanged.
 | Built around tasks and lists, not one goal | S4 ("Direct (feature match, not goal-centred)") |
 | Booking a goal into weekly blocks: not described | Not found on S1 or S2 (stated as "not described", not as absent) |
 | Recovery when a block slips: not described | Not found on S1 or S2 |
-| Platforms: iPhone, iPad, Apple Watch, Android, web, Mac, Windows | S1 (compatibility and description); S4 ("iOS, Android, web, desktop") |
-| 4.9 stars from about 48,000 ratings (US App Store) | S1 (4.9 out of 5, 48K ratings) |
+| Platforms: iPhone, iPad, Apple Watch, Android, web and desktop | S1 (iPhone, iPad, Apple Watch compatibility); S4 ("iOS, Android, web, desktop"). Mac and Windows are not named separately because neither source names them, so the page says "desktop" |
+| "Well rated by a lot of people": 4.9 stars from about 48,000 ratings (US App Store) | S1 (4.9 out of 5, 48K ratings) |
 
 ### TimeAlign
 
@@ -57,16 +59,16 @@ TimeAlign prices, free plan and rating (4.1, 26 ratings) are unchanged.
 | Planned vs lived time, Alignment Score, weekly feedback | S3 ("Compare planned time with lived time… Alignment Score and weekly feedback") |
 | Apple Watch and Apple Health on Pro | S3 (Pro unlocks Apple Watch, Apple Health sync) |
 | Habits not described | Not found on S3 |
-| Platforms: iPhone (Apple Watch on Pro) | S3 (compatibility: iPhone, Apple Watch); S4 ("Android not confirmed") |
+| Platforms: iPhone and iPad (Apple Watch on Pro) | S3 ("Compatible with iPhone, iPad, and iPod touch"; Apple Watch under Pro); S4 ("Android not confirmed"). The page never states that TimeAlign lacks Android or web |
 
 ### Perseveo (what main builds today)
 
 | Claim on the page | Source |
 |---|---|
-| Guided setup asks what you want to finish and by when; books weekly time blocks without clashes | P1, "Guided setup" |
+| Guided setup asks what you want to finish and by when; books weekly time blocks and warns about clashes | P1, "Guided setup"; docs/PROJECTS.md "Overlaps only warn here" (`createPlanFromWizard(allowOverlaps: true)`). README.md says "do not clash", which is out of date |
 | Reminder 15 minutes before each block and at its start, with Start focus (iOS and Android) | P1 intro and "Projects notifications" |
 | Focus timer on the block, 50/10 by default | P1, "Focus timer" |
-| Recovery: Move it, Do 10 minutes now, Let it go; lighter plan after two slipped sessions | P1, "Plans change" and "Bad-day kit" |
+| Recovery: Move it, Do 10 minutes now, Let it go; lighter plan after two slipped sessions in a row | P1, "Plans change" and "Bad-day kit" |
 | Habits linked to the goal they serve | P1, "Habits linked to goals" |
 | iOS, Android and web | P1 intro |
 | Free; small ads on iOS and Android, none on the web; no paid plan | P1 intro and "Advertising (AdMob)"; P2 (paid plan not built) |

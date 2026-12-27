@@ -101,6 +101,28 @@ describe("content files", () => {
       }
     }
   });
+
+  it("make only claims the app and the sources back (review fixes, 27 Dec 2026)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    // vitest runs from web-app/.
+    const sources = readFileSync(resolve(process.cwd(), "../docs/web/compare-sources.md"), "utf8");
+    const all = JSON.stringify([FOR_PAGES, COMPARE_PAGES]);
+    // Setup step fields start empty (the starter tasks are hint text) and setup only warns about clashes.
+    expect(all).not.toMatch(/three starter tasks|three tasks you can rewrite|setup books[^"]*without clashes/i);
+    // "On track for your date" is listed as not built in founder/features.md.
+    expect(all).not.toMatch(/on track for (my|your) date/i);
+    // The hours bank goes down if a session is un-marked or a block is deleted.
+    expect(all).not.toMatch(/only ever goes up/);
+    // No source names Mac or Windows for TickTick.
+    expect(all).not.toMatch(/Mac and Windows/);
+    // The web app shows no ads.
+    expect(all).not.toMatch(/and on the web, with a few small ads/);
+    // Every competitor source on the page is listed in docs/web/compare-sources.md.
+    for (const p of COMPARE_PAGES)
+      for (const r of p.pricing.rows.filter((r) => r.product !== "Perseveo"))
+        for (const s of r.sources) expect(sources, s.url).toContain(s.url);
+  });
 });
 
 describe("routes", () => {

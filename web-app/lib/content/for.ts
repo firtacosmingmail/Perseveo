@@ -44,7 +44,7 @@ export type ForPage = {
 };
 
 const FREE_ANSWER =
-  "Yes. Perseveo is free on iPhone, iPad and Android, and on the web, with a few small ads. There is no paid plan today.";
+  "Yes. Perseveo is free on iPhone, iPad, Android and the web. The phone and tablet apps show a few small ads; the web app has none. There is no paid plan today.";
 
 export const FOR_PAGES: ForPage[] = [
   /* ------------------------------------------------------------------ */
@@ -74,11 +74,11 @@ export const FOR_PAGES: ForPage[] = [
       points: [
         {
           title: "Guided setup that starts from the exam date",
-          body: "Seven short steps: what you are studying for, the exam date, what usually gets in the way, what would help, when you are free, your first steps and your first week. You finish with a goal, three starter tasks you can edit and weekly study blocks booked around your lectures.",
+          body: "Seven short steps: what you are studying for, the exam date, what usually gets in the way, what would help, when you are free, your first steps and your first week. You finish with a goal, your first steps written as tasks (examples show you the idea) and weekly study blocks at the times you said you are free.",
         },
         {
-          title: "Weekly study blocks that never clash",
-          body: "Each block has days, times and an optional label such as ‘Past papers’ or ‘Flashcards’. Perseveo won’t save a block that overlaps another one, so study time never double-books your shift or another subject.",
+          title: "Weekly study blocks checked for clashes",
+          body: "Each block has days, times and an optional label such as ‘Past papers’ or ‘Flashcards’. When you add or edit a block, Perseveo won’t save one that overlaps another of your blocks, so two subjects never claim the same evening.",
         },
         {
           title: "Two reminders for every block",
@@ -93,7 +93,7 @@ export const FOR_PAGES: ForPage[] = [
           body: "If a block goes by without you, the next time you open the app it asks what would help: move it to a free slot this week, do 10 minutes now, or let it go. No streak to lose. If two sessions in a row slip, it offers a lighter plan instead of more reminders.",
         },
         {
-          title: "An ‘on track for my date’ view",
+          title: "A countdown to exam day",
           body: "The Today tab counts down to your exam (‘37 days left’), shows how many of the planned sessions you have done (‘9 of 24 sessions done’) and the hours you have put in. A missed day resets none of it.",
         },
       ],
@@ -124,7 +124,7 @@ export const FOR_PAGES: ForPage[] = [
         name: "Tom",
         situation: "studying for three exams in one fortnight",
         scenario:
-          "Tom sets up a project for each subject, each with its own exam date, its own blocks and its own colour on the Week tab. Perseveo won’t let two subjects claim the same evening, and the Today tab counts down to all three, soonest first.",
+          "Tom sets up a project for each subject, each with its own exam date, its own blocks and its own colour on the Week tab. Perseveo flags any block that would put two subjects on the same evening, and the Today tab counts down to all three, soonest first.",
       },
       {
         name: "Amira",
@@ -137,11 +137,11 @@ export const FOR_PAGES: ForPage[] = [
       { q: "Is Perseveo a free study planner app?", a: FREE_ANSWER },
       {
         q: "How do I make an exam study plan in Perseveo?",
-        a: "Start the guided setup, name the exam, set its date and say when you can study. It books your first week of study blocks and gives you three starter tasks to edit. You can add more tasks with their own dates, such as ‘finish chapter 6 by 3 May’, and get a reminder the day before each one.",
+        a: "Start the guided setup, name the exam, set its date and say when you can study. It books your weekly study blocks and turns the first steps you write into tasks. You can add more tasks with their own dates, such as ‘finish chapter 6 by 3 May’, and get a reminder the day before each one.",
       },
       {
         q: "Can I plan for several exams at once?",
-        a: "Yes. Give each subject its own project with its own exam date and blocks. The blocks can’t overlap, the Week tab shows each subject in its own colour, and the Today tab counts down to your three soonest dates.",
+        a: "Yes. Give each subject its own project with its own exam date and blocks. Perseveo checks the blocks for overlaps, the Week tab shows each subject in its own colour, and the Today tab counts down to your three soonest dates.",
       },
       {
         q: "What happens if I miss a study session?",
@@ -188,7 +188,7 @@ export const FOR_PAGES: ForPage[] = [
         },
         {
           title: "The next small step, written down",
-          body: "Your goal starts with three tasks you can rewrite into concrete steps, each with an optional delivery date. Tasks due today show on the Today tab, and a reminder arrives the morning before a task’s date.",
+          body: "In the guided setup you write your first steps as concrete tasks, and any task can have a delivery date. Tasks due today show on the Today tab, and a reminder arrives the day before a task’s date.",
         },
         {
           title: "A nudge when the evening block arrives",
@@ -196,7 +196,7 @@ export const FOR_PAGES: ForPage[] = [
         },
         {
           title: "Focused time you can watch add up",
-          body: "The focus timer runs work and break cycles inside the block. Every session adds to the hours bank on your goal, ‘14 hours toward Launch the beta’, which only ever goes up.",
+          body: "The focus timer runs work and break cycles inside the block. Every session adds to the hours bank on your goal, ‘14 hours toward Launch the beta’, which doesn’t drop when you miss a day.",
         },
         {
           title: "Back on track after a busy week",
@@ -250,11 +250,11 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "My free time changes every week. Does it still work?",
-        a: "Yes. Blocks repeat weekly, but you can move a single session to a free slot that week from the Week tab or the Plans change screen, and the rest of the plan stays put.",
+        a: "Yes. Blocks repeat weekly, and you can change a block’s days and times whenever your schedule changes. If a session goes by without you, you can move just that one to a free slot later in the week, and the rest of the plan stays put.",
       },
       {
         q: "Can I plan more than one side project?",
-        a: "Yes. Each project gets its own goals and blocks in its own colour, and blocks can’t overlap across projects, so two projects never claim the same evening.",
+        a: "Yes. Each project gets its own goals and blocks in its own colour, and Perseveo checks blocks for overlaps across projects, so two projects don’t end up claiming the same evening.",
       },
       { q: "Is the side project planner free?", a: FREE_ANSWER },
     ],
@@ -298,7 +298,7 @@ export const FOR_PAGES: ForPage[] = [
         },
         {
           title: "Every upload as a dated task",
-          body: "Add each video or post as a plan task with a delivery date. A reminder arrives the morning before, the month view marks delivery days, and you tick each one off as it goes live.",
+          body: "Add each video or post as a plan task with a delivery date. A reminder arrives the day before, the month view marks delivery days, and you tick each one off as it goes live.",
         },
         {
           title: "Linked habits for the small stuff",
@@ -334,7 +334,7 @@ export const FOR_PAGES: ForPage[] = [
         name: "Lena",
         situation: "weekly cooking videos alongside a day job",
         scenario:
-          "Lena labels her blocks Scripting, Filming and Editing, so each start reminder tells her which job comes next. Every Friday upload is a dated task, and the reminder the morning before has ended her habit of editing until midnight.",
+          "Lena labels her blocks Scripting, Filming and Editing, so each start reminder tells her which job comes next. Every Friday upload is a dated task, and the reminder the day before has ended her habit of editing until midnight.",
       },
       {
         name: "Jonah",
@@ -360,7 +360,7 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "Can I run two channels, or a channel and client work?",
-        a: "Yes. Give each one its own project. Their blocks can’t overlap, and the Week tab shows each project in its own colour.",
+        a: "Yes. Give each one its own project. Perseveo checks their blocks for overlaps, and the Week tab shows each project in its own colour.",
       },
       {
         q: "What if I miss an editing session right before an upload?",
@@ -404,11 +404,11 @@ export const FOR_PAGES: ForPage[] = [
         },
         {
           title: "Short, regular practice blocks",
-          body: "Book 20 or 30 minutes on the days that suit you, at a set time such as straight after dinner. Blocks repeat every week until you change them, and they never overlap anything else you have booked.",
+          body: "Book 20 or 30 minutes on the days that suit you, at a set time such as straight after dinner. Blocks repeat every week until you change them, and Perseveo won’t save one that overlaps another of your blocks.",
         },
         {
           title: "A reminder, then a timer",
-          body: "A heads-up 15 minutes before tells you to tune up; at the start, Start focus opens the timer. Choose the work and break lengths that suit you, such as 25 minutes on and 5 off for a long weekend session, or a single plain timer with no break.",
+          body: "A heads-up 15 minutes before tells you to tune up; at the start, Start focus opens the timer. Set the work and break lengths that suit you in Settings, such as 25 minutes on and 5 off, or a break of zero for a single plain timer.",
         },
         {
           title: "Habits for scales and listening",
@@ -434,7 +434,7 @@ export const FOR_PAGES: ForPage[] = [
         { day: "Wednesday", plan: "No block: choir rehearsal" },
         { day: "Thursday", plan: "07:00–07:20 · Scales and the tricky left-hand run" },
         { day: "Friday", plan: "19:30–19:55 · Play through the first page and record it" },
-        { day: "Saturday", plan: "Lesson at 11:00; 15:00–16:00 · Work on what the teacher marked (25 minutes on, 5 off)" },
+        { day: "Saturday", plan: "Lesson at 11:00; 15:00–16:00 · Work on what the teacher marked" },
         { day: "Sunday", plan: "18:00–18:30 · Slow play-through, then listen back to Friday’s recording" },
       ],
       note: "A daily ‘Listen to the recital piece once’ habit at 08:00 sits under the same goal.",
@@ -466,11 +466,11 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "How long should my practice blocks be?",
-        a: "Many learners do well with 15 to 30 minutes on most days and one longer session a week. Blocks can be as short or long as you like, and the focus timer’s work length can be anywhere from 10 to 120 minutes, with breaks from 0 to 30.",
+        a: "Many learners do well with 15 to 30 minutes on most days and one longer session a week. Blocks can be any length within a day, and the focus timer’s work length can be anywhere from 10 to 120 minutes, with breaks from 0 to 30.",
       },
       {
         q: "Can I plan practice for two instruments?",
-        a: "Yes. Make a project for each instrument, each with its own goal and blocks. Perseveo won’t let their blocks overlap.",
+        a: "Yes. Make a project for each instrument, each with its own goal and blocks. Perseveo checks their blocks for overlaps.",
       },
       {
         q: "Will missing a day break my streak?",
@@ -490,7 +490,7 @@ export const FOR_PAGES: ForPage[] = [
     label: "Multiple projects",
     title: "Time blocking for multiple projects: split focus",
     description:
-      "Give each project its own goal and weekly blocks that never clash, and always know what to work on next. Time blocking for people with several projects.",
+      "Give each project its own goal and weekly blocks checked for clashes, and always know what to work on next. Time blocking for people with several projects.",
     lastModified: "2026-12-27",
     hero: {
       eyebrow: "Perseveo for multiple projects",
@@ -513,8 +513,8 @@ export const FOR_PAGES: ForPage[] = [
           body: "Each project has a goal with a date, such as ‘Submit thesis, 15 May’ or ‘Client site live, 28 February’, plus its own plan tasks. Run the guided setup for each project, or add one with just a name.",
         },
         {
-          title: "Weekly blocks that can’t clash",
-          body: "Every project has its own time blocks. When you add one, Perseveo shows live which existing blocks it would overlap, across every project, and won’t save a clash. Your split stays honest.",
+          title: "Weekly blocks checked for clashes",
+          body: "Every project has its own time blocks. When you add one, Perseveo shows live which existing blocks it would overlap, across every project, and won’t save a clash. The guided setup warns you about a clash instead, so you can choose another time. Your split stays honest.",
         },
         {
           title: "A week you can read at a glance",
@@ -636,7 +636,7 @@ export const FOR_PAGES: ForPage[] = [
         },
         {
           title: "A focus timer for deep work",
-          body: "Building blocks run as work and break cycles you choose, from 10 to 120 minutes of work. On Android it can switch on Do Not Disturb for the session; on iPhone, Shortcuts can turn on a Focus mode when the timer starts.",
+          body: "Building blocks run as work and break cycles you choose, from 10 to 120 minutes of work. On Android it can switch on Do Not Disturb for the session; on iPhone, a Shortcuts guide sets up one shortcut that starts the timer and turns on a Focus mode.",
         },
         {
           title: "Recovery when the day blows up",

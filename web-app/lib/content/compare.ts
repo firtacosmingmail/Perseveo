@@ -36,7 +36,7 @@ export type ComparePage = {
   /** Where each one is stronger, one block per product, in `products` order. */
   strengths: { product: string; heading: string; points: string[] }[];
   pricing: {
-    /** Shown as "Last checked: <date>", e.g. "12 December 2026". */
+    /** Shown as "Last checked: <date>", e.g. "27 December 2026". */
     lastChecked: string;
     intro?: string;
     rows: { product: string; price: string; note?: string; sources: SourceLink[] }[];
@@ -48,7 +48,7 @@ export type ComparePage = {
 /* Source URLs, shared by the price cards and docs/web/compare-sources.md. */
 const TICKTICK_APP_STORE = "https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601";
 const TICKTICK_PRICING = "https://ticktick.com/about/upgrade";
-const TIMEALIGN_APP_STORE = "https://apps.apple.com/us/app/timealign-track-manage-time/id6448807385";
+const TIMEALIGN_APP_STORE = "https://apps.apple.com/us/app/timealign-plan-track-align/id6448807385";
 
 export const COMPARE_PAGES: ComparePage[] = [
   {
@@ -78,7 +78,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       {
         feature: "Booked weekly blocks",
         values: [
-          "Yes: setup books weekly time blocks for the goal, without clashes",
+          "Yes: setup books weekly time blocks for the goal and warns about clashes",
           "Calendar view (basic on the free plan); booking a goal into weekly blocks is not described",
           "Yes: goals connect to calendar time, with Apple and Google Calendar in one timeline",
         ],
@@ -102,7 +102,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       {
         feature: "Recovery when a block slips",
         values: [
-          "Yes: move it, do 10 minutes now, or let it go; after two slipped blocks it offers a lighter plan",
+          "Yes: move it, do 10 minutes now, or let it go; after two slipped blocks in a row it offers a lighter plan",
           "Not described on its listing or pricing page",
           "The AI Clarity Coach (Pro) can suggest schedule adjustments",
         ],
@@ -119,8 +119,8 @@ export const COMPARE_PAGES: ComparePage[] = [
         feature: "Platforms",
         values: [
           "iOS, Android and web",
-          "iPhone, iPad, Apple Watch, Android, web, Mac and Windows",
-          "iPhone (Apple Watch on Pro)",
+          "iPhone, iPad, Apple Watch, Android, web and desktop",
+          "iPhone and iPad (Apple Watch on Pro)",
         ],
       },
       {
@@ -128,7 +128,7 @@ export const COMPARE_PAGES: ComparePage[] = [
         values: [
           "Free (small ads in the iOS and Android apps)",
           "Free plan; Premium $49.99/yr or $4.99/mo",
-          "Free plan (1 calendar, 3 goals); $47.99/yr, Pro $59.99/yr",
+          "Free plan (1 calendar, 3 goals); $47.99/yr or $7.99/mo, Pro $59.99/yr",
         ],
       },
     ],
@@ -148,8 +148,8 @@ export const COMPARE_PAGES: ComparePage[] = [
         heading: "Where TickTick is stronger",
         points: [
           "Breadth: tasks, a calendar, a Pomo timer and habits, all on the free plan.",
-          "It runs almost everywhere: iPhone, iPad, Apple Watch, Android, the web, Mac and Windows.",
-          "A large, well-rated user base: 4.9 stars from about 48,000 ratings on the US App Store.",
+          "It runs almost everywhere: iPhone, iPad, Apple Watch, Android, the web and desktop.",
+          "Well rated by a lot of people: 4.9 stars from about 48,000 ratings on the US App Store.",
           "If your days are full of many small tasks rather than one big goal, it covers more ground.",
         ],
       },
@@ -202,7 +202,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Is Perseveo a TimeAlign alternative?",
-        a: "Both turn goals into booked calendar time. TimeAlign adds planned-vs-lived tracking and an AI coach on Pro. Perseveo adds a reminder 15 minutes before and at the start of each block, a focus timer and a kind way back when a block slips, and it runs on Android and the web as well as iPhone.",
+        a: "Both turn goals into booked calendar time. TimeAlign adds planned-vs-lived tracking and an AI coach on Pro. Perseveo adds a reminder 15 minutes before and at the start of each block, a focus timer and a kind way back when a block slips, and it runs on iOS, Android and the web.",
       },
       {
         q: "Which is the best goal planner app with time blocking?",
@@ -218,12 +218,12 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Where do these facts come from?",
-        a: "From each app’s public App Store listing and pricing page, last checked on 27 December 2026. The sources are linked in the Prices section. If something has changed since then, the source is the place to check.",
+        a: "From TickTick’s App Store listing and Premium page, TimeAlign’s App Store listing and our own competitor research, last checked on 27 December 2026. The sources are linked in the Prices section. If something has changed since then, the source is the place to check.",
       },
     ],
     cta: {
       heading: "Try the whole loop on one goal.",
-      body: "Free on iPhone, iPad and Android. Setup takes a few minutes.",
+      body: "Free on iPhone, iPad, Android and the web. Setup takes a few minutes.",
     },
   },
 ];
