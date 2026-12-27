@@ -290,6 +290,63 @@ describe.each(COMPARE_PAGES)("/compare/$slug", (page) => {
     expectNoReviewMarkup(container);
   });
 
+  it("shows the Free and Plus plans with the Plus prices and trial (issue #61)", async () => {
+    const { container } = await renderCompare(page.slug);
+    const pricing = screen.getByRole("heading", { level: 2, name: page.pricing.heading }).closest("section") as HTMLElement;
+    const cards = within(pricing).getByRole("list", { name: "Perseveo plans" });
+    expect(within(cards).getByRole("heading", { level: 3, name: "Free" })).toBeInTheDocument();
+    expect(within(cards).getByRole("heading", { level: 3, name: "Perseveo Plus" })).toBeInTheDocument();
+    expect(within(cards).getByText("$2.99 / €2.99 a month")).toBeInTheDocument();
+    expect(within(cards).getByText("or $29.99 / €29.99 a year")).toBeInTheDocument();
+    expect(within(cards).getByText("Unlimited projects")).toBeInTheDocument();
+    expect(within(cards).getByText(/home-screen widgets, including the Pomodoro widget/)).toBeInTheDocument();
+    expect(within(cards).getByText("2-week free trial on both plans")).toBeInTheDocument();
+    expect(within(cards).getByText(/local currency/)).toBeInTheDocument();
+    // The TickTick/TimeAlign free-plan sentence and the sources stay.
+    expect(within(pricing).getByText(/TickTick and TimeAlign have free plans too/)).toBeInTheDocument();
+    const table = screen.getByRole("table");
+    expect(within(table).getByText("Plus: $29.99 a year or $2.99 a month (2-week free trial)")).toBeInTheDocument();
+    expect(container.textContent).toMatch(/\$2\.99 a month or \$29\.99 a year, with a 2-week free trial/);
+  });
+
+  it("drops every 'no paid plan' line and stays within the decided prices (issue #61)", () => {
+    const all = JSON.stringify([FOR_PAGES, COMPARE_PAGES]);
+    expect(all).not.toMatch(/no paid plan|None today|paid plan today|free forever|founding|launch price/i);
+    // Perseveo is never "Pro" (TimeAlign's Pro is a competitor's plan and only appears in its own cells).
+    const perseveoCopy = JSON.stringify([
+      FOR_PAGES,
+      COMPARE_PAGES.map((p) => [
+        p.hero,
+        p.perseveo,
+        p.pricing.plans,
+        // "Does Perseveo use AI?" is answered "No."; the rest of the FAQ never names AI.
+        p.faq.filter((f) => !/use AI\?$/.test(f.q)),
+        p.cta,
+        p.features.rows.map((r) => r.values[0]),
+      ]),
+    ]);
+    expect(perseveoCopy).not.toMatch(/\bPro\b|\bAI\b|artificial intelligence/);
+    const prices = perseveoCopy.match(/[$€]\d+(\.\d+)?/g) ?? [];
+    for (const price of prices) expect(["$0", "$2.99", "€2.99", "$29.99", "€29.99"], price).toContain(price);
+  });
+
+  it("says plainly that several projects need Plus wherever a page relies on them", () => {
+    for (const p of FOR_PAGES) {
+      for (const f of p.faq) {
+        if (/more than one|several|two (channels|instruments)/i.test(f.q)) expect(f.a, `${p.slug}: ${f.q}`).toMatch(/^Yes, with Perseveo Plus\..*free plan covers one project/);
+      }
+      for (const s of p.stories) {
+        if (/(projects|a project for each)/.test(s.scenario)) expect(s.scenario, `${p.slug}: ${s.name}`).toMatch(/Perseveo Plus/);
+      }
+    }
+    const multi = FOR_PAGES.find((p) => p.slug === "multiple-projects")!;
+    expect(JSON.stringify(multi.helps)).toMatch(/free plan covers one project/);
+    const founders = FOR_PAGES.find((p) => p.slug === "entrepreneurs")!;
+    expect(JSON.stringify(founders.helps)).toMatch(/With Perseveo Plus, make a project for each area/);
+    const goal = page.faq.find((f) => f.q === "Can I plan more than one goal?")!;
+    expect(goal.a).toMatch(/^Yes, with Perseveo Plus\..*free plan covers one project\.$/);
+  });
+
   it("sets the title as absolute, with no suffix", async () => {
     const m = await compareRoute.generateMetadata(params(page.slug) as never);
     expect(m.title).toEqual({ absolute: page.title });

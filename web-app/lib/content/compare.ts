@@ -8,12 +8,26 @@ import type { Cta, FaqItem } from "@/lib/content/types";
   - Every competitor fact and price comes from a source linked on the page
     (pricing.sources) and listed in docs/web/compare-sources.md. Never state
     a figure no source shows.
-  - Describe Perseveo only by what main builds today (README.md): free with
-    ads, no paid plan ("no paid plan today", never "free forever"), no AI.
+  - Describe Perseveo's features by what main builds today (README.md), and
+    its plans as decided by Cosmin in issue #61: Free (one project, with
+    banner ads) and Perseveo Plus ($2.99 / €2.99 a month or $29.99 / €29.99
+    a year, 2-week free trial). Never "free forever", no AI, no "Pro" for
+    Perseveo, no launch or founding price.
   - Fair and plain: say where the others are the better choice. No disparaging.
 */
 
 export type SourceLink = { label: string; url: string };
+
+/** One of Perseveo's plans on the comparison page (issue #61). */
+export type PlanCard = {
+  name: string;
+  /** Price lines in bold, one per line, e.g. "$2.99 / €2.99 a month". */
+  prices: string[];
+  /** What the plan includes, one item per line. */
+  includes: string[];
+  /** Small print under the list. */
+  note?: string;
+};
 
 export type ComparePage = {
   /** URL segment: /compare/<slug>. */
@@ -48,6 +62,8 @@ export type ComparePage = {
   };
   pricing: {
     heading: string;
+    /** Perseveo's plans, shown as cards before the paragraphs. */
+    plans: PlanCard[];
     paragraphs: string[];
     /* The date the figures were checked is kept in docs/web/compare-sources.md, not on the page. */
     sources: SourceLink[];
@@ -77,7 +93,7 @@ export const COMPARE_PAGES: ComparePage[] = [
       heading: "Perseveo vs TickTick vs TimeAlign: which one helps you finish?",
       lead: "TickTick organises your tasks. TimeAlign compares your plans with your days. Perseveo takes the goal you keep putting off, books time for it this week and helps you start when that time comes.",
       highlight: "Perseveo",
-      note: "Free on iPhone, iPad and Android. Setup takes a few minutes.",
+      note: "Free to start on iPhone, iPad and Android. Setup takes a few minutes.",
     },
     choose: {
       heading: "Which one is for you?",
@@ -140,15 +156,41 @@ export const COMPARE_PAGES: ComparePage[] = [
         },
         {
           feature: "Paid plan",
-          values: ["None today", "$49.99 a year or $4.99 a month", "Pro: $59.99 a year or $7.99 a month"],
+          values: ["Plus: $29.99 a year or $2.99 a month (2-week free trial)", "$49.99 a year or $4.99 a month", "Pro: $59.99 a year or $7.99 a month"],
         },
       ],
       footnote: "*Not mentioned on the app's store or pricing page when we checked.",
     },
     pricing: {
       heading: "What it costs",
+      plans: [
+        {
+          name: "Free",
+          prices: ["$0"],
+          includes: [
+            "One project, with its goal and date",
+            "Guided setup and booked weekly blocks",
+            "Reminders 15 minutes before and at the start",
+            "The focus timer and missed-session help",
+            "Days left and sessions done",
+            "Works offline",
+          ],
+          note: "Shows small banner ads, never on the focus timer.",
+        },
+        {
+          name: "Perseveo Plus",
+          prices: ["$2.99 / €2.99 a month", "or $29.99 / €29.99 a year"],
+          includes: [
+            "Everything in Free",
+            "Unlimited projects",
+            "No ads",
+            "All home-screen widgets, including the Pomodoro widget",
+            "2-week free trial on both plans",
+          ],
+          note: "Other countries pay a price in their local currency, set by the App Store and Google Play.",
+        },
+      ],
       paragraphs: [
-        "Perseveo is free. Reminders, the focus timer and missed-session help are all included. The phone and tablet apps show a few small, labelled ads.",
         "TickTick and TimeAlign have free plans too. TickTick's covers 9 lists and 5 habits. TimeAlign's covers three active goals and a single calendar.",
       ],
       sources: [
@@ -181,11 +223,11 @@ export const COMPARE_PAGES: ComparePage[] = [
       },
       {
         q: "Can I plan more than one goal?",
-        a: "Yes. Each project gets its own date and weekly blocks, and Perseveo checks them for clashes.",
+        a: "Yes, with Perseveo Plus. Each project gets its own date and weekly blocks, and Perseveo checks them for clashes. The free plan covers one project.",
       },
       {
         q: "Is it really free?",
-        a: "Yes. There's no paid plan today. Small ads in the phone and tablet apps support it.",
+        a: "There's a free plan with one project and the full set of features, with small banner ads. Perseveo Plus removes the ads and unlocks unlimited projects and the home-screen widgets. It costs $2.99 a month or $29.99 a year, with a 2-week free trial.",
       },
       {
         q: "Does Perseveo use AI?",
@@ -194,7 +236,7 @@ export const COMPARE_PAGES: ComparePage[] = [
     ],
     cta: {
       heading: "Pick one goal. Book your first week tonight.",
-      body: "Free on iPhone, iPad and Android.",
+      body: "Free to start on iPhone, iPad and Android.",
     },
   },
 ];

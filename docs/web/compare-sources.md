@@ -23,6 +23,7 @@ Every figure in Cosmin's copy matched its source, so no figure was changed. Thin
 - **P1. README.md** on main: what Perseveo builds today
 - **P2. founder/features.md**: paid plans and AI are not built
 - **P3. App code in `lib/`** (Flutter), cited by file below
+- **P4. Issue #61** (`gh issue view 61`), "Perseveo Plus subscription": Cosmin's pricing decision (Dec 2026). On 27 Dec 2026 he decided the website presents both plans as live now (Free vs Plus, with prices), with several projects and the widgets as Plus features
 
 ## Claim → source → date checked
 
@@ -71,7 +72,10 @@ Every figure in Cosmin's copy matched its source, so no figure was changed. Thin
 | Missed session: move it to a free slot this week, do 10 minutes now, or let it go | P1 "Plans change"; P3 `lib/features/projects/ui/missed_block_sheet.dart` | 27 Dec 2026 |
 | Two sessions in a row slip → offers a lighter plan | P1 "Bad-day kit"; P3 `bad_day_sheets.dart`, `analytics_events.dart` | 27 Dec 2026 |
 | iPhone, iPad, Android (no web app: Cosmin, PR #83, 27 Dec 2026) | P1 intro; `ios/Runner.xcodeproj` `TARGETED_DEVICE_FAMILY = "1,2"` (iPhone and iPad) | 27 Dec 2026 |
-| Free; small labelled ads in the phone and tablet apps; no paid plan today | P1 intro and "Advertising (AdMob)" (banners carry a small "Ad" label); P2 | 27 Dec 2026 |
+| Free plan: one project with the full feature set, small banner ads that never appear on the focus timer | P4 ("Free: one project (active goal) and the full loop, with banner ads (never on the timer)"); P1 "Advertising (AdMob)" | 27 Dec 2026 |
+| Perseveo Plus: unlimited projects, no ads, all home-screen widgets including the Pomodoro widget | P4 ("Perseveo Plus") | 27 Dec 2026 |
+| Plus: $2.99 / €2.99 a month or $29.99 / €29.99 a year, both with a 2-week free trial; other countries priced in local currency by the stores | P4 ("Plus is a subscription"; "Other countries' prices are set in App Store Connect and Play Console"; "Both plans come with a 2-week free trial. There is no founding/launch price.") | 27 Dec 2026 |
+| Several projects ("Can I plan more than one goal?") need Plus; the free plan covers one | P4 (`maxActiveProjects: 1` on Free) | 27 Dec 2026 |
 | No AI; the plan comes from your setup answers | P1 ("paid plans and AI are not built yet"); P2 | 27 Dec 2026 |
 
-No Perseveo price, Pro feature or AI claim appears on the page, and it never says "free forever".
+**Perseveo pricing → issue #61 (Cosmin's decision).** The only Perseveo prices on the site are the Plus prices above (US dollars and euros). No AI claim, no "Pro", no launch or founding price, and never "free forever". Pro (AI) is parked and is not mentioned.

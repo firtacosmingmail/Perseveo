@@ -1092,6 +1092,15 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .content-page .table-footnote { margin: 12px 0 0; font-size: 15px; }
 .content-page .pricing p, .content-page .alternatives p { max-width: 680px; margin: 0 auto 14px; font-size: 18px; }
 .content-page .pricing .sources { margin-top: 24px; text-align: center; font-size: 15px; }
+/* Perseveo's Free and Plus cards on the comparison page. */
+.plan-cards { list-style: none; margin: 0 auto 32px; padding: 0; max-width: 760px; }
+.plan-card { border: 1px solid var(--hairline); }
+.plan-card:last-child { border: 2px solid var(--grape); }
+.content-page .plan-card .price { margin: 0 0 12px; max-width: none; font-size: 18px; }
+.plan-card .price-line { display: block; }
+.plan-card ul { margin: 0; padding-left: 20px; color: var(--ink-soft); }
+.plan-card li { margin-bottom: 6px; }
+.content-page .plan-card .plan-note { margin: 12px 0 0; max-width: none; font-size: 15px; }
 /* "Perseveo" in the comparison hero: the deep brand violet passes WCAG AA on both page backgrounds. */
 .content-page .brand-word { color: var(--violet-deep); font-weight: 800; }
 

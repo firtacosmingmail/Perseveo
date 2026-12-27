@@ -9,8 +9,12 @@ import type { Cta, ExampleStoryData, FaqItem } from "@/lib/content/types";
   - Describe only what main builds today (README.md, docs/PROJECTS.md):
     projects, goals, guided setup, booked weekly blocks, a reminder 15 min
     before and at the start of each block, the focus timer, recovery when a
-    block slips, habits. Paid plans and AI are NOT built: don't claim them.
-  - Free with a few small ads; no prices.
+    block slips, habits. No AI.
+  - Plans (Cosmin, issue #61): Free covers one project, with a few small
+    banner ads; Perseveo Plus removes the ads and unlocks unlimited projects
+    and the home-screen widgets for $2.99 a month or $29.99 a year, with a
+    2-week free trial. Anything that needs several projects says plainly
+    that it needs Plus. Never "free forever", "Pro" or a launch price.
   - Example stories are invented people: first name + situation and a short
     third-person scenario, shown under "How people might use Perseveo" with
     the note "Illustrative examples, not customer reviews." and a visible
@@ -48,8 +52,11 @@ export type ForPage = {
   cta: Cta;
 };
 
-const FREE_ANSWER =
-  "Yes. Perseveo is free on iPhone, iPad and Android. The phone and tablet apps show a few small ads. There is no paid plan today.";
+/** The free plan and Plus, in one answer (issue #61). */
+const PLANS =
+  "Perseveo Plus removes the ads and unlocks unlimited projects and the home-screen widgets. It costs $2.99 a month or $29.99 a year, with a 2-week free trial.";
+
+const FREE_ANSWER = `Yes, there's a free plan on iPhone, iPad and Android. It covers one project with the full set of features and shows a few small banner ads. ${PLANS}`;
 
 export const FOR_PAGES: ForPage[] = [
   /* ------------------------------------------------------------------ */
@@ -130,7 +137,7 @@ export const FOR_PAGES: ForPage[] = [
         name: "Tom",
         situation: "studying for three exams in one fortnight",
         scenario:
-          "Tom sets up a project for each subject, each with its own exam date, its own blocks and its own colour on the Week tab. Perseveo flags any block that would put two subjects on the same evening, and the Today tab counts down to all three, soonest first.",
+          "Tom uses Perseveo Plus to set up a project for each subject, each with its own exam date, its own blocks and its own colour on the Week tab. Perseveo flags any block that would put two subjects on the same evening, and the Today tab counts down to all three, soonest first.",
       },
       {
         name: "Amira",
@@ -147,7 +154,7 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "Can I plan for several exams at once?",
-        a: "Yes. Give each subject its own project with its own exam date and blocks. Perseveo checks the blocks for overlaps, the Week tab shows each subject in its own colour, and the Today tab counts down to your three soonest dates.",
+        a: "Yes, with Perseveo Plus. Give each subject its own project with its own exam date and blocks. Perseveo checks the blocks for overlaps, the Week tab shows each subject in its own colour, and the Today tab counts down to your three soonest dates. The free plan covers one project, and Plus starts with a 2-week free trial.",
       },
       {
         q: "What happens if I miss a study session?",
@@ -261,7 +268,7 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "Can I plan more than one side project?",
-        a: "Yes. Each project gets its own goals and blocks in its own colour, and Perseveo checks blocks for overlaps across projects, so two projects don’t end up claiming the same evening.",
+        a: "Yes, with Perseveo Plus. Each project gets its own goals and blocks in its own colour, and Perseveo checks blocks for overlaps across projects, so two projects don’t end up claiming the same evening. The free plan covers one project.",
       },
       { q: "Is the side project planner free?", a: FREE_ANSWER },
     ],
@@ -368,7 +375,7 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "Can I run two channels, or a channel and client work?",
-        a: "Yes. Give each one its own project. Perseveo checks their blocks for overlaps, and the Week tab shows each project in its own colour.",
+        a: "Yes, with Perseveo Plus. Give each one its own project. Perseveo checks their blocks for overlaps, and the Week tab shows each project in its own colour. The free plan covers one project.",
       },
       {
         q: "What if I miss an editing session right before an upload?",
@@ -479,7 +486,7 @@ export const FOR_PAGES: ForPage[] = [
       },
       {
         q: "Can I plan practice for two instruments?",
-        a: "Yes. Make a project for each instrument, each with its own goal and blocks. Perseveo checks their blocks for overlaps.",
+        a: "Yes, with Perseveo Plus. Make a project for each instrument, each with its own goal and blocks. Perseveo checks their blocks for overlaps. The free plan covers one project.",
       },
       {
         q: "Will missing a day break my streak?",
@@ -542,12 +549,16 @@ export const FOR_PAGES: ForPage[] = [
           title: "Recovery without reshuffling everything",
           body: "If a block slips, move just that session to a free slot this week, do 10 minutes now, or let it go. The other projects’ blocks stay where they are.",
         },
+        {
+          title: "Several projects come with Perseveo Plus",
+          body: "The free plan covers one project. Plus unlocks unlimited projects, removes the ads and adds the home-screen widgets, for $2.99 a month or $29.99 a year. Both start with a 2-week free trial, so you can split a real week between your projects before you pay.",
+        },
       ],
     },
     exampleWeek: {
       heading: "An example week: a thesis, a client and a course",
       intro:
-        "A master’s student finishing a thesis by 15 May, designing for one freelance client and taking an evening Spanish course. Three projects, three colours, no overlaps.",
+        "A master’s student finishing a thesis by 15 May, designing for one freelance client and taking an evening Spanish course. Three projects on Perseveo Plus, three colours, no overlaps.",
       days: [
         { day: "Monday", plan: "09:00–12:00 · Thesis: chapter 3 · 14:00–17:00 · Client: homepage designs" },
         { day: "Tuesday", plan: "09:00–12:00 · Thesis: data analysis · 18:30–19:15 · Spanish: homework" },
@@ -564,19 +575,19 @@ export const FOR_PAGES: ForPage[] = [
         name: "Elena",
         situation: "a master’s student with a freelance client",
         scenario:
-          "Elena gives her thesis every weekday morning and her client three afternoons. When she tries to add a client block over Thursday’s thesis time, Perseveo shows the clash and won’t save it, so she picks another slot instead of quietly giving the thesis up.",
+          "Elena runs her thesis and her client work as two projects on Perseveo Plus. She gives the thesis every weekday morning and the client three afternoons. When she tries to add a client block over Thursday’s thesis time, Perseveo shows the clash and won’t save it, so she picks another slot instead of quietly giving the thesis up.",
       },
       {
         name: "Kwame",
         situation: "renovating a kitchen while taking an evening course",
         scenario:
-          "Kwame keeps the renovation and his accounting course as separate projects in different colours. The Today tab shows the course exam is 40 days away and the kitchen deadline 65, which settles which one gets Saturday morning.",
+          "Kwame keeps the renovation and his accounting course as separate projects on Perseveo Plus, in different colours. The Today tab shows the course exam is 40 days away and the kitchen deadline 65, which settles which one gets Saturday morning.",
       },
       {
         name: "Hannah",
         situation: "a researcher with three papers in progress",
         scenario:
-          "Hannah makes a project for each paper, each with its own submission date and two half-day blocks a week. The hours bank on each goal shows when one paper has quietly been getting less than its share.",
+          "Hannah uses Perseveo Plus to make a project for each paper, each with its own submission date and two half-day blocks a week. The hours bank on each goal shows when one paper has quietly been getting less than its share.",
       },
     ],
     faq: [
@@ -596,11 +607,14 @@ export const FOR_PAGES: ForPage[] = [
         q: "Can I pause a project without losing it?",
         a: "Yes. Archive it from the project card. Its goals and history stay, its reminders stop, and its blocks still hold their times, so delete a block if you want that time back for another project.",
       },
-      { q: "Is Perseveo free?", a: FREE_ANSWER },
+      {
+        q: "Is Perseveo free?",
+        a: `There's a free plan with one project and the full set of features, with a few small banner ads. Planning several projects, as on this page, needs Perseveo Plus. ${PLANS}`,
+      },
     ],
     cta: {
       heading: "Give every project its own time.",
-      body: "Free on iPhone, iPad and Android. Set up your first project in a few minutes, then add the rest.",
+      body: "Set up your first project free in a few minutes, then add the rest with Perseveo Plus. It starts with a 2-week free trial.",
     },
   },
 
@@ -631,7 +645,7 @@ export const FOR_PAGES: ForPage[] = [
       points: [
         {
           title: "Blocks for each area of the business",
-          body: "Make a project for each area, such as Sales, Product and Admin, each in its own colour. Every block gets days and times, and Perseveo won’t save one that overlaps another, so a sales block can’t quietly eat your building time.",
+          body: "With Perseveo Plus, make a project for each area, such as Sales, Product and Admin, each in its own colour. On the free plan, keep one project and give each block a label instead. Every block gets days and times, and Perseveo won’t save one that overlaps another, so a sales block can’t quietly eat your building time.",
         },
         {
           title: "Goals with real dates",
@@ -675,7 +689,7 @@ export const FOR_PAGES: ForPage[] = [
         name: "Nadia",
         situation: "solo founder of a small software business",
         scenario:
-          "Nadia keeps three projects, Product, Sales and Admin, in three colours. When a customer outage swallows Tuesday morning, she moves the build session to Friday afternoon instead of coding at midnight, and her sales blocks stay untouched.",
+          "Nadia keeps three projects on Perseveo Plus, Product, Sales and Admin, in three colours. When a customer outage swallows Tuesday morning, she moves the build session to Friday afternoon instead of coding at midnight, and her sales blocks stay untouched.",
       },
       {
         name: "Luca",
@@ -707,11 +721,14 @@ export const FOR_PAGES: ForPage[] = [
         q: "What happens when an emergency takes the whole day?",
         a: "Nothing is marked as failed. Each block that went by can be moved to a free slot this week, swapped for 10 minutes now or let go. After two sessions of a project slip in a row, Perseveo offers a lighter plan from tomorrow on.",
       },
-      { q: "Is this focus app free for entrepreneurs?", a: FREE_ANSWER },
+      {
+        q: "Is this focus app free for entrepreneurs?",
+        a: `There's a free plan with one project and the full set of features, with a few small banner ads. A separate project for each area of the business needs Perseveo Plus. ${PLANS}`,
+      },
     ],
     cta: {
       heading: "Protect tomorrow morning for building.",
-      body: "Free on iPhone, iPad and Android. Set up your first area of the business in a few minutes.",
+      body: "Free to start on iPhone, iPad and Android. Set up your first area of the business in a few minutes, and try Perseveo Plus free for 2 weeks when you want one for each area.",
     },
   },
 ];

@@ -82,14 +82,21 @@ describe("JSON-LD", () => {
   const graph = homeJsonLd()["@graph"] as Record<string, unknown>[];
   const byType = (t: string) => graph.find((n) => n["@type"] === t)!;
 
-  it("describes the app as free, published by VV Software, with no rating", () => {
+  it("describes the app with its free and Plus offers, published by VV Software, with no rating", () => {
     const app = byType("MobileApplication");
     expect(app).toMatchObject({
       name: "Perseveo",
       operatingSystem: "iOS, iPadOS, Android",
       applicationCategory: "BusinessApplication",
-      offers: { "@type": "Offer", price: 0 },
     });
+    // The free plan plus Perseveo Plus monthly and yearly in USD and EUR (issue #61).
+    expect(app.offers).toEqual([
+      { "@type": "Offer", name: "Free", price: 0, priceCurrency: "USD" },
+      { "@type": "Offer", name: "Perseveo Plus, monthly", price: 2.99, priceCurrency: "USD" },
+      { "@type": "Offer", name: "Perseveo Plus, yearly", price: 29.99, priceCurrency: "USD" },
+      { "@type": "Offer", name: "Perseveo Plus, monthly", price: 2.99, priceCurrency: "EUR" },
+      { "@type": "Offer", name: "Perseveo Plus, yearly", price: 29.99, priceCurrency: "EUR" },
+    ]);
     expect(app.aggregateRating).toBeUndefined();
     expect(app.review).toBeUndefined();
     expect(byType("Organization")).toMatchObject({ name: "VV Software", logo: "https://perseveo.csmf.ro/icon-512.png" });

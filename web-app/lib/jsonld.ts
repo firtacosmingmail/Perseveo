@@ -2,10 +2,21 @@ import { FAQ } from "@/lib/landing";
 import { HOME_DESCRIPTION, PUBLISHER, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { STORES, storeUrls, type Stores } from "@/lib/stores";
 
+/** Perseveo's plans as schema.org Offers. Free first. */
+export const APP_OFFERS = [
+  { "@type": "Offer", name: "Free", price: 0, priceCurrency: "USD" },
+  ...(["USD", "EUR"] as const).flatMap((priceCurrency) => [
+    { "@type": "Offer", name: "Perseveo Plus, monthly", price: 2.99, priceCurrency },
+    { "@type": "Offer", name: "Perseveo Plus, yearly", price: 29.99, priceCurrency },
+  ]),
+];
+
 /**
  * Structured data for the home page: Organization (the publisher), WebSite,
  * MobileApplication (Google's SoftwareApplication rich result) and FAQPage.
- * No aggregateRating until real ratings exist; the only price is 0 (free).
+ * No aggregateRating until real ratings exist. Offers: the free plan (0) and
+ * Perseveo Plus monthly and yearly in USD and EUR (issue #61, Cosmin).
+ * Other countries' prices are set by the stores, so they're not listed.
  */
 export function homeJsonLd(stores: Stores = STORES) {
   const org = `${SITE_URL}/#organization`;
@@ -43,7 +54,7 @@ export function homeJsonLd(stores: Stores = STORES) {
         applicationCategory: "BusinessApplication",
         inLanguage: "en",
         publisher: { "@id": org },
-        offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+        offers: APP_OFFERS,
         sameAs,
         downloadUrl: sameAs,
       },

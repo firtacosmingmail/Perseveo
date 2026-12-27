@@ -57,7 +57,9 @@ describe("Home (landing page)", () => {
     expect(screen.getByText("iPhone, iPad & Android")).toBeInTheDocument();
     expect(screen.getByText("Works offline")).toBeInTheDocument();
     const text = screen.getByRole("main").textContent ?? "";
-    expect(text).not.toMatch(/★|\[|rating|testimonial|\$\d|€\d|\bAI\b/i);
+    expect(text).not.toMatch(/★|\[|rating|testimonial|\bAI\b/i);
+    // The only prices are Perseveo Plus's, from issue #61.
+    for (const price of text.match(/[$€]\d+(\.\d+)?/g) ?? []) expect(["$2.99", "$29.99"]).toContain(price);
   });
 
   it("gives every screenshot a descriptive alt and lazy-loads all but the hero", () => {
@@ -104,7 +106,9 @@ describe("Home (landing page)", () => {
     expect(details).toHaveLength(5);
     expect(details[0]).toHaveAttribute("open");
     expect(screen.getByText("Is Perseveo free?")).toBeInTheDocument();
-    expect(screen.getByText(/pro features will come later; what you set up stays free/i)).toBeInTheDocument();
+    // Plans from issue #61: a free plan and Perseveo Plus, never "Pro".
+    expect(screen.getByText(/free plan.*Perseveo Plus.*\$2\.99 a month or \$29\.99 a year, with a 2-week free trial/i)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/\bPro\b|will come later/);
   });
 
   it("links to account deletion from the trust row", () => {

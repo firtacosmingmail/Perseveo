@@ -2,8 +2,11 @@
   Landing page copy, from the design "Perseveo landing page.html"
   (Drive: Work/projects/Perseveo/web). The FAQ feeds both the visible
   page and the FAQPage JSON-LD, so the two never drift apart.
-  Facts must match docs/store/play-listing.md: free with small ads, no
-  purchases or AI yet, no prices, no ratings or quotes we don't have.
+  Facts must match docs/store/play-listing.md, and the plans issue #61
+  (Cosmin): Free with small ads and one project; Perseveo Plus at $2.99 a
+  month or $29.99 a year with a 2-week free trial, for unlimited projects,
+  no ads and the home-screen widgets. No AI, no "Pro", no ratings or quotes
+  we don't have.
 */
 
 /** `short` is the phone board's copy, shown below 768px instead of `body`. */
@@ -38,7 +41,7 @@ export const FEATURES: Feature[] = [
     id: "focus-timer",
     eyebrow: "Focus timer",
     title: "Work and breaks, built into every block",
-    body: "50 minutes on, 10 off — or set your own rhythm. Pause, skip a break or finish early. Your session survives the app being closed, and a home-screen widget shows the countdown.",
+    body: "50 minutes on, 10 off — or set your own rhythm. Pause, skip a break or finish early. Your session survives the app being closed, and with Perseveo Plus a home-screen widget shows the countdown.",
     image: { src: "/screens/focus.webp", alt: "Focus timer counting down a work phase, cycle 2 of 3" },
   },
   {
@@ -73,7 +76,7 @@ export const TRUST = [
 export const FAQ = [
   {
     q: "Is Perseveo free?",
-    a: "Yes. The free version has everything you need, with a few small, clearly labelled ads. Pro features will come later; what you set up stays free.",
+    a: "Yes, there's a free plan. It covers one project with everything you need, and shows a few small, clearly labelled ads. Perseveo Plus removes the ads and unlocks unlimited projects and the home-screen widgets. It costs $2.99 a month or $29.99 a year, with a 2-week free trial.",
   },
   {
     q: "How is it different from a to-do list or habit tracker?",
@@ -89,7 +92,7 @@ export const FAQ = [
   },
   {
     q: "Which devices does it run on?",
-    a: "iPhone, iPad and Android phones, with home-screen widgets. Sign in with email, Google or Apple.",
+    a: "iPhone, iPad and Android phones. Home-screen widgets come with Perseveo Plus. Sign in with email, Google or Apple.",
   },
 ] as const;
 

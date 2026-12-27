@@ -128,6 +128,27 @@ export default async function ComparePage({ params }: PageProps<"/compare/[slug]
 
         <section className="pricing" aria-labelledby="pricing-title">
           <h2 id="pricing-title">{page.pricing.heading}</h2>
+          <ul className="pricing-grid plan-cards" aria-label="Perseveo plans">
+            {page.pricing.plans.map((plan) => (
+              <li key={plan.name} className="price-card plan-card">
+                <h3>{plan.name}</h3>
+                <p className="price">
+                  {plan.prices.map((line, i) => (
+                    <span key={line} className="price-line">
+                      {i > 0 && " "}
+                      {line}
+                    </span>
+                  ))}
+                </p>
+                <ul>
+                  {plan.includes.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+                {plan.note && <p className="plan-note">{plan.note}</p>}
+              </li>
+            ))}
+          </ul>
           {page.pricing.paragraphs.map((p) => (
             <p key={p}>{p}</p>
           ))}
