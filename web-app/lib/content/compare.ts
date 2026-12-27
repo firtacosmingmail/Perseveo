@@ -9,7 +9,7 @@ import type { Cta, FaqItem } from "@/lib/content/types";
     (pricing.rows[].sources) and listed in docs/web/compare-sources.md.
     Never state a figure no source shows.
   - Describe Perseveo only by what main builds today (README.md): free with
-    a few small ads, no paid plan, no AI.
+    ads, no paid plan, no AI.
   - Be fair and plain: say where each one is stronger. No disparaging.
 */
 
@@ -45,82 +45,180 @@ export type ComparePage = {
   cta: Cta;
 };
 
+/* Source URLs, shared by the price cards and docs/web/compare-sources.md. */
+const TICKTICK_APP_STORE = "https://apps.apple.com/us/app/ticktick-to-do-list-calendar/id626144601";
+const TICKTICK_PRICING = "https://ticktick.com/about/upgrade";
+const TIMEALIGN_APP_STORE = "https://apps.apple.com/us/app/timealign-track-manage-time/id6448807385";
+
 export const COMPARE_PAGES: ComparePage[] = [
-  // PLACEHOLDER: the content task fills this entry with the sourced facts
-  // (founder/competitors.md/.csv, re-checked on the public listings). Until
-  // then it states no competitor price.
   {
     slug: "perseveo-vs-ticktick-vs-timealign",
     label: "Perseveo vs TickTick vs TimeAlign",
-    title: "Perseveo vs TickTick vs TimeAlign",
+    title: "Perseveo vs TickTick vs TimeAlign: goal planners",
     description:
-      "Perseveo, TickTick and TimeAlign compared: goals, booked time blocks, reminders, focus timers and prices, with sources. Find the right fit for you.",
+      "Perseveo, TickTick or TimeAlign? Three goal planner apps with time blocking compared: booked blocks, reminders, focus timers, habits and prices, sourced.",
     lastModified: "2026-12-27",
     hero: {
       eyebrow: "Comparison",
-      heading: "Perseveo vs TickTick vs TimeAlign",
-      lead: "Three apps that help you get things done, built around different ideas. Here is what each one does, where each is stronger, and what they cost.",
+      heading: "Perseveo vs TickTick vs TimeAlign: which goal planner fits you?",
+      lead: "Looking for a TickTick alternative or a TimeAlign alternative? All three help you put time behind what matters, but they start from different ideas. Here is what each one does today, where each is stronger, and what it costs, with a source for every figure.",
     },
     whoFor:
-      "TickTick suits people who want tasks, a calendar, a timer and habits in one place. TimeAlign suits people who want their goals turned into calendar blocks. Perseveo suits people with one goal and a deadline who want the whole loop, from booked time to getting started.",
+      "TickTick suits people who want tasks, a calendar, a focus timer and habits in one app. TimeAlign suits people who want their goals and life areas turned into calendar time, with an AI coach. Perseveo suits people with one goal and a deadline who want the whole loop, from booked weekly blocks to getting started and getting back on track.",
     products: ["Perseveo", "TickTick", "TimeAlign"],
     features: [
-      { feature: "Turns a goal into booked calendar blocks", values: ["Yes", "Placeholder", "Yes"] },
-      { feature: "Reminder 15 minutes before and at the start of a block", values: ["Yes", "Placeholder", "Placeholder"] },
-      { feature: "Focus timer", values: ["Yes", "Yes (Pomodoro)", "Placeholder"] },
-      { feature: "Recovery when a block slips", values: ["Yes: move it, do 10 minutes, or let it go", "Placeholder", "Placeholder"] },
-      { feature: "Habits", values: ["Yes", "Yes", "Placeholder"] },
-      { feature: "Platforms", values: ["iOS, Android and web", "Placeholder", "Placeholder"] },
+      {
+        feature: "Goal with a deadline",
+        values: [
+          "Yes: a short guided setup asks what you want to finish and by when",
+          "Built around tasks and lists with reminders, plus countdowns; not around one goal",
+          "Goals and life areas; a deadline is not described in its listing",
+        ],
+      },
+      {
+        feature: "Booked weekly blocks",
+        values: [
+          "Yes: setup books weekly time blocks for the goal, without clashes",
+          "Calendar view (basic on the free plan); booking a goal into weekly blocks is not described",
+          "Yes: goals connect to calendar time, with Apple and Google Calendar in one timeline",
+        ],
+      },
+      {
+        feature: "Reminder before and at the start",
+        values: [
+          "Yes: 15 minutes before each block and at its start, with a Start focus button (iOS and Android)",
+          "Task reminders on the free plan; email reminders on Premium",
+          "Block reminders are not described in its listing",
+        ],
+      },
+      {
+        feature: "Focus timer",
+        values: [
+          "Yes: runs on the block, 50 minutes work and 10 minutes break by default",
+          "Yes: Pomo timer, on the free plan",
+          "A tracking timer, widgets and Live Activities; a focus or Pomodoro timer is not described",
+        ],
+      },
+      {
+        feature: "Recovery when a block slips",
+        values: [
+          "Yes: move it, do 10 minutes now, or let it go; after two slipped blocks it offers a lighter plan",
+          "Not described on its listing or pricing page",
+          "The AI Clarity Coach (Pro) can suggest schedule adjustments",
+        ],
+      },
+      {
+        feature: "Habits",
+        values: [
+          "Yes, linked to the goal they serve",
+          "Yes: 5 habits free, 299 on Premium",
+          "Not described in its listing",
+        ],
+      },
+      {
+        feature: "Platforms",
+        values: [
+          "iOS, Android and web",
+          "iPhone, iPad, Apple Watch, Android, web, Mac and Windows",
+          "iPhone (Apple Watch on Pro)",
+        ],
+      },
+      {
+        feature: "Price",
+        values: [
+          "Free (small ads in the iOS and Android apps)",
+          "Free plan; Premium $49.99/yr or $4.99/mo",
+          "Free plan (1 calendar, 3 goals); $47.99/yr, Pro $59.99/yr",
+        ],
+      },
     ],
     strengths: [
       {
         product: "Perseveo",
         heading: "Where Perseveo is stronger",
         points: [
-          "The whole loop for one goal with a deadline: guided setup, booked weekly blocks, a reminder 15 minutes before and at the start, the focus timer, and recovery when a block slips.",
+          "The whole loop for one goal with a deadline, in one app: guided setup, booked weekly blocks, a reminder 15 minutes before and at the start, the focus timer, and recovery when a block slips.",
+          "When a block goes by, it asks what would help (move it, do 10 minutes now, or let it go) instead of counting it as failed.",
+          "After two slipped blocks in a row, it offers to make the plan lighter rather than send more reminders.",
+          "It runs on iOS, Android and the web, and it is free.",
         ],
       },
       {
         product: "TickTick",
         heading: "Where TickTick is stronger",
-        points: ["Breadth: tasks, a calendar, a Pomodoro timer and habits on its free tier, and a large user base."],
+        points: [
+          "Breadth: tasks, a calendar, a Pomo timer and habits, all on the free plan.",
+          "It runs almost everywhere: iPhone, iPad, Apple Watch, Android, the web, Mac and Windows.",
+          "A large, well-rated user base: 4.9 stars from about 48,000 ratings on the US App Store.",
+          "If your days are full of many small tasks rather than one big goal, it covers more ground.",
+        ],
       },
       {
         product: "TimeAlign",
         heading: "Where TimeAlign is stronger",
-        points: ["Placeholder: the content task writes this from the sources."],
+        points: [
+          "It also turns goals into booked calendar time, and brings Apple Calendar and Google Calendar into one timeline.",
+          "It compares planned time with lived time, with an Alignment Score and weekly feedback.",
+          "An AI Clarity Coach (Pro) answers questions about your goals and calendar and can suggest next steps and schedule adjustments.",
+          "Apple Watch and Apple Health support on Pro, and a student price.",
+        ],
       },
     ],
     pricing: {
-      lastChecked: "12 December 2026",
-      intro: "Prices as shown on each app’s public listing or pricing page on the date below.",
+      lastChecked: "27 December 2026",
+      intro:
+        "US prices as shown on each app’s public App Store listing or pricing page on the date below. Store prices vary by country and change often, so check the source before you buy.",
       rows: [
         {
           product: "Perseveo",
-          price: "Free, with a few small ads",
-          note: "No paid plan today.",
-          sources: [{ label: "Perseveo on the App Store", url: "https://apps.apple.com/app/perseveo/id6840350118" }],
+          price: "Free",
+          note: "Small ads in the iOS and Android apps, none on the web. No paid plan today.",
+          sources: [
+            { label: "Perseveo on the App Store", url: "https://apps.apple.com/app/perseveo/id6840350118" },
+            { label: "Perseveo on Google Play", url: "https://play.google.com/store/apps/details?id=ro.csm.perseveo" },
+          ],
         },
         {
           product: "TickTick",
-          price: "Placeholder: price from the source",
-          sources: [{ label: "TickTick website", url: "https://ticktick.com/" }],
+          price: "Free plan; Premium $49.99 a year or $4.99 a month",
+          note: "The free plan includes the Pomo timer and up to 5 habits. Premium adds more lists, calendar views and task duration.",
+          sources: [
+            { label: "TickTick on the App Store", url: TICKTICK_APP_STORE },
+            { label: "TickTick Premium page", url: TICKTICK_PRICING },
+          ],
         },
         {
           product: "TimeAlign",
-          price: "Placeholder: price from the source",
-          sources: [{ label: "Placeholder: TimeAlign listing", url: "https://apps.apple.com/" }],
+          price: "Free plan; $47.99 a year or $7.99 a month; Pro $59.99 a year",
+          note: "Pro Student is $34.99 a year. The free plan covers one calendar and up to three active goals.",
+          sources: [{ label: "TimeAlign on the App Store", url: TIMEALIGN_APP_STORE }],
         },
       ],
     },
     faq: [
       {
         q: "Is Perseveo a TickTick alternative?",
-        a: "For one goal with a deadline, yes: Perseveo books the time for it and gets you started when that time comes. For a broad task list, TickTick covers more.",
+        a: "For one goal with a deadline, yes: Perseveo books weekly time for it, reminds you before and at the start of each block, runs the focus timer and helps you recover when a block slips. For a broad list of everyday tasks, TickTick covers more, and its free plan already includes a Pomo timer and habits.",
+      },
+      {
+        q: "Is Perseveo a TimeAlign alternative?",
+        a: "Both turn goals into booked calendar time. TimeAlign adds planned-vs-lived tracking and an AI coach on Pro. Perseveo adds a reminder 15 minutes before and at the start of each block, a focus timer and a kind way back when a block slips, and it runs on Android and the web as well as iPhone.",
+      },
+      {
+        q: "Which is the best goal planner app with time blocking?",
+        a: "It depends on the goal. If you want one app for all your tasks, TickTick is the broader choice. If you want your life areas reflected in your calendar with coaching, look at TimeAlign. If you have one thing to finish by a date and want help actually starting each session, try Perseveo.",
       },
       {
         q: "How much does Perseveo cost?",
-        a: "Perseveo is free on iPhone, iPad and Android, with a few small ads.",
+        a: "Perseveo is free on iOS, Android and the web. The iOS and Android apps show small ads; the web app has none. There is no paid plan today.",
+      },
+      {
+        q: "Does Perseveo use AI?",
+        a: "No. Perseveo plans your weeks from your own answers in the guided setup. There are no AI features today.",
+      },
+      {
+        q: "Where do these facts come from?",
+        a: "From each app’s public App Store listing and pricing page, last checked on 27 December 2026. The sources are linked in the Prices section. If something has changed since then, the source is the place to check.",
       },
     ],
     cta: {
