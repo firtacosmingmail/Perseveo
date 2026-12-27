@@ -4,6 +4,8 @@ import Link from "next/link";
 const NAV = [
   { href: "/#how", label: "How it works" },
   { href: "/#features", label: "Features" },
+  { href: "/#who-its-for", label: "Who it’s for" },
+  { href: "/compare/perseveo-vs-ticktick-vs-timealign", label: "Compare" },
   { href: "/#faq", label: "FAQ" },
 ];
 

@@ -26,6 +26,11 @@ export type ForPage = {
   slug: string;
   /** Short name for links ("Students"), used in the footer, home page and related links. */
   label: string;
+  /**
+   * One short line for the home page's "Who Perseveo is for" card, taken
+   * from this page's own description or hero copy (no new claims).
+   */
+  teaser: string;
   /** <title> before the " · Perseveo" suffix: ≤ 49 characters, so the whole title is ≤ 60. */
   title: string;
   /** Meta description, ≤ 155 characters, unique per page. */
@@ -51,6 +56,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "students",
     label: "Students",
+    teaser: "Turn your exam date into weekly study blocks, with a reminder before each one.",
     title: "Study planner app for exams, booked to exam day",
     description:
       "Turn your exam date into weekly study blocks: a reminder before each one, a focus timer and an easy way back after a missed session. Free study planner.",
@@ -162,6 +168,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "side-projects",
     label: "Side projects",
+    teaser: "Book evening and weekend blocks around your job and keep the next small step in view.",
     title: "Side project planner: finish the thing after work",
     description:
       "Book evening and weekend blocks for your side project, keep the next small step in view and get back on track after a busy week. Free side project planner.",
@@ -268,6 +275,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "content-creators",
     label: "Content creators",
+    teaser: "Separate blocks for scripting, filming and editing, and a date for every upload.",
     title: "Content creator schedule app: make, edit, publish",
     description:
       "Separate blocks for scripting, filming and editing, a date for every upload and habits linked to your channel goal. A free content creator schedule app.",
@@ -378,6 +386,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "learning-an-instrument",
     label: "Learning an instrument",
+    teaser: "Short daily practice blocks and a focus timer for each session.",
     title: "Music practice planner: a routine you’ll keep",
     description:
       "Short daily practice blocks, a focus timer for each session and a goal like ‘play the piece by June’. A free music practice planner for keeping a routine.",
@@ -488,6 +497,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "multiple-projects",
     label: "Multiple projects",
+    teaser: "Give each project its own goal and weekly blocks checked for clashes.",
     title: "Time blocking for multiple projects: split focus",
     description:
       "Give each project its own goal and weekly blocks checked for clashes, and always know what to work on next. Time blocking for people with several projects.",
@@ -598,6 +608,7 @@ export const FOR_PAGES: ForPage[] = [
   {
     slug: "entrepreneurs",
     label: "Entrepreneurs",
+    teaser: "Protect time for sales, building and admin, with a nudge as each block starts.",
     title: "Focus app for entrepreneurs: sales, build, admin",
     description:
       "Protect time for sales, building and admin, get a nudge as each block starts, and recover fast when the day blows up. Time blocking for founders, free.",

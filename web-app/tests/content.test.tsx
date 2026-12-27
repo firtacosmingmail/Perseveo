@@ -257,10 +257,40 @@ describe("links into the new pages", () => {
     for (const p of allPages) expect(footer.querySelector(`a[href="${p.path}"]`)).not.toBeNull();
   });
 
-  it("are in the home page's 'Perseveo for…' section", () => {
+  it("are in the home page's 'Who Perseveo is for' section, with one card per page and the compare strip", () => {
     render(<Home />);
-    const section = screen.getByRole("heading", { level: 2, name: /perseveo for/i }).closest("section")!;
+    const section = screen.getByRole("heading", { level: 2, name: "Who Perseveo is for" }).closest("section")!;
+    expect(section).toHaveAttribute("id", "who-its-for");
+    expect(within(section).getAllByRole("heading", { level: 2 })).toHaveLength(1);
+
+    const cards = section.querySelectorAll<HTMLAnchorElement>("a.who-card");
+    expect(cards).toHaveLength(FOR_PAGES.length);
+    expect(cards).toHaveLength(6);
+    FOR_PAGES.forEach((p, i) => {
+      const card = cards[i];
+      expect(card).toHaveAttribute("href", forPath(p.slug));
+      expect(within(card).getByRole("heading", { level: 3, name: p.label })).toBeInTheDocument();
+      expect(card).toHaveTextContent(p.teaser);
+      expect(card).toHaveTextContent(/see how →/i);
+    });
+
+    const compare = within(section).getByRole("link", { name: /comparing apps\? see perseveo vs ticktick vs timealign/i });
+    expect(compare).toHaveAttribute("href", comparePath("perseveo-vs-ticktick-vs-timealign"));
     for (const p of allPages) expect(section.querySelector(`a[href="${p.path}"]`)).not.toBeNull();
+  });
+
+  it("sit right after 'How it works' on the home page", () => {
+    const { container } = render(<Home />);
+    const ids = [...container.querySelectorAll("main > section")].map((s) => s.id).filter(Boolean);
+    expect(ids.indexOf("who-its-for")).toBe(ids.indexOf("how") + 1);
+  });
+
+  it("each have a short teaser for the home page card", () => {
+    for (const p of FOR_PAGES) {
+      expect(p.teaser.length).toBeGreaterThan(20);
+      expect(p.teaser.length).toBeLessThanOrEqual(100);
+    }
+    expect(new Set(FOR_PAGES.map((p) => p.teaser)).size).toBe(FOR_PAGES.length);
   });
 });
 

@@ -671,6 +671,77 @@ body:has(.landing) { background: var(--bg); }
 .landing .step h3 { margin: 20px 0 8px; font-size: 24px; }
 .landing .step p { margin: 0; }
 
+/* Who it's for (components/WhoItsFor.tsx) */
+.who-its-for { max-width: 1200px; margin: 0 auto; padding: 0 24px 96px; scroll-margin-top: 16px; }
+.landing .who-its-for h2 { margin: 0; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); text-align: center; }
+.landing .who-intro { margin: 12px auto 40px; max-width: 620px; text-align: center; font-size: 18px; }
+
+.who-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.who-grid > li { display: flex; }
+
+.landing .who-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 26px;
+  border: 2px solid transparent;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.landing .who-card:hover { border-color: var(--border); box-shadow: var(--shadow); transform: translateY(-2px); }
+.landing .who-card:focus-visible { outline-offset: 4px; }
+.who-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: var(--chip);
+  font-size: 26px;
+  line-height: 1;
+}
+.landing .who-card h3 { margin: 8px 0 0; font-size: 22px; }
+.landing .who-card p { margin: 0; font-size: 16px; flex: 1; }
+.who-more { margin-top: 4px; color: var(--link); font-weight: 800; }
+.landing .who-card:hover .who-more { color: var(--link-hover); text-decoration: underline; }
+
+.landing .who-compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 28px auto 0;
+  padding: 18px 24px;
+  border-radius: 999px;
+  background: var(--sun-disc);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+  font-size: 17px;
+}
+.who-compare-lead { font-weight: 700; }
+.who-compare-link { color: var(--violet-deep); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.landing .who-compare:hover .who-compare-link { text-decoration-thickness: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .who-card { transition: none; }
+  .landing .who-card:hover { transform: none; }
+}
+
 /* Features */
 .features-band { background: var(--band); padding: 96px 24px; }
 
@@ -779,6 +850,12 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .phone-only { display: none; }
 
 /* Phones and small tablets */
+@media (max-width: 1023px) {
+  .who-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main-nav { display: none; }
+  .mobile-menu { display: block; }
+}
+
 @media (max-width: 767px) {
   .landing .wide-only { display: none; }
   .landing .phone-only { display: block; }
@@ -797,6 +874,12 @@ body:has(.landing) .site-footer { margin-top: 0; }
   .store-row { --badge-h: 48px; gap: 12px; }
   .hero-ticks { margin-top: 16px; font-size: 14px; gap: 6px 16px; }
   .hero-art { flex-basis: 100%; }
+  .who-its-for { padding: 0 20px 64px; }
+  .landing .who-its-for h2, .landing .who-intro { text-align: left; }
+  .landing .who-intro { margin: 8px 0 24px; font-size: 16px; }
+  .who-grid { grid-template-columns: 1fr; gap: 14px; }
+  .landing .who-card { padding: 20px 22px; }
+  .landing .who-compare { border-radius: 20px; padding: 16px 20px; font-size: 16px; }
   .hero-sun { top: 40px; width: 300px; }
   .phone-hero { width: 250px; padding: 9px; border-radius: 38px; }
   .phone-hero img { border-radius: 30px; }
@@ -923,8 +1006,8 @@ body:has(.landing) .site-footer { margin-top: 0; }
   white-space: nowrap;
 }
 
-/* "Perseveo for…" and comparison pages (app/for, app/compare) and the
-   home page's "Perseveo for…" links. They reuse the landing classes. */
+/* "Perseveo for…" and comparison pages (app/for, app/compare). They reuse
+   the landing classes. */
 .content-hero { max-width: 860px; margin: 0 auto; padding: 56px 24px 8px; }
 .content-page .content-hero h1 { margin: 0; font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); line-height: 1.1; }
 .content-page .who-for { margin: 20px 0 0; font-size: 17px; max-width: 680px; }
@@ -985,11 +1068,7 @@ body:has(.landing) .site-footer { margin-top: 0; }
 .content-page .price { color: var(--ink); font-weight: 800; }
 .content-page .sources { margin: 0; font-size: 15px; }
 
-.related ul, .for-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; }
-.for-links { max-width: 860px; margin: 0 auto; padding: 72px 24px 0; text-align: center; }
-.landing .for-links h2 { margin: 0 0 24px; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); }
-.for-list a { font-weight: 700; }
-.landing .for-compare { margin: 20px 0 0; }
+.related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; }
 
 .footer-pages { flex-basis: 100%; }
 .footer-pages p { margin: 0 0 4px; color: var(--ink-soft); }
@@ -999,5 +1078,4 @@ body:has(.landing) .site-footer { margin-top: 0; }
   .content-page .section-intro { margin-top: -8px; font-size: 16px; }
   .example-week, .stories, .compare-features, .strengths, .pricing, .related { padding: 40px 20px; }
   .week-day { flex-direction: column; gap: 2px; padding: 12px 16px; }
-  .for-links { padding-top: 48px; }
 }
