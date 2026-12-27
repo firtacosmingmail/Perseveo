@@ -17,7 +17,7 @@ import ForRoute, * as forRoute from "@/app/for/[slug]/page";
 import CompareRoute, * as compareRoute from "@/app/compare/[slug]/page";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { ExampleStory } from "@/components/ExampleStory";
+import { ExampleStories, ExampleStory } from "@/components/ExampleStory";
 import { SiteFooter } from "@/components/SiteFooter";
 import { COMPARE_PAGES, comparePath } from "@/lib/content/compare";
 import { FOR_PAGES, forPath } from "@/lib/content/for";
@@ -42,7 +42,8 @@ function jsonLdNodes(container: HTMLElement): Record<string, unknown>[] {
 
 function expectNoReviewMarkup(container: HTMLElement) {
   const raw = [...container.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join("\n");
-  expect(raw).not.toMatch(/"Review"|"AggregateRating"|aggregateRating|"review"|ratingValue/);
+  expect(raw).not.toMatch(/"Review"|"AggregateRating"|"Testimonial"|aggregateRating|"review"|ratingValue/i);
+  for (const n of jsonLdNodes(container)) expect(["Review", "AggregateRating", "Testimonial"]).not.toContain(n["@type"]);
   expect(container.textContent).not.toMatch(/★|☆|\d(\.\d)? ?\/ ?5 stars?/i);
 }
 
@@ -87,14 +88,16 @@ describe("content files", () => {
     }
   });
 
-  it("give every /for page 2–3 example stories with a name, scenario and quote", () => {
+  it("give every /for page 2–3 example stories: first name, situation and a third-person scenario", () => {
     for (const p of FOR_PAGES) {
       expect(p.stories.length, p.slug).toBeGreaterThanOrEqual(2);
       expect(p.stories.length, p.slug).toBeLessThanOrEqual(3);
       for (const s of p.stories) {
-        expect(s.name).toMatch(/^\S+ [A-Z]\.$/);
-        expect(s.scenario.length).toBeGreaterThan(10);
-        expect(s.quote.length).toBeGreaterThan(10);
+        expect(Object.keys(s).sort()).toEqual(["name", "scenario", "situation"]);
+        expect(s.name, "first name only").toMatch(/^[A-Z][a-z]+$/);
+        expect(s.situation).toMatch(/^[a-z]/);
+        expect(s.scenario.startsWith(s.name), "third person, starting with the name").toBe(true);
+        expect(s.scenario).not.toMatch(/[“”"]|\b(I|I’m|I'd|I’d|my|me)\b/);
       }
     }
   });
@@ -118,7 +121,7 @@ describe.each(FOR_PAGES)("/for/$slug", (page) => {
   it("renders the hero, problem, help, example week, stories, FAQ, CTA and related links", async () => {
     const { container } = await renderFor(page.slug);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(page.hero.heading);
-    for (const name of [page.problem.heading, page.helps.heading, page.exampleWeek.heading, "Example stories", "Questions", page.cta.heading]) {
+    for (const name of [page.problem.heading, page.helps.heading, page.exampleWeek.heading, "How people might use Perseveo", "Questions", page.cta.heading]) {
       expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
     for (const d of page.exampleWeek.days) expect(screen.getByText(d.day)).toBeInTheDocument();
@@ -135,8 +138,12 @@ describe.each(FOR_PAGES)("/for/$slug", (page) => {
     expectHeadingOrder(container);
   });
 
-  it("labels every story 'Example story' and has no Review JSON-LD or star ratings", async () => {
+  it("shows the 'not customer reviews' note, labels every story, and has no Review/Testimonial JSON-LD", async () => {
     const { container } = await renderFor(page.slug);
+    const section = screen.getByRole("heading", { level: 2, name: "How people might use Perseveo" }).closest("section")!;
+    expect(within(section).getByText("Illustrative examples, not customer reviews.")).toBeVisible();
+    for (const s of page.stories) expect(within(section).getByRole("heading", { level: 3, name: `${s.name}, ${s.situation}` })).toBeInTheDocument();
+    expect(section.querySelector("img, blockquote, q, [itemtype]")).toBeNull();
     const stories = container.querySelectorAll(".example-story");
     expect(stories).toHaveLength(page.stories.length);
     for (const s of stories) expect(within(s as HTMLElement).getByText("Example story")).toBeVisible();
@@ -236,16 +243,21 @@ describe("links into the new pages", () => {
 });
 
 describe("ExampleStory", () => {
-  it("shows the label, name, role, scenario and quote, with no image or rating", () => {
-    const { container } = render(
-      <ExampleStory story={{ name: "Ana P.", role: "violin student", scenario: "Ana practises before work.", quote: "Twenty minutes a morning is enough." }} />,
-    );
+  const story = { name: "Maya", situation: "preparing for finals", scenario: "Maya splits her week into four evening blocks." };
+
+  it("shows the label, first name, situation and scenario, with no image, quote or rating", () => {
+    const { container } = render(<ExampleStory story={story} />);
     expect(screen.getByText("Example story")).toBeVisible();
-    expect(screen.getByText("Ana P.")).toBeInTheDocument();
-    expect(container).toHaveTextContent("violin student");
-    expect(screen.getByText("Ana practises before work.")).toBeInTheDocument();
-    expect(screen.getByText("“Twenty minutes a morning is enough.”")).toBeInTheDocument();
-    expect(container.querySelector("img")).toBeNull();
-    expect(container.querySelector("[itemtype]")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Maya, preparing for finals" })).toBeInTheDocument();
+    expect(screen.getByText(story.scenario)).toBeInTheDocument();
+    expect(container.querySelector("img, svg, blockquote, q, [itemtype], [itemprop]")).toBeNull();
+    expect(container.textContent).not.toMatch(/[“”★]/);
+  });
+
+  it("renders the section heading and the visible note above the stories", () => {
+    const { container } = render(<ExampleStories stories={[story]} />);
+    expect(screen.getByRole("heading", { level: 2, name: "How people might use Perseveo" })).toBeInTheDocument();
+    expect(screen.getByText("Illustrative examples, not customer reviews.")).toBeVisible();
+    expect(container.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
 });

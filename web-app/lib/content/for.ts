@@ -11,9 +11,11 @@ import type { Cta, ExampleStoryData, FaqItem } from "@/lib/content/types";
     before and at the start of each block, the focus timer, recovery when a
     block slips, habits. Paid plans and AI are NOT built: don't claim them.
   - Free with a few small ads; no prices.
-  - Example stories are invented people, always shown with the visible
-    "Example story" label. No photos, ratings or wording that presents them
-    as real customers.
+  - Example stories are invented people: first name + situation and a short
+    third-person scenario, shown under "How people might use Perseveo" with
+    the note "Illustrative examples, not customer reviews." and a visible
+    "Example story" label each. No surname, company, photo, rating, quote or
+    wording that presents them as real customers.
 */
 
 export type ForPage = {
@@ -94,16 +96,16 @@ export const FOR_PAGES: ForPage[] = [
     },
     stories: [
       {
-        name: "Ioana M.",
-        role: "final-year medical student",
-        scenario: "Ioana has a licensing exam in March and a hospital rota that changes every week.",
-        quote: "I’d book my blocks on Sunday night around the rota, and when a shift runs late I’d just move the block instead of giving up on the week.",
+        name: "Maya",
+        situation: "preparing for finals",
+        scenario:
+          "Maya splits her week into four evening study blocks and one longer Saturday session, booked around her lectures. When a lab runs late on Wednesday, she moves that block to Thursday morning instead of writing off the week.",
       },
       {
-        name: "Tom B.",
-        role: "second-year law student",
-        scenario: "Tom has three exams in the same fortnight and keeps studying whichever subject feels most urgent.",
-        quote: "Having the blocks for each exam already booked would stop me from cramming one subject and forgetting the others.",
+        name: "Tom",
+        situation: "studying for three exams in one fortnight",
+        scenario:
+          "Tom makes a goal for each exam with its own date, so each subject gets its own booked blocks. The reminder 15 minutes before each one tells him which subject is next, so he stops cramming whichever feels most urgent.",
       },
     ],
     faq: [

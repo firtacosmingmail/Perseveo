@@ -4,19 +4,19 @@
 export type FaqItem = { q: string; a: string };
 
 /**
- * An invented, illustrative person, shown with ExampleStory and always
- * labelled "Example story". Never a real customer, never a review: no
- * photo, no rating, no Review/AggregateRating structured data.
+ * An invented, illustrative person, shown with ExampleStory under the
+ * "How people might use Perseveo" heading and always labelled "Example
+ * story". Never a real customer, never a review: first name only (no
+ * surname or company), no photo, avatar, rating or testimonial quote, and
+ * no Review/AggregateRating/Testimonial structured data.
  */
 export type ExampleStoryData = {
-  /** First name + surname initial, e.g. "Ioana M.". */
+  /** First name only, e.g. "Maya". */
   name: string;
-  /** Who they are, e.g. "final-year medical student". */
-  role: string;
-  /** Their situation, one or two sentences. */
+  /** Their situation, shown after the name: "preparing for finals". */
+  situation: string;
+  /** A short third-person paragraph: "Maya splits her week into…". */
   scenario: string;
-  /** A short first-person line about how they would use Perseveo (no quote marks). */
-  quote: string;
 };
 
 /** The closing call to action above the store badges. */
