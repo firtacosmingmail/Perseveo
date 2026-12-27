@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { StickyInstallBar } from "@/components/StickyInstallBar";
 import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
+import { COMPARE_PAGES, comparePath } from "@/lib/content/compare";
+import { FOR_PAGES, forPath } from "@/lib/content/for";
 import { homeJsonLd, jsonLdString } from "@/lib/jsonld";
 import { FAQ, FEATURES, SCREEN, STEPS, TRUST } from "@/lib/landing";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/site";
@@ -140,6 +142,23 @@ export default function Home() {
               </p>
             </div>
           </div>
+        </section>
+
+        {/* PERSEVEO FOR… (lib/content/for.ts, lib/content/compare.ts) */}
+        <section className="for-links" aria-labelledby="for-title">
+          <h2 id="for-title">Perseveo for…</h2>
+          <ul className="for-list">
+            {FOR_PAGES.map((p) => (
+              <li key={p.slug}>
+                <Link href={forPath(p.slug)}>{p.label}</Link>
+              </li>
+            ))}
+          </ul>
+          {COMPARE_PAGES.map((p) => (
+            <p key={p.slug} className="for-compare">
+              Weighing up apps? <Link href={comparePath(p.slug)}>{p.label}</Link>
+            </p>
+          ))}
         </section>
 
         {/* FAQ */}

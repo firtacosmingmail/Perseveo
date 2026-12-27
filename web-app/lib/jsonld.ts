@@ -60,6 +60,25 @@ export function homeJsonLd(stores: Stores = STORES) {
   };
 }
 
+/**
+ * FAQPage structured data for one page, built from the same items as the
+ * visible FAQ so the two never drift apart. Only FAQPage: no Review or
+ * AggregateRating (example stories are illustrations, not reviews).
+ */
+export function faqPageJsonLd(faq: readonly { q: string; a: string }[], path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "@id": `${SITE_URL}${path}#faq`,
+    url: `${SITE_URL}${path}`,
+    mainEntity: faq.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  };
+}
+
 /** JSON for a <script type="application/ld+json">, safe against "</script>". */
 export function jsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
