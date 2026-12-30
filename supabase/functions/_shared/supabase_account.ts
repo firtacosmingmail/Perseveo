@@ -121,8 +121,14 @@ function serviceClient(env: Env): SupabaseClient {
  * Tables to empty, children first (focus_sessions, session_overrides and
  * session_marks before time_blocks, goal_profiles and plan_prompts before
  * goals and projects).
+ *
+ * `serviceRole: true` tables are not readable or writable by users at all
+ * (RLS on, no policies, no privileges: feature_flag_testers), so they are
+ * emptied with the service-role client. The auth user's deletion would
+ * cascade to them anyway; deleting them here keeps "all user data is gone"
+ * true even if that last step fails.
  */
-export const USER_TABLES: { table: string; column: string }[] = [
+export const USER_TABLES: { table: string; column: string; serviceRole?: true }[] = [
   { table: "focus_sessions", column: "user_id" },
   { table: "session_overrides", column: "user_id" },
   { table: "goal_profiles", column: "user_id" },
@@ -137,13 +143,23 @@ export const USER_TABLES: { table: string; column: string }[] = [
   { table: "habits", column: "user_id" },
   { table: "game_state", column: "user_id" },
   { table: "profiles", column: "id" },
+  { table: "feature_flag_testers", column: "user_id", serviceRole: true },
 ];
 
-export function supabaseAccountDeleter(env: Env, caller: SupabaseClient): AccountDeleter {
+/**
+ * [service] builds the service-role client for `serviceRole` tables (and is
+ * replaced by a fake in tests).
+ */
+export function supabaseAccountDeleter(
+  env: Env,
+  caller: SupabaseClient,
+  service: () => SupabaseClient = () => serviceClient(env),
+): AccountDeleter {
   return {
     async deleteData(userId) {
-      for (const { table, column } of USER_TABLES) {
-        const { error } = await caller.from(table).delete().eq(column, userId);
+      for (const { table, column, serviceRole } of USER_TABLES) {
+        const db = serviceRole ? service() : caller;
+        const { error } = await db.from(table).delete().eq(column, userId);
         if (error) throw mapDbError(error);
       }
     },

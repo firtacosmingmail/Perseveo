@@ -332,7 +332,11 @@ Deno.test("account deletion empties session_overrides before time_blocks", async
       };
     },
   } as unknown as SupabaseClient;
-  const deleter = supabaseAccountDeleter({ url: "http://x", anonKey: "k" }, fakeClient);
+  const deleter = supabaseAccountDeleter(
+    { url: "http://x", anonKey: "k" },
+    fakeClient,
+    () => fakeClient,
+  );
   await deleter.deleteData("user-1");
   assert(deleted.includes("session_overrides.user_id=user-1"));
   assertEquals(deleted, USER_TABLES.map((t) => `${t.table}.${t.column}=user-1`));

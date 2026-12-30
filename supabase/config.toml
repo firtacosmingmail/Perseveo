@@ -544,3 +544,7 @@ verify_jwt = false
 
 [functions.plan-prompts]
 verify_jwt = false
+
+# Remote feature flags (#84): works signed in and signed out, like quotes.
+[functions.feature-flags]
+verify_jwt = false

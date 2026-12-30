@@ -71,7 +71,7 @@ final projectNotificationsControllerProvider =
           settings.changes,
         ]),
         now: ref.watch(clockProvider),
-        focusTimer: ref.watch(featureFlagsProvider).focusTimer,
+        focusTimer: ref.watch(featureFlagsProvider.select((f) => f.focusTimer)),
         permissionHandled: () =>
             ref.read(onboardingStoreProvider).permissionHandled,
       );

@@ -18,6 +18,8 @@ import 'features/ads/ads_bootstrap.dart';
 import 'features/analytics/analytics_bootstrap.dart';
 import 'features/analytics/analytics_consent.dart';
 import 'features/entitlements/day_pass.dart';
+import 'features/feature_flags/feature_flags_bootstrap.dart';
+import 'features/feature_flags/feature_flags_controller.dart';
 import 'features/focus/data/focus_local_store.dart';
 import 'features/focus/focus_providers.dart';
 import 'features/game/game_providers.dart';
@@ -139,6 +141,12 @@ Future<void> main() async {
   final weekThreeOffer = WeekThreeOfferStore(
     await HiveStringStore.open(WeekThreeOfferStore.boxName),
   );
+  // Remote feature flags (paywall, rewardedAds; README "Feature flags"):
+  // the last server answer for this account, so it applies on the first
+  // frame without waiting for the network (device-local, never synced).
+  final featureFlagsCache = FeatureFlagsCache(
+    await HiveStringStore.open(FeatureFlagsCache.boxName),
+  );
 
   runApp(
     ProviderScope(
@@ -163,19 +171,29 @@ Future<void> main() async {
         dayPassStoreProvider.overrideWithValue(dayPasses),
         plusStatusCacheProvider.overrideWithValue(plusCache),
         weekThreeOfferStoreProvider.overrideWithValue(weekThreeOffer),
+        featureFlagsCacheProvider.overrideWithValue(featureFlagsCache),
+        // featureFlagsProvider merges the remote values of the controller
+        // (cache first, then the `feature-flags` function).
+        remoteFeatureFlagsProvider.overrideWith(
+          (ref) => ref.watch(featureFlagsControllerProvider),
+        ),
       ],
       // Home-screen widgets: snapshot writer + queued widget check-offs
       // (no-op on web; see docs/WIDGETS.md).
-      child: const WidgetBridgeBootstrap(
-        child: NotificationsBootstrap(
-          child: SyncBootstrap(
-            child: GoalHabitsBootstrap(
-              // RevenueCat follows the signed-in account (docs/PLUS.md);
-              // before the ads, so a subscriber's cached plan is known.
-              child: PlusBootstrap(
-                // Analytics consent follows the ad consent (UMP) form.
-                child: AdsBootstrap(
-                  child: AnalyticsBootstrap(child: HabitQuestApp()),
+      // Remote feature flags: fetched at start, on resume and on user
+      // changes; never blocks the start.
+      child: const FeatureFlagsBootstrap(
+        child: WidgetBridgeBootstrap(
+          child: NotificationsBootstrap(
+            child: SyncBootstrap(
+              child: GoalHabitsBootstrap(
+                // RevenueCat follows the signed-in account (docs/PLUS.md);
+                // before the ads, so a subscriber's cached plan is known.
+                child: PlusBootstrap(
+                  // Analytics consent follows the ad consent (UMP) form.
+                  child: AdsBootstrap(
+                    child: AnalyticsBootstrap(child: HabitQuestApp()),
+                  ),
                 ),
               ),
             ),
