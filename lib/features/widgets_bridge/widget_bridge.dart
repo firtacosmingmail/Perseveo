@@ -64,7 +64,7 @@ final widgetBridgeProvider = Provider<WidgetBridge?>((ref) {
     service.remoteHabitChanges.listen((_) => bridge.scheduleWrite()),
     // Focus widget: every FocusService event (start, pause, resume, finish,
     // abandon, synced). Without the flag the service is never created.
-    if (ref.watch(featureFlagsProvider).focusTimer)
+    if (ref.watch(featureFlagsProvider.select((f) => f.focusTimer)))
       ref
           .watch(focusServiceProvider)
           .events

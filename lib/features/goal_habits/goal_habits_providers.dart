@@ -10,7 +10,7 @@ import 'goal_habits_archiver.dart';
 
 /// Whether habits can be linked to goals in this build (Phase 4 flag).
 final goalHabitsEnabledProvider = Provider<bool>(
-  (ref) => ref.watch(featureFlagsProvider).goalHabits,
+  (ref) => ref.watch(featureFlagsProvider.select((f) => f.goalHabits)),
 );
 
 /// The live habits of a goal (archived included), in habit order.

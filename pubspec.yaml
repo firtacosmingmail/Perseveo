@@ -63,6 +63,7 @@ dependencies:
   posthog_flutter: ^6.4.1
   url_launcher: ^6.3.3
   purchases_flutter: ^12.6.1
+  package_info_plus: ^10.2.2
 
 dev_dependencies:
   flutter_test:

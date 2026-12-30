@@ -861,6 +861,42 @@ changes nothing and returns the original `lovedAt`.
 `204` (no body). Idempotent: also `204` when the quote was not loved or does
 not exist. `400 invalid_input` for a missing or malformed `quoteId`.
 
+## Feature flags
+
+Remote switches for the app (#84, README "Feature flags" > "Remote flags").
+Tables: `feature_flags` (one row per flag and platform: `enabled`,
+`min_build`) and `feature_flag_testers` (accounts that always get a flag),
+from `migrations/20261230120000_feature_flags.sql`. RLS is on with **no
+policies** and no privileges for `anon` / `authenticated`: clients can never
+read either table; only this function reads them, with the service role, on
+the server. Edit them in the dashboard (docs/FEATURE_FLAGS_RUNBOOK.md).
+
+### `GET /feature-flags?platform=<ios|android>&build=<int>`
+
+Works **signed in and signed out**, like the `quotes` reads:
+
+| Request | Result |
+|---|---|
+| no `Authorization` header | `200`, flags for the platform and build; never a tester |
+| `Authorization: Bearer <valid token>` | `200`, flags for the platform and build, plus the flags this user is a tester for |
+| `Authorization` present but invalid / expired / empty | `401 unauthorized` (never downgraded), so the app refreshes the session and retries |
+| `platform` missing or not `ios` / `android`, or `build` missing or not a non-negative integer | `200` with **every** flag `false` (testers included) |
+| any other method | `405 method_not_allowed` |
+
+```json
+{ "flags": { "paywall": false, "rewardedAds": false } }
+```
+
+A flag is `true` when the caller is a tester for it, **or** its row for the
+platform has `enabled = true` and `build >= min_build`. No row means
+`false`. The body holds evaluated booleans only (no `min_build`, no tester
+information, no descriptions); every known flag is always present. Clients
+must ignore keys they don't know (the server may add flags later) and accept
+only booleans. Sent with `Cache-Control: no-store`. The platform, build and
+user id are neither stored nor logged.
+
+Known flags: `paywall` (Perseveo Plus, docs/PLUS.md), `rewardedAds`.
+
 ## Admin
 
 Endpoints for the admin web console (`admin/`). All of them need

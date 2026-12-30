@@ -261,7 +261,11 @@ Deno.test("account deletion empties goal_profiles before goals", async () => {
       };
     },
   } as unknown as SupabaseClient;
-  const deleter = supabaseAccountDeleter({ url: "http://x", anonKey: "k" }, fakeClient);
+  const deleter = supabaseAccountDeleter(
+    { url: "http://x", anonKey: "k" },
+    fakeClient,
+    () => fakeClient,
+  );
   await deleter.deleteData("user-1");
   assert(deleted.includes("goal_profiles.user_id=user-1"));
   assertEquals(deleted, USER_TABLES.map((t) => `${t.table}.${t.column}=user-1`));
