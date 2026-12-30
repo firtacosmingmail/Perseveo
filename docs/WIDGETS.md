@@ -42,7 +42,7 @@ feature, but **only when this build can sell Plus**. The app decides, and
 writes the result into the snapshot as one flag, `widgetsLocked`:
 
 > **`widgetsLocked` is true only when the build can sell Plus
-> (`FeatureFlags.paywall` / `FF_PAYWALL` on AND purchases available: iOS or
+> (the remote `paywall` flag on, README "Feature flags", AND purchases available: iOS or
 > Android with the RevenueCat key) AND the account is not on Plus (the
 > trial counts as Plus).** Otherwise it is false and every widget renders
 > normally. Free users of today's builds (flag off), builds without a key

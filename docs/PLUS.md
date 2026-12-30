@@ -61,15 +61,15 @@ RevenueCat, and the yearly saving is computed from the two prices
   ads, whatever the flag.
 - **Home-screen widgets** (docs/WIDGETS.md "Plus gate"): the same rule.
   The app writes `widgetsLocked` into the widget snapshot: **true only when
-  the build can sell Plus (`FF_PAYWALL` on AND purchases available) AND the
+  the build can sell Plus (the remote `paywall` flag on AND purchases available) AND the
   account is not on Plus (trial included)**; signed out counts as not on
   Plus. Otherwise every widget renders normally, so free users of today's
   builds (flag off), builds without a key and the web never see a lock they
   can't act on. A missing field (older snapshot, right after an update)
   means not locked. Locked widgets show a dimmed sample, a lock and "Unlock
   with Plus", and open `perseveo://plus?widget=<kind>`. The flag is
-  rewritten on every entitlement change, sign-in, sign-out and app start,
-  and a change redraws every widget at once (no grandfathering). Includes
+  rewritten on every entitlement change, sign-in, sign-out, app start and
+  remote `paywall` change, and a change redraws every widget at once (no grandfathering). Includes
   the Plus-only **Pomodoro widget**.
 - **Web**: free plan, no purchases; the paywall says Plus is available in
   the iOS and Android apps. (A web user who subscribed on a phone is not
@@ -129,23 +129,40 @@ small phones, never shows ads.
   the **Terms of Use** (https://perseveo.csmf.ro/terms) and **Privacy
   Policy** (https://perseveo.csmf.ro/privacy).
 
-## FeatureFlags.paywall: stays OFF by default (recommended)
+## FeatureFlags.paywall: a remote flag, OFF until switched on (#84)
 
-The flag stays **off** in code until the store products exist. Reasons:
+`paywall` (and `rewardedAds`) are switched from the Supabase database, with
+no new build: the `feature-flags` Edge Function (supabase/API.md "Feature
+flags"), README "Feature flags" > "Remote flags", and the copy-paste SQL in
+[FEATURE_FLAGS_RUNBOOK.md](FEATURE_FLAGS_RUNBOOK.md). Every row is seeded
+**off**.
+
+- **Which value wins**: an explicit `--dart-define=FF_PAYWALL=true|false`
+  (local runs and tests only; the release workflow never passes it), then
+  the last server answer for this account on this device, then off.
+- **Server rule** (per platform row): the caller is a `paywall` tester,
+  **or** `enabled` and the app's build number `>= min_build`. So Cosmin can
+  test purchases on the very build everyone has (as a tester) while it
+  stays off for everyone else, and `min_build` keeps older builds off.
+- **Live**: the app reads the cached value at start (never waiting for the
+  network), fetches at start, on resume (at most every 5 minutes) and on
+  every sign-in / sign-out; a new value applies at once (limit, Settings
+  entry, offers, widgets' `widgetsLocked`).
+- **Safety**: turning it off **never** removes Plus from a subscriber
+  (`entitlementsFor`: `plusActive` wins), and a build without a RevenueCat
+  key limits nobody even with the flag on (`plusOfferedProvider` checks
+  `isAvailable`). Failures (offline, server down) keep the cached value.
+
+Why it stays off until the products exist:
 
 1. With the flag on and no products, a build with a key would show the free
    limit and a paywall that can't load prices (RevenueCat returns no
    offering): users blocked with nothing to buy.
 2. App Review checks that every In-App Purchase in the binary is reviewable
    (Guideline 2.1) and that the IAP products are submitted with the build
-   that uses them; turning it on is a release decision.
-3. No code change is needed to turn it on: the release workflow passes
-   `--dart-define=FF_PAYWALL=${{ vars.FF_PAYWALL }}`, so Cosmin sets the
-   repository variable `FF_PAYWALL=true` when the products and keys are in
-   place (checklist step 8). An unset variable keeps it off.
-
-Even if the flag were on in a build without a key, nobody would be limited
-(see Rules), so the risk of the flag alone is small.
+   that uses them. Don't hide the paywall during review and switch it on
+   after approval: Guideline 2.3.1 doesn't allow hidden features. Turn it on
+   (with `min_build` = the submitted build) **before** submitting.
 
 ## Identifiers (one place: `lib/features/plus/plus_constants.dart`)
 
@@ -176,7 +193,9 @@ transaction ids, no text. See docs/ANALYTICS.md.
 | File | What |
 |---|---|
 | `lib/core/config/env.dart` | `revenueCatIosKey` / `revenueCatAndroidKey` from `--dart-define=REVENUECAT_IOS_KEY` / `REVENUECAT_ANDROID_KEY` (never committed) |
-| `lib/core/config/feature_flags.dart` | `FeatureFlags.paywall` (`FF_PAYWALL`) |
+| `lib/core/config/feature_flags.dart` | `FeatureFlags.paywall`; `RemoteFlagDefines` (three-state `FF_PAYWALL`), `RemoteFlags`, `mergeFeatureFlags`, `featureFlagsProvider` (build flags merged with the remote values) |
+| `lib/features/feature_flags/` | `FeatureFlagsController` (cache first, fetch at start / resume / user change), `FeatureFlagsCache` (per account), `FeatureFlagsBootstrap` |
+| `supabase/functions/feature-flags/`, `_shared/feature_flags.ts` | The `feature-flags` Edge Function and its pure evaluation |
 | `lib/features/plus/plus_constants.dart` | `PlusIds` (entitlement, offering, packages, product ids), `PlusLinks` (store management pages) |
 | `lib/features/plus/plus_models.dart` | `PlusCustomer`, `PlusPackage`, `PlusOffering` (+ yearly saving), `PurchaseOutcome`, `PurchasesException` |
 | `lib/features/plus/purchases_service.dart` | `PurchasesService` interface, `NoopPurchasesService`, `purchasesServiceProvider` |
@@ -191,7 +210,7 @@ transaction ids, no text. See docs/ANALYTICS.md.
 | `lib/features/plus/ui/paywall_screen.dart` | The paywall (`/plus`) |
 | `lib/features/plus/ui/plus_settings_section.dart` | Settings › Perseveo Plus / Manage subscription |
 | `lib/features/widgets_bridge/widget_links.dart` | `perseveo://plus` → `/plus?from=link` |
-| `.github/workflows/release.yml` | Passes `REVENUECAT_ANDROID_KEY` / `REVENUECAT_IOS_KEY` (secrets) and `FF_PAYWALL` (variable) to the release builds |
+| `.github/workflows/release.yml` | Passes `REVENUECAT_ANDROID_KEY` / `REVENUECAT_IOS_KEY` (secrets) to the release builds; never `FF_PAYWALL` (remote flag) |
 
 Tests: `test/features/plus/` (entitlement mapping with the fake service:
 free / plus / trial / expired / offline cache / listener / logIn-logOut;
@@ -203,7 +222,7 @@ entry points and the deep link).
 
 ```sh
 flutter run                                     # no key: free plan, "not available in this build"
-flutter run --dart-define=FF_PAYWALL=true       # the Settings entry and the paywall's "not available" state
+flutter run --dart-define=FF_PAYWALL=true       # forces the flag on locally (else the server decides)
 flutter run --dart-define=FF_PAYWALL=true \
   --dart-define=REVENUECAT_ANDROID_KEY=goog_... # sandbox purchases (after the setup below)
 ```
@@ -311,14 +330,23 @@ steps in order; the app needs no code change.
    docs/store/app-store-privacy.md and docs/store/play-data-safety.md.
    The website privacy policy and terms (RevenueCat, subscriptions section)
    are a separate task.
-7. **Sandbox test** a build with the keys (`FF_PAYWALL=true` locally or a
-   testing-track build after step 8): buy monthly and yearly (trial
-   starts), cancel in the store (Plus lasts until the period ends), let it
-   expire (back to free, extra projects stay), restore on a reinstall.
-8. **Turn it on**: repo Settings › Secrets and variables › Actions ›
-   **Variables**: `FF_PAYWALL` = `true`. Cut the release; on iOS submit the
-   two subscriptions **with** that app version (App Store Connect › the
-   version › In-App Purchases and Subscriptions › select both). Then switch
+7. **Sandbox test on the released build, as a tester**: release the build
+   with every flag off (leave the repo variable `FF_PAYWALL` unset; the
+   workflow no longer reads it). Add your own account as a `paywall` tester
+   (FEATURE_FLAGS_RUNBOOK.md "Add a tester"), restart or resume the app,
+   then buy monthly and yearly (trial starts), cancel in the store (Plus
+   lasts until the period ends), let it expire (back to free, extra
+   projects stay), restore on a reinstall. Everyone else on that build
+   still sees no paywall. (`FF_PAYWALL=true` on a local run works too.)
+8. **Turn it on per platform**: before submitting the iOS version that
+   sells Plus to App Review, set the `ios` row's `min_build` to that
+   build number and `enabled = true` (runbook "Turn on"), so the reviewer
+   sees the paywall and older installed builds stay off. Submit the two
+   subscriptions **with** that app version (App Store Connect › the
+   version › In-App Purchases and Subscriptions › select both). Android:
+   the same with the `android` row once the Play subscriptions are active.
+   To switch it off: `enabled = false` (runbook "Turn off"); open apps pick
+   it up on their next start or resume, subscribers keep Plus. Then switch
    the listing texts to the "With Perseveo Plus" versions in
    docs/store/app-store-listing.md and docs/store/play-listing.md, and
    merge the website plans PR.
