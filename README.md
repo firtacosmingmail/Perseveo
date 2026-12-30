@@ -528,18 +528,7 @@ No row, an unknown platform or a missing build is off.
 The app reads the cached value on the first frame (never waiting for the
 network), then fetches at start, on every sign-in / sign-out / account
 change, and on resume (at most every 5 minutes). Failures keep the cached
-value silently. A new value applies live, with no restart. Turning
-`paywall` off **never** removes Plus from a subscriber.
-
-**To change a flag**, edit the `feature_flags` / `feature_flag_testers`
-tables in the Supabase dashboard (SQL editor): copy-paste SQL for on / off
-per platform, `min_build`, adding or removing a tester by email and
-checking the state is in
-[docs/FEATURE_FLAGS_RUNBOOK.md](docs/FEATURE_FLAGS_RUNBOOK.md). Open apps
-pick it up on their next start or resume. `AppEnv.dev` and `AppEnv.prod`
-use the **same** Supabase project, so a change affects local debug runs too;
-use the defines to override it locally. Never commit tester ids or emails
-(the repository is public).
+value silently. A new value applies live, with no restart.
 
 **Session storage**: the session (access + refresh token) is kept with
 `flutter_secure_storage`: Keychain on iOS, Keystore-backed encrypted
@@ -549,6 +538,117 @@ refreshed about 60 s before it expires, and once on any `401` response.
 Logging out (Profile) clears the stored session; the habits stored on the
 device are kept (see [Sync](#sync) for what happens when another account
 signs in).
+
+##### How to change a flag
+
+**Where.** In the Supabase dashboard of project `fwikodmrfoorbstmkedx`
+(<https://supabase.com/dashboard/project/fwikodmrfoorbstmkedx>):
+
+- **Table Editor** → table `feature_flags`: one row per flag and platform
+  (`paywall` and `rewardedAds`, each for `ios` and `android`, so 4 rows).
+  Click a cell to edit it, then save.
+- **Table Editor** → table `feature_flag_testers`: the accounts that always
+  get a flag.
+- Or **SQL editor**, with the SQL below (or the rest of
+  [docs/FEATURE_FLAGS_RUNBOOK.md](docs/FEATURE_FLAGS_RUNBOOK.md)).
+
+Nothing needs a deploy or a new build.
+
+**`feature_flags` columns**
+
+| Column | What it does |
+|---|---|
+| `key` | The flag's name: `paywall` or `rewardedAds` |
+| `platform` | `ios` or `android` |
+| `enabled` | `true` turns the flag on for that platform (from `min_build` up) |
+| `min_build` | Lowest app build number that gets the flag (`CFBundleVersion` / `versionCode`, the `+N` of the version). `0` means every build |
+| `description` | Free text: why the flag exists and what it gates. Shown only in the dashboard, never sent to the app |
+| `updated_at` | Set automatically on every change |
+
+**`feature_flag_testers` columns**
+
+| Column | What it does |
+|---|---|
+| `flag_key` | The flag the tester always gets (`paywall` or `rewardedAds`) |
+| `user_id` | The tester's account id. Look it up by email in `auth.users` (the SQL below does it for you) |
+| `created_at` | When the tester was added (set automatically) |
+
+`feature_flag_testers` has no reason or description column. A tester gets
+the flag on every platform and build, even while it is disabled.
+
+**Common changes** (SQL editor; from the runbook). Replace `ios` with
+`android` for the other platform, `123` with the build number and
+`you@example.com` with the real email, typed only into the SQL editor.
+
+Turn `paywall` on for iOS from build 123 up (use `min_build = 0` for every
+build):
+
+```sql
+update public.feature_flags
+set enabled = true, min_build = 123
+where key = 'paywall' and platform = 'ios';
+```
+
+Turn `paywall` off for iOS:
+
+```sql
+update public.feature_flags
+set enabled = false
+where key = 'paywall' and platform = 'ios';
+```
+
+Add yourself as a `paywall` tester by email (the account must exist; one
+returned row means it worked, none means no such account or already a
+tester):
+
+```sql
+insert into public.feature_flag_testers (flag_key, user_id)
+select 'paywall', id
+from auth.users
+where lower(email) = lower('you@example.com')
+on conflict (flag_key, user_id) do nothing
+returning flag_key, user_id;
+```
+
+Check the current state:
+
+```sql
+select key, platform, enabled, min_build, updated_at
+from public.feature_flags
+order by key, platform;
+
+select t.flag_key, u.email, t.created_at
+from public.feature_flag_testers t
+join auth.users u on u.id = t.user_id
+order by t.flag_key, u.email;
+```
+
+Removing a tester, turning off both platforms at once, changing only
+`min_build`, checking what an app gets with `curl` and adding a new flag
+are in the [runbook](docs/FEATURE_FLAGS_RUNBOOK.md).
+
+**Descriptions.** Give a flag (or a new one) its reason by editing the
+`description` cell in the Table Editor, or with SQL (set it on both
+platform rows):
+
+```sql
+update public.feature_flags
+set description = 'Why this flag exists and what it gates'
+where key = 'paywall';
+```
+
+**When it takes effect**
+
+- Open apps pick the change up on their next start, or on resume (at most
+  every 5 minutes).
+- A tester keeps seeing the flag until removed from
+  `feature_flag_testers`, whatever `enabled` says.
+- Turning `paywall` off never removes Plus from a subscriber.
+- `AppEnv.dev` and `AppEnv.prod` use the **same** Supabase project, so a
+  change also affects local debug runs; override it locally with the
+  defines (e.g. `--dart-define=FF_PAYWALL=false`).
+
+Never commit tester ids or emails (the repository is public).
 
 ### Notifications per platform
 
