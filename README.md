@@ -2422,29 +2422,32 @@ supabase functions deploy feature-flags --no-verify-jwt
 # or all at once (uses config.toml): supabase functions deploy
 ```
 
-**Deploy status (remote feature flags, #84): NOT deployed yet.** Needs
-Cosmin's explicit approval; it goes live before the 1.0.5 release (older
-apps never call it). Pending:
+**Deploy status (remote feature flags, #84): deployed: yes, live since
+2026-12-30** on `fwikodmrfoorbstmkedx`, with Cosmin's approval, before the
+1.0.5 release (older apps never call it). Applied:
 
 - Migration `20261230120000_feature_flags.sql` (additive: the
   `feature_flags` and `feature_flag_testers` tables, RLS on with no
   policies, service role only, four seed rows all disabled).
-- Functions: the new `feature-flags`, and `account-delete` (its
+- Functions: the new `feature-flags` (v1), and `account-delete` (v9; its
   `USER_TABLES` now also empties `feature_flag_testers`).
 
+Commands used:
+
 ```bash
-supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # must list ONLY 20261230120000_feature_flags
+supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # listed ONLY 20261230120000_feature_flags
 supabase db push --project-ref fwikodmrfoorbstmkedx --skip-vault
-supabase migration list --project-ref fwikodmrfoorbstmkedx
+supabase migration list --project-ref fwikodmrfoorbstmkedx                   # all 17 local migrations are on the remote
 supabase functions deploy feature-flags account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
 supabase functions list --project-ref fwikodmrfoorbstmkedx
 ```
 
-Check after the deploy: `GET feature-flags?platform=ios&build=1` without a
-token answers `200` with every flag `false` (booleans only); with an invalid
-token `401`; `habits` and `check-ins` still answer `401` without a token.
-Add no testers and enable no flag as part of the deploy (that is the
-runbook's step).
+Checked after the deploy: both functions are ACTIVE with `verify_jwt` false.
+`GET feature-flags?platform=ios&build=1` with only the anon `apikey` answers
+`200` `{"flags":{"paywall":false,"rewardedAds":false}}` (booleans only); with
+`Authorization: Bearer invalid` `401`; a `POST` `405`; `habits` and
+`check-ins` answer `401` without a token. No testers were added and no flag
+was enabled (that is the runbook's step, for Cosmin).
 
 **Deploy status (bad-day kit sync: plan prompts, and project colours):
 deployed: yes, live since 2026-12-25** on `fwikodmrfoorbstmkedx`, deployed
