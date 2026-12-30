@@ -89,6 +89,19 @@ abstract final class AppRoutes {
         focusDateParam: ?date,
       }).toString();
 
+  /// The Perseveo Plus screen (docs/PLUS.md), full screen. Deep link
+  /// `perseveo://plus`. [plusFromParam] says where it was opened from
+  /// (analytics only).
+  static const plus = '/plus';
+  static const plusFromParam = 'from';
+  static const plusFromSettings = 'settings';
+  static const plusFromProjectLimit = 'project_limit';
+  static const plusFromWeekThree = 'week_three';
+  static const plusFromLink = 'link';
+
+  /// `/plus?from=<source>`.
+  static String plusFrom(String source) => '$plus?$plusFromParam=$source';
+
   static String habitDetails(String id) => '/habits/$id';
   static String editHabit(String id) => '/habits/$id/edit';
 

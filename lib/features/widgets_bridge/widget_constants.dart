@@ -140,6 +140,13 @@ abstract final class WidgetConstants {
   /// (`/focus`). Tapping the Focus widget sends it.
   static const focusHost = 'focus';
 
+  /// Host of the Perseveo Plus link: `perseveo://plus` opens the Plus
+  /// screen (`/plus`), e.g. from a locked home-screen widget.
+  static const plusHost = 'plus';
+
+  /// Opens the Perseveo Plus screen.
+  static const plusUri = 'perseveo://plus';
+
   /// Opens the focus timer screen.
   static const focusUri = 'perseveo://focus';
 

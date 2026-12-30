@@ -7,6 +7,7 @@ import '../../../core/analytics/analytics_providers.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/widgets/message_view.dart';
+import '../../plus/project_limit.dart';
 import '../models/project.dart';
 import '../models/goal.dart';
 import '../projects_providers.dart';
@@ -100,7 +101,12 @@ class ProjectsScreen extends ConsumerWidget {
 /// "New project". With `FeatureFlags.onboarding` it offers the guided
 /// setup (the onboarding wizard) first and a name-only project second;
 /// without it, it asks for a name and creates the project.
+///
+/// On the free plan with one active project it shows the Plus offer
+/// instead (docs/PLUS.md "The free limit").
 Future<void> createProjectFlow(BuildContext context, WidgetRef ref) async {
+  if (!await ensureCanAddActiveProject(context, ref)) return;
+  if (!context.mounted) return;
   if (ref.read(featureFlagsProvider).onboarding) {
     final guided = await showModalBottomSheet<bool>(
       context: context,
@@ -174,6 +180,7 @@ Future<bool> runProjectMenuAction(
     case 'archive':
       await service.archiveProject(project.id);
     case 'unarchive':
+      if (!await ensureCanAddActiveProject(context, ref)) return false;
       await service.archiveProject(project.id, archived: false);
     case 'delete':
       final ok = await confirmDialog(

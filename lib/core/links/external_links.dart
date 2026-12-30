@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// The public website pages the app links to.
 abstract final class PerseveoLinks {
   static final privacyPolicy = Uri.parse('https://perseveo.csmf.ro/privacy');
+  static final terms = Uri.parse('https://perseveo.csmf.ro/terms');
   static final deleteAccount = Uri.parse(
     'https://perseveo.csmf.ro/delete-account',
   );

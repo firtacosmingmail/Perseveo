@@ -9,6 +9,7 @@ import '../auth/auth_providers.dart';
 import '../game/game_providers.dart';
 import '../notifications/inbox/notification_inbox_providers.dart';
 import '../notifications/notifications_providers.dart';
+import '../plus/plus_status.dart';
 import '../sync/sync_providers.dart';
 import 'local_data_wiper.dart';
 import '../projects/projects_providers.dart';
@@ -92,6 +93,9 @@ class ProfileController extends AsyncNotifier<AccountProfile> {
       rethrow;
     }
     await ref.read(localDataWiperProvider).wipe();
+    // The cached Plus state of this device (RevenueCat itself logs out when
+    // the session ends, see PlusController).
+    await ref.read(plusStatusCacheProvider).clear();
   }
 
   /// Clears the session; the auth gate then shows the login screen with

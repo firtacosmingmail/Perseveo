@@ -2,7 +2,8 @@
 /// `perseveo://open`, `perseveo://calendar/work-split?date=`,
 /// `perseveo://projects/<id>`, `perseveo://focus`,
 /// `perseveo://focus/start?block=&date=`, `perseveo://focus/start` (the
-/// current or next block), `perseveo://focus/end`) → in-app behaviour.
+/// current or next block), `perseveo://focus/end`, `perseveo://plus`) →
+/// in-app behaviour.
 library;
 
 import '../../core/router/app_routes.dart';
@@ -87,6 +88,9 @@ String? widgetDeepLinkLocation(Uri uri) {
         uri.queryParameters[AppRoutes.focusDateParam],
       );
       return AppRoutes.focusStart(block, date == null ? null : dateKey(date));
+    case WidgetConstants.plusHost:
+      // `perseveo://plus` (a locked widget, docs/PLUS.md): the Plus screen.
+      return AppRoutes.plusFrom(AppRoutes.plusFromLink);
   }
   return null;
 }

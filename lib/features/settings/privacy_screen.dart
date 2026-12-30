@@ -9,6 +9,7 @@ import '../../core/router/app_routes.dart';
 import '../ads/ad_privacy_settings.dart';
 import '../ads/ad_service.dart';
 import '../analytics/analytics_consent_ui.dart';
+import '../plus/purchases_service.dart';
 
 /// The Settings "Privacy" section: a row to the Privacy screen, the
 /// analytics switch (builds with a PostHog key) and, when Google UMP asks
@@ -66,6 +67,7 @@ class PrivacyScreen extends ConsumerWidget {
     final adChoices =
         ref.watch(adPrivacyOptionsRequiredProvider).value ?? false;
     final analyticsAvailable = ref.watch(analyticsAvailableProvider);
+    final purchasesAvailable = ref.watch(purchasesServiceProvider).isAvailable;
 
     Widget heading(String key, String text) => Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 8),
@@ -136,8 +138,9 @@ class PrivacyScreen extends ConsumerWidget {
               para('The web version of Perseveo has no ads.')
             else ...[
               para(
-                'Free accounts see small banner ads from Google AdMob, only '
-                'on Today and on a habit’s screen. To show and measure ads '
+                'Free accounts see small banner ads from Google AdMob on a '
+                'few screens, never while a focus session runs. To show and '
+                'measure ads '
                 'and to stop fraud, Google may collect your device’s '
                 'advertising ID, your IP address (and a rough location from '
                 'it), device and app details, and how you interact with the '
@@ -192,6 +195,19 @@ class PrivacyScreen extends ConsumerWidget {
                 'Settings › Privacy › Ads (on some phones Google › Ads, or '
                     'Security & privacy › More privacy settings › Ads), then '
                     '“Delete advertising ID” or “Reset advertising ID”.',
+              ),
+            ],
+            // Perseveo Plus (docs/PLUS.md): only in builds that can sell it.
+            if (purchasesAvailable) ...[
+              heading('privacy-purchases', 'Perseveo Plus'),
+              para(
+                'If you subscribe, the App Store or Google Play takes the '
+                'payment: Perseveo never sees your card details. RevenueCat, '
+                'the service we use for subscriptions, receives your '
+                'purchase receipts and keeps your subscription status, '
+                'linked to your account id, never your email or name. '
+                'Plus members see no ads.',
+                key: 'privacy-purchases-text',
               ),
             ],
             heading('privacy-analytics', 'Analytics'),
