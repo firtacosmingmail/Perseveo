@@ -150,6 +150,9 @@ void main() {
       'upcoming',
       'focus',
       'countdowns',
+      'plus',
+      'plusOffered',
+      'widgetsLocked',
     ]);
     expect(json['state'], 'ok');
     expect(json['generatedAt'], now.toUtc().toIso8601String());

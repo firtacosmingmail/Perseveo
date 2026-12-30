@@ -40,7 +40,15 @@ String _per(PlusPeriod p) => p == PlusPeriod.annual ? 'year' : 'month';
 class PaywallScreen extends ConsumerStatefulWidget {
   final PaywallSource source;
 
-  const PaywallScreen({super.key, this.source = PaywallSource.link});
+  /// The kind of locked home-screen widget whose tap opened this screen
+  /// (`perseveo://plus?widget=<kind>`), or `null`.
+  final String? lockedWidget;
+
+  const PaywallScreen({
+    super.key,
+    this.source = PaywallSource.link,
+    this.lockedWidget,
+  });
 
   @override
   ConsumerState<PaywallScreen> createState() => _PaywallScreenState();
@@ -63,7 +71,10 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   void initState() {
     super.initState();
-    ref.read(analyticsProvider).paywallShown(widget.source);
+    final analytics = ref.read(analyticsProvider);
+    final locked = widget.lockedWidget;
+    if (locked != null) analytics.widgetLockedTap(locked);
+    analytics.paywallShown(widget.source);
     if (_service.isAvailable) {
       _load();
       ref.read(plusControllerProvider.notifier).refresh();

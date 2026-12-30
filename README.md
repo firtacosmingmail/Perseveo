@@ -1194,11 +1194,17 @@ widget snapshot's `quote` field (kept for format compatibility).
 
 ## Home-screen widgets
 
-Three widgets on iOS and Android: **Today's habits** (what the Today tab
+Four widgets on iOS and Android: **Today's habits** (what the Today tab
 lists: today's habits of the active goals plus the unlinked ones, with
 check-off), **Work split** (the week's blocks) and **Focus** (the running
 focus session's countdown, frozen while paused, or the next block; tap
-opens `/focus`). The **Daily quote** widget is retired: a placed one shows
+opens `/focus`), and the Plus **Pomodoro** widget (Start a 25 / 50 / 90 /
+custom-minute countdown right on the home screen, default 50; Stop / Reset;
+"Pomodoro done" notification; iOS 17+; tap opens `/pomodoro`). **Plus
+gate:** every widget shows a locked preview ("Unlock with Plus", opens
+`perseveo://plus`) only when the build can sell Plus (`FF_PAYWALL` on and
+purchases available) **and** the account is not on Plus; otherwise they
+render normally (docs/WIDGETS.md "Plus gate"). The **Daily quote** widget is retired: a placed one shows
 "This widget is retired" and opens the app; Android hides it from the
 picker, iOS lists it as "Daily quote (retired)". Release A summary:
 [docs/WIDGETS.md › Release A](docs/WIDGETS.md#release-a-implementation-plan-phase-4).

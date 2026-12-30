@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gallery preview of the Pomodoro widget (API 31+ previewLayout): the 2×2
+     idle layout of PomodoroWidget.kt (50 min, Start). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="10dp">
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_pomodoro_title"
+        android:textColor="@color/widget_secondary_text"
+        android:textSize="12sp" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="50 min"
+        android:textColor="@color/widget_on_surface"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/widget_preview_chip"
+        android:backgroundTint="@color/widget_primary"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:text="@string/widget_pomodoro_start"
+        android:textColor="@color/widget_background"
+        android:textSize="14sp" />
+</LinearLayout>

@@ -78,7 +78,7 @@ void main() {
   test('snapshot v4 writes them; they round-trip; signed out has none', () {
     final s = snapshot(buildWidgetCountdowns(data(), today));
     final json = jsonDecode(s.encode()) as Map<String, dynamic>;
-    expect(json['version'], 4);
+    expect(json['version'], 5);
     expect((json['countdowns'] as List)[1], {
       'goalId': 'exam',
       'projectId': 'p1',

@@ -63,11 +63,16 @@ class FocusWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
-            val snapshot = FocusSnapshot.parse(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))
-            FocusContentView(
-                snapshot.contentAt(System.currentTimeMillis()),
-                snapshot.countdownOn(LocalDate.now()),
-            )
+            val raw = prefs.getString(WidgetContract.SNAPSHOT_KEY, null)
+            if (PlusGate.isLocked(raw)) {
+                LockedWidget(PlusGate.KIND_FOCUS) { FocusContentView(sample(), null) }
+            } else {
+                val snapshot = FocusSnapshot.parse(raw)
+                FocusContentView(
+                    snapshot.contentAt(System.currentTimeMillis()),
+                    snapshot.countdownOn(LocalDate.now()),
+                )
+            }
         }
     }
 

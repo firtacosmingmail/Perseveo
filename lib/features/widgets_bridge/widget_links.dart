@@ -90,7 +90,15 @@ String? widgetDeepLinkLocation(Uri uri) {
       return AppRoutes.focusStart(block, date == null ? null : dateKey(date));
     case WidgetConstants.plusHost:
       // `perseveo://plus` (a locked widget, docs/PLUS.md): the Plus screen.
+      // `?widget=<kind>` names the locked widget (`widget_locked_tap`).
+      final kind = uri.queryParameters[WidgetConstants.plusWidgetParam];
+      if (kind != null && WidgetConstants.widgetKinds.contains(kind)) {
+        return AppRoutes.plusFromWidget(kind);
+      }
       return AppRoutes.plusFrom(AppRoutes.plusFromLink);
+    case WidgetConstants.pomodoroHost:
+      // `perseveo://pomodoro` (the Pomodoro widget's body): the in-app view.
+      return AppRoutes.pomodoro;
   }
   return null;
 }

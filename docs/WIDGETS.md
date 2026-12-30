@@ -35,6 +35,118 @@ Native code must use exactly these values. The package is
   Old in-app locations redirect: `/calendar` → `/week`, `/quest` and `/quote`
   → `/today`.
 
+## Plus gate (snapshot v5, 2026-12-26)
+
+Every widget (Today's habits, Work split, Focus, Pomodoro) is a Plus
+feature, but **only when this build can sell Plus**. The app decides, and
+writes the result into the snapshot as one flag, `widgetsLocked`:
+
+> **`widgetsLocked` is true only when the build can sell Plus
+> (`FeatureFlags.paywall` / `FF_PAYWALL` on AND purchases available: iOS or
+> Android with the RevenueCat key) AND the account is not on Plus (the
+> trial counts as Plus).** Otherwise it is false and every widget renders
+> normally. Free users of today's builds (flag off), builds without a key
+> and the web are never locked: nobody sees a lock they can't act on.
+
+Pure rule: `widgetsLockedFor(plusOffered:, plus:)` in `widget_snapshot.dart`
+(the same rule as `Entitlements`: `entitlementsFor` / `plusOfferedProvider`).
+
+| Field (v5) | Meaning |
+|---|---|
+| `widgetsLocked` | **The only field the widgets read.** `true`: show the locked preview. `false`, **missing** (a snapshot written by an older app, or the redraw right after an update before the app has run) or no snapshot: render normally. |
+| `plus` | The account is on Plus (trial included). Informational; signed out it is `false`. |
+| `plusOffered` | The build can sell Plus. Kept so Android's background refresh (no Riverpod, no RevenueCat) applies the same rule to the `signedOut` snapshot it writes. |
+
+- **Signed out:** the same rule with `plus = false`, so a signed-out user is
+  locked only in a build that can sell Plus; the usual signed-out empty
+  state is drawn under the veil.
+- **When it is written:** on every snapshot write, and the bridge listens to
+  `plusControllerProvider` (purchase, restore, renewal, expiry, end of
+  trial, cache → live) and `plusOfferedProvider`, plus sign-in / sign-out
+  (auth state) and app start (a forced write). **When the flag changes, or
+  on a forced write, every widget is redrawn at once**
+  (`refreshAllWidgets`: Android `updateWidget` for each provider, iOS
+  `reloadTimelines` for each kind, i.e. updateAll / reloadAllTimelines).
+- **No grandfathering:** a widget already on a free user's home screen
+  switches to the locked preview on that refresh. Free users get it from the
+  first snapshot written by a build that can sell Plus. The only gap is
+  between an app update and the next app open (the old snapshot has no
+  field, so the widget stays unlocked), which is harmless.
+- **Locked preview** (the OSes don't let an app hide a widget, so free
+  accounts can still place them): the widget's own content with **sample
+  data** (never the user's), dimmed under a calm veil, a lock and **"Unlock
+  with Plus"**. A tap anywhere opens `perseveo://plus?widget=<kind>`
+  (`today_habits`, `work_split`, `focus`, `pomodoro`) → `/plus`, which sends
+  `widget_locked_tap` (docs/ANALYTICS.md). The sample's buttons are never
+  reachable (Android: a clickable veil covers the widget; iOS: the sample
+  is `.disabled`, and the `widgetURL` is the Plus link). Light and dark.
+  - Android: `PlusGate.isLocked` (`PomodoroTimer.kt`, unit-tested in
+    `PomodoroTimerTest`) and `LockedWidget` (`LockedWidget.kt`).
+  - iOS: `PlusGate` and the `.plusGate(lockedKind:url:)` modifier
+    (`PlusGate.swift`), used instead of `.widgetURL`; the lock screen
+    (accessory) families show "Unlock with Plus" with a lock.
+- **Tests:** `test/features/widgets_bridge/widget_plus_gate_test.dart`:
+  missing field → unlocked; flag off (and no purchases) → unlocked; can sell
+  + free → locked; can sell + Plus or trial → unlocked; signed out; an
+  entitlement change rewrites the snapshot and redraws every widget
+  (Pomodoro included).
+
+## Pomodoro widget (Plus, 2026-12-26)
+
+A Start button on the widget starts a countdown **right on the home
+screen**: no time block, no app open. Plus only (locked preview otherwise,
+see above).
+
+| | Android | iOS (17+) |
+|---|---|---|
+| Kind / receiver | `ro.csm.perseveo.widgets.PomodoroWidgetReceiver` (`PomodoroWidget.kt`), provider info `res/xml/pomodoro_widget_info.xml`, preview `widget_pomodoro_preview` / `widget_pomodoro_preview_image` | `PomodoroWidget` (`PomodoroWidget.swift`), in the iOS 17 bundle only |
+| Sizes | 2×2 by default (`SMALL` 110×110dp, stacked) and a compact **4×1** row (`ROW` 180×40dp, resizable down to it) | `systemSmall` and `systemMedium` (compact row) |
+| Length | `PomodoroConfigActivity` when placed: presets **25 / 50 / 90** plus a custom value (1–180), **default 50**; again from "Reconfigure" on Android 12+ (`widgetFeatures="reconfigurable"`). Stored per `appWidgetId` (SharedPreferences `PomodoroWidget`, `minutes_<id>`). | `PomodoroConfigurationIntent` (`AppIntentConfiguration`, *Minutes*, default 50, 1–180), changed with **Edit widget**. |
+| Start / Stop / Reset | Glance `ActionCallback`s (`StartPomodoroAction`, `StopPomodoroAction`) | Interactive `Button(intent:)` with `StartPomodoroIntent` / `StopPomodoroIntent`, run in the widget extension |
+| Countdown | A RemoteViews **`Chronometer` counting down** (base on the elapsed-realtime clock), ticks without updates | **`Text(timerInterval: now...end, countsDown: true)`**; a timeline entry at the end switches to "Done" |
+| "Pomodoro done" | **AlarmManager**: `setExactAndAllowWhileIdle` when "Alarms & reminders" is allowed (`SCHEDULE_EXACT_ALARM`, the same optional permission and fallback as the reminders and the focus Do Not Disturb), `setAndAllowWhileIdle` otherwise (may be a few minutes late). `PomodoroAlarmReceiver` posts the notification (channel "Pomodoro timer", needs the notification permission the app already asks for), records the finish and redraws the widgets. BOOT_COMPLETED / MY_PACKAGE_REPLACED re-arm a running timer from the stored timestamps (alarms don't survive a reboot), or finish it at once. | The Start intent schedules a **`UNNotificationRequest`** (`UNTimeIntervalNotificationTrigger` for the remaining time, id `perseveo.pomodoro`) with the app's notification permission; iOS delivers it with the app closed. Stop / Reset and the in-app Stop remove it (pending and delivered). Tapping it opens the app. |
+| Tap on the body | `perseveo://pomodoro` → `/pomodoro` | same (`widgetURL`) |
+
+States: **idle** ("Pomodoro", "50 min", Start), **running** ("Focus · 50
+min", countdown, Stop), **done** ("Done", 00:00, "Take a short break.",
+Reset). App palette (violet accent), light and dark.
+
+**Shared state** (both platforms; the app reads it too):
+
+| Key | Value |
+|---|---|
+| `hq_pomodoro_v1` | `{"startedAtMs": <epoch ms>, "lengthSeconds": 3000, "finishedRecorded": false}`, or missing (idle). Two timestamps, never a ticking value, so it survives app kills and reboots; status and time left are always computed from `now`. **One timer per device**: every Pomodoro widget shows it; Start uses the tapped widget's length. |
+| `hq_widget_events_v1` | Analytics waiting for the app: `[{"type": "pomodoro_started", "minutes": 50, "at": ms}, {"type": "pomodoro_finished", "at": ms}]`, at most 50 kept. |
+
+These two keys are the **only** keys native code writes in
+`HomeWidgetPreferences` / the App Group (the snapshots stay read-only for
+native code). `finishedRecorded` makes sure a finish is counted once: the
+Android alarm, a native Stop / Reset / new Start over a done timer, or the
+app (next start / resume, or the in-app view reaching 0) — whichever sees it
+first.
+
+**In-app view (`/pomodoro`, `lib/features/pomodoro/`):** `PomodoroScreen`
+reads the same shared state through the widget store (on open and on
+resume) and ticks once a second from `clockProvider`, so it shows the same
+countdown as the widget, with **Stop** (Reset when done). Stop clears the
+state, cancels the native reminder (`ro.csm.perseveo/pomodoro` channel:
+Android cancels the alarm and notification, iOS removes the notification)
+and redraws the widget. It **never starts a timer and never creates a
+time-block focus session**; a Pomodoro is not a block and never counts as
+attended. How it relates to the focus timer: docs/FOCUS.md "Pomodoro widget".
+
+**Analytics:** see docs/ANALYTICS.md (`pomodoro_widget_started`,
+`pomodoro_widget_finished`, `widget_locked_tap`).
+
+> **Not verified on a device.** Built (`flutter build apk --debug`,
+> `flutter build ios --debug --no-codesign`) and tested (Dart
+> `test/features/pomodoro/pomodoro_test.dart`, Kotlin `PomodoroTimerTest`).
+> The phone could not be reached (adb's server did not start). To check:
+> place the Pomodoro widget (the configuration screen opens: pick 25),
+> press Start, see the countdown tick with the app closed, Stop; start
+> again and wait for "Pomodoro done"; with `FF_PAYWALL` on and a free
+> account every widget shows "Unlock with Plus" and opens `/plus`.
+
 ## Storage
 
 | | iOS | Android |
@@ -51,11 +163,11 @@ Runner already has the App Group entitlement
 Native code only **reads** `hq_widget_snapshot`. It must never write either
 key. Check-offs go through the interactive callback (see below).
 
-## Snapshot JSON (`version` 4)
+## Snapshot JSON (`version` 5)
 
 ```json
 {
-  "version": 4,
+  "version": 5,
   "date": "2026-10-17",
   "generatedAt": "2026-10-17T06:00:00.000Z",
   "state": "ok",
@@ -95,13 +207,16 @@ key. Check-offs go through the interactive callback (see below).
     { "goalId": "c81e…", "projectId": "9b2d…", "title": "Exam", "project": "Study",
       "color": 4286336511, "colorHex": "#7C4DFF", "deadline": "2026-11-23",
       "daysLeft": 37, "text": "37 days left", "uri": "perseveo://projects/9b2d…/goals/c81e…" }
-  ]
+  ],
+  "plus": false,
+  "plusOffered": true,
+  "widgetsLocked": true
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `version` | Schema version: **4** since the `countdowns` list (2026-12-16, issue #58, backward compatible: one new optional top-level field); **3** since the focus session's work / break phases (2026-12-02, backward compatible: only new optional fields in `focus.session`); **2** since the `focus` object (2026-11-30); 1 before. Readers must accept any version and ignore unknown fields (the iOS and Android widgets do; neither checks it). A snapshot rewritten by the background refresh or a widget check-off keeps the version it was read with. |
+| `version` | Schema version: **5** since the Plus gate (2026-12-26, backward compatible: `plus`, `plusOffered`, `widgetsLocked`, see [Plus gate](#plus-gate-snapshot-v5-2026-12-26); a missing `widgetsLocked` means not locked); **4** since the `countdowns` list (2026-12-16, issue #58, backward compatible: one new optional top-level field); **3** since the focus session's work / break phases (2026-12-02, backward compatible: only new optional fields in `focus.session`); **2** since the `focus` object (2026-11-30); 1 before. Readers must accept any version and ignore unknown fields (the iOS and Android widgets do; neither checks it). A snapshot rewritten by the background refresh or a widget check-off keeps the version it was read with. |
 | `date` | The local calendar day (`yyyy-MM-dd`) that the habits and `done` flags belong to. If it is **before today** (the app has not run since midnight), show every habit as not done. A check-off still works and rolls the snapshot over. |
 | `generatedAt` | When the snapshot was written (ISO-8601 UTC). Informational only. |
 | `state` | `ok`: signed in with at least one habit due today. `signedOut`: show an **"Open Perseveo"** prompt (tap opens `perseveo://open`). `noHabits`: signed in but nothing is due today; show an "Open Perseveo" prompt too, e.g. "No habits today". An unknown or missing value counts as `signedOut`. |
@@ -113,6 +228,7 @@ key. Check-offs go through the interactive callback (see below).
 
 | `focus` | The Focus widget's data, see [Focus widget](#focus-widget). `null` when signed out, and missing in version 1 snapshots (show the Focus widget's empty state). |
 | `countdowns` | v4. The active goals' dates, see [Countdown](#countdown-snapshot-v4). Empty when signed out; missing before v4 (show no countdown). |
+| `plus`, `plusOffered`, `widgetsLocked` | v5. The plan and the Plus gate, see [Plus gate](#plus-gate-snapshot-v5-2026-12-26). Widgets read `widgetsLocked` only; missing = not locked. |
 
 When no snapshot exists yet (the app has never run), treat it as `signedOut`.
 
@@ -124,6 +240,7 @@ When no snapshot exists yet (the app has never run), treat it as `signedOut`.
 | Daily quote | `ro.csm.perseveo.widgets.DailyQuoteWidgetReceiver` | `DailyQuoteWidget` |
 | Work split | `ro.csm.perseveo.widgets.WorkSplitWidgetReceiver` | `WorkSplitWidget` |
 | Focus | `ro.csm.perseveo.widgets.FocusWidgetReceiver` | `FocusWidget` |
+| Pomodoro (Plus) | `ro.csm.perseveo.widgets.PomodoroWidgetReceiver` | `PomodoroWidget` (iOS 17+) |
 
 The app calls `HomeWidget.updateWidget` for each pair. A widget that does not
 exist yet is skipped silently. If you rename a class or kind, change
@@ -362,6 +479,8 @@ stack):
 | `perseveo://projects/<projectId>/goals/<goalId>` | That goal's screen, `/projects/<id>/goals/<id>?from=widget` (Focus widget: the countdown line, snapshot v4). Same `projects` host, so no new intent filter. |
 | `perseveo://focus` | The focus timer, `/focus` (Focus widget tap): the running or paused session, or its calm empty state. |
 | `perseveo://focus/start?block=<timeBlockId>&date=<yyyy-MM-dd>` | `/focus/start` for that block session (the same target as the start reminder's **Start focus** action). |
+| `perseveo://plus?widget=<kind>` | `/plus?from=link&widget=<kind>` (a locked widget; `widget_locked_tap`). Unknown kinds: plain `/plus?from=link`. |
+| `perseveo://pomodoro` | `/pomodoro`, the in-app view of the Pomodoro widget's timer. |
 | `perseveo://widget/toggle?habitId=<id>` | Toggles today's check-in of `<id>` through `HabitService.toggleCompletion`, then shows the Today tab. Use this as the fallback on iOS < 17. Duplicate deliveries within 3 s are ignored. |
 
 **Each link is consumed exactly once.** The app maps it to one navigation
@@ -388,7 +507,7 @@ is not used). Regression test: `test/features/widgets_bridge/widget_deep_link_te
 The `habitId` is URI-encoded (`Uri.encodeQueryComponent`); use the
 `toggleUri` field as given. Both platforms already register the `perseveo`
 scheme (Android intent filters for the hosts `open`, `quotes`, `widget`,
-`calendar`, `projects` and `focus`, all also in `MainActivity.WIDGET_HOSTS` so a
+`calendar`, `projects`, `focus`, `plus` and `pomodoro`, all also in `MainActivity.WIDGET_HOSTS` so a
 replayed link is dropped; `CFBundleURLSchemes` on iOS covers every host).
 
 ## Work split widget
@@ -853,6 +972,10 @@ conditional import) and on desktop (`widgetStoreProvider` is `null`).
 | `widget_background_refresh.dart` | The daily background refresh: local roll-over + today's quote through the app's auth/quotes stack. |
 | `android/.../widgets/WidgetRefresh.kt` | WorkManager scheduling (midnight, periodic, catch-up) and the worker that wakes Dart. |
 | `platform_widget_bridge*.dart` | The home_widget calls (io) and the web stub. |
+| `lib/features/pomodoro/` | The Pomodoro widget's shared state (`pomodoro_timer.dart`), the in-app view (`pomodoro_screen.dart`, `/pomodoro`), Stop (`pomodoro_service.dart`) and the widget analytics drain (`widget_events.dart`). |
+| `android/.../widgets/PomodoroTimer.kt` | Pure helpers: timer state, length config, the events queue, `PlusGate`. |
+| `android/.../widgets/PomodoroWidget.kt`, `PomodoroAlarm.kt`, `PomodoroConfigActivity.kt`, `LockedWidget.kt` | The Pomodoro widget, its alarm / notification, its configuration screen; the locked preview. |
+| `ios/HabitQuestWidgets/PomodoroWidget.swift`, `PlusGate.swift` | The iOS Pomodoro widget and intents; the gate and the locked preview modifier. |
 
 Tests are in `test/features/widgets_bridge/` (Focus widget:
 `widget_focus_test.dart` and the "focus widget" group of

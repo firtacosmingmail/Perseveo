@@ -9,7 +9,7 @@ nothing maps to it.
 |---|---|---|
 | Active projects | **1** | Unlimited |
 | Ads (AdMob banners, never on the focus timer) | Yes | **No** |
-| Home-screen widgets | Locked preview (widget task) | All widgets + the Pomodoro widget |
+| Home-screen widgets | Locked preview (only in builds that can sell Plus, see below) | All widgets + the Pomodoro widget |
 | Everything else (guided setup, reminders, focus timer, week view, habits, export) | Yes | Yes |
 
 Plus is an **auto-renewable subscription**, not a one-time buy:
@@ -59,6 +59,18 @@ RevenueCat, and the yearly saving is computed from the two prices
   builds without a key are free without the limit
   (`Entitlements.freeWithoutPlus`). An active Plus subscription always hides
   ads, whatever the flag.
+- **Home-screen widgets** (docs/WIDGETS.md "Plus gate"): the same rule.
+  The app writes `widgetsLocked` into the widget snapshot: **true only when
+  the build can sell Plus (`FF_PAYWALL` on AND purchases available) AND the
+  account is not on Plus (trial included)**; signed out counts as not on
+  Plus. Otherwise every widget renders normally, so free users of today's
+  builds (flag off), builds without a key and the web never see a lock they
+  can't act on. A missing field (older snapshot, right after an update)
+  means not locked. Locked widgets show a dimmed sample, a lock and "Unlock
+  with Plus", and open `perseveo://plus?widget=<kind>`. The flag is
+  rewritten on every entitlement change, sign-in, sign-out and app start,
+  and a change redraws every widget at once (no grandfathering). Includes
+  the Plus-only **Pomodoro widget**.
 - **Web**: free plan, no purchases; the paywall says Plus is available in
   the iOS and Android apps. (A web user who subscribed on a phone is not
   recognised on the web; the web has no ads, and no limit is enforced
@@ -68,6 +80,9 @@ RevenueCat, and the yearly saving is computed from the two prices
   `entitlements.plan != Plan.free || dayPassStore.isUnlocked(feature)`.
 
 ## Entry points
+
+- A locked home-screen widget: any tap opens `perseveo://plus?widget=<kind>`
+  (`source: link`, plus `widget_locked_tap`).
 
 | Where | What |
 |---|---|

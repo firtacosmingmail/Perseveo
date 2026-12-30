@@ -221,6 +221,9 @@ Future<WidgetRefreshOutcome> _refreshSignedOut(
     today: now,
     dueToday: const [],
     log: const CompletionLog.empty(),
+    // The gate the app last wrote for this build (signed out: locked only
+    // when the build can sell Plus). Older snapshots: not locked.
+    plusOffered: stored?.plusOffered ?? false,
     now: now,
   ).copyWith(quote: quote);
   if (stored == null || !stored.sameContentAs(next)) await _write(store, next);

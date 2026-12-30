@@ -242,6 +242,9 @@ class _AppendingStore implements WidgetStore {
   Future<void> refreshWidgets() => inner.refreshWidgets();
 
   @override
+  Future<void> refreshPomodoroWidget() => inner.refreshPomodoroWidget();
+
+  @override
   Future<void> refreshWorkSplitWidget() => inner.refreshWorkSplitWidget();
 
   @override

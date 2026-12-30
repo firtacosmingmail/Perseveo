@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static gallery preview of the Pomodoro widget for Android < 12
+     (previewImage): the 2×2 idle layout (title, "50 min", Start). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp" android:height="120dp"
+    android:viewportWidth="120" android:viewportHeight="120">
+    <path android:fillColor="@color/widget_background"
+        android:pathData="M20,0h80a20,20 0,0 1,20 20v80a20,20 0,0 1,-20 20h-80a20,20 0,0 1,-20 -20v-80a20,20 0,0 1,20 -20z"/>
+    <path android:fillColor="@color/widget_secondary_text" android:pathData="M35,22h50v8h-50z"/>
+    <path android:fillColor="@color/widget_on_surface" android:pathData="M25,40h70v22h-70z"/>
+    <path android:fillColor="@color/widget_primary"
+        android:pathData="M45,76h30a12,12 0,0 1,12 12v0a12,12 0,0 1,-12 12h-30a12,12 0,0 1,-12 -12v0a12,12 0,0 1,12 -12z"/>
+</vector>
