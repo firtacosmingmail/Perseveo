@@ -1,22 +1,13 @@
-import { FAQ } from "@/lib/landing";
+import { FAQ, PRICES } from "@/lib/landing";
 import { HOME_DESCRIPTION, PUBLISHER, SITE_NAME, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 import { STORES, storeUrls, type Stores } from "@/lib/stores";
-
-/** Perseveo's plans as schema.org Offers. Free first. */
-export const APP_OFFERS = [
-  { "@type": "Offer", name: "Free", price: 0, priceCurrency: "USD" },
-  ...(["USD", "EUR"] as const).flatMap((priceCurrency) => [
-    { "@type": "Offer", name: "Perseveo Plus, monthly", price: 2.99, priceCurrency },
-    { "@type": "Offer", name: "Perseveo Plus, yearly", price: 29.99, priceCurrency },
-  ]),
-];
 
 /**
  * Structured data for the home page: Organization (the publisher), WebSite,
  * MobileApplication (Google's SoftwareApplication rich result) and FAQPage.
- * No aggregateRating until real ratings exist. Offers: the free plan (0) and
- * Perseveo Plus monthly and yearly in USD and EUR (issue #61, Cosmin).
- * Other countries' prices are set by the stores, so they're not listed.
+ * No aggregateRating until real ratings exist. Offers: the Free plan (0) and
+ * Perseveo Plus monthly / yearly in USD and EUR (the base store prices;
+ * other countries get their own price in the store).
  */
 export function homeJsonLd(stores: Stores = STORES) {
   const org = `${SITE_URL}/#organization`;
@@ -54,7 +45,7 @@ export function homeJsonLd(stores: Stores = STORES) {
         applicationCategory: "BusinessApplication",
         inLanguage: "en",
         publisher: { "@id": org },
-        offers: APP_OFFERS,
+        offers: appOffers(),
         sameAs,
         downloadUrl: sameAs,
       },
@@ -69,6 +60,33 @@ export function homeJsonLd(stores: Stores = STORES) {
       },
     ],
   };
+}
+
+/** schema.org Offers for the app: Free, then Plus monthly and yearly in USD and EUR. */
+export function appOffers() {
+  const plus = (period: "monthly" | "yearly", currency: "usd" | "eur") => {
+    const price = Number(PRICES[period][currency]);
+    const priceCurrency = currency.toUpperCase();
+    return {
+      "@type": "Offer",
+      name: `Perseveo Plus (${period})`,
+      price,
+      priceCurrency,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price,
+        priceCurrency,
+        billingDuration: period === "monthly" ? "P1M" : "P1Y",
+      },
+    };
+  };
+  return [
+    { "@type": "Offer", name: "Free", price: 0, priceCurrency: "USD" },
+    plus("monthly", "usd"),
+    plus("monthly", "eur"),
+    plus("yearly", "usd"),
+    plus("yearly", "eur"),
+  ];
 }
 
 /**

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StoreBadges } from "@/components/StoreCta";
+import { PRICES } from "@/lib/landing";
 import { pageMetadata, SUPPORT_EMAIL } from "@/lib/site";
 
 const TITLE = "Support";
 const DESCRIPTION =
-  "Get help with Perseveo: how to contact us, signing in, reminders, exporting your plan and deleting your account.";
+  "Get help with Perseveo: contact us, signing in, reminders, Perseveo Plus and your subscription, exporting your plan and deleting your account.";
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,
@@ -37,7 +38,8 @@ export default function SupportPage() {
 
         <h2 id="get-the-app">Get the app</h2>
         <p>
-          Perseveo is free on iPhone, iPad and Android. Install it from your
+          Perseveo is on iPhone, iPad and Android, with a free plan and{" "}
+          <Link href="/#plans">Perseveo Plus</Link>. Install it from your
           phone&apos;s store:
         </p>
         <div className="support-stores" data-analytics-placement="support">
@@ -70,6 +72,78 @@ export default function SupportPage() {
           kind of reminder on or off in the app&apos;s Settings.
         </p>
 
+        <h3 id="plus">What does Perseveo Plus include?</h3>
+        <p>
+          The <strong>Free</strong> plan gives you one project and the whole
+          loop: guided setup, reminders, the focus timer, the week view and
+          habits, with a few small ads (never on the focus timer).{" "}
+          <strong>Perseveo Plus</strong> adds <strong>unlimited
+          projects</strong>, <strong>no ads</strong>, <strong>all home-screen
+          widgets</strong> and the new <strong>Pomodoro widget</strong>.
+        </p>
+        <p>
+          Plus is a subscription: from <strong>${PRICES.monthly.usd} / €
+          {PRICES.monthly.eur} a month</strong> or{" "}
+          <strong>${PRICES.yearly.usd} / €{PRICES.yearly.eur} a year</strong>.
+          Prices may vary by country or region; the store shows your price
+          before you subscribe. In the app, open{" "}
+          <strong>Settings → Perseveo Plus</strong>.
+        </p>
+
+        <h3 id="trial">How does the free trial work?</h3>
+        <p>
+          Both Plus plans, monthly and yearly, start with a{" "}
+          <strong>2-week free trial</strong> (if your App Store or Google Play
+          account hasn&apos;t had one before). You won&apos;t be charged
+          during the trial. Unless you cancel at least{" "}
+          <strong>24 hours before the trial ends</strong>, it turns into the
+          paid plan you chose and renews automatically. You can cancel any time
+          in the App Store or Google Play.
+        </p>
+
+        <h3 id="manage-subscription">How do I cancel or manage my subscription?</h3>
+        <p>
+          Subscriptions are billed and managed by the store you bought from,
+          so cancel or switch plans there:
+        </p>
+        <ul>
+          <li>
+            <strong>iPhone or iPad:</strong> Settings → your name →{" "}
+            <strong>Subscriptions</strong> → Perseveo.
+          </li>
+          <li>
+            <strong>Android:</strong> Play Store → profile picture →{" "}
+            <strong>Payments &amp; subscriptions → Subscriptions</strong> →
+            Perseveo.
+          </li>
+        </ul>
+        <p>
+          In the app, <strong>Settings → Perseveo Plus → Manage
+          subscription</strong> takes you to the same page. After you cancel,
+          Plus stays on until the end of the period you paid for. Refunds are
+          handled by Apple or Google under their refund policies.{" "}
+          <strong>Deleting your Perseveo account doesn&apos;t cancel the
+          subscription</strong>: cancel it in the store too.
+        </p>
+
+        <h3 id="restore">I have a new phone. How do I get Plus back?</h3>
+        <p>
+          Install Perseveo, sign in with the same Perseveo account, and use the
+          same Apple ID or Google account you subscribed with. Plus is linked
+          to your account, so it usually turns on by itself. If it doesn&apos;t,
+          open <strong>Settings → Perseveo Plus → Restore purchases</strong>.
+          You never pay twice.
+        </p>
+
+        <h3 id="plus-ends">What happens to my projects if Plus ends?</h3>
+        <p>
+          Nothing is deleted or hidden. All your projects stay, and you can
+          still open and edit them. On the Free plan you just can&apos;t add a
+          new project beyond one, ads come back, and the home-screen widgets
+          show a locked preview. Subscribe again any time and everything is
+          unlocked.
+        </p>
+
         <h3 id="export">How do I export my plan?</h3>
         <p>
           Open <strong>Profile → Settings → Your data → Export my plan</strong>.
@@ -93,7 +167,9 @@ export default function SupportPage() {
         </ul>
         <p>
           Either way, your account and all its data are permanently deleted
-          from our servers.
+          from our servers. If you have Perseveo Plus, also cancel the
+          subscription in the App Store or Google Play (see above); deleting
+          the account doesn&apos;t stop the store from billing you.
         </p>
 
         <h3 id="hide-my-email">I use Apple&apos;s “Hide My Email”</h3>
