@@ -296,7 +296,7 @@ describe("Terms page", () => {
     render(<TermsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeInTheDocument();
     expect(screen.getByText(`Perseveo · effective ${TERMS_EFFECTIVE_DATE}`)).toBeInTheDocument();
-    expect(TERMS_EFFECTIVE_DATE).toBe("26 December 2026");
+    expect(TERMS_EFFECTIVE_DATE).toBe("31 December 2026");
     expect(screen.getAllByText(/VV Software/).length).toBeGreaterThan(0);
   });
 

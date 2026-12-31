@@ -23,10 +23,10 @@ export const OG_IMAGE = {
 /**
  * EFFECTIVE DATE of the Terms of Service (/terms). It must be the day the
  * page goes live: update it at merge/deploy time if that is not this date.
- * 26 December 2026: the plans and subscriptions revision (section 6); its
+ * 31 December 2026: the plans and subscriptions revision (section 6); its
  * PR waits until the subscriptions are live, so set the deploy day on merge.
  */
-export const TERMS_EFFECTIVE_DATE = "26 December 2026";
+export const TERMS_EFFECTIVE_DATE = "31 December 2026";
 
 /**
  * Open Graph for one page. Next replaces (not merges) the layout's

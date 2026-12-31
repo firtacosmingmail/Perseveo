@@ -23,7 +23,7 @@ export default function PrivacyPage() {
       <main id="main" className="card doc">
         <div className="mascot" aria-hidden="true">🦉</div>
         <h1>Privacy policy</h1>
-        <p className="updated">Perseveo · effective 26 December 2026</p>
+        <p className="updated">Perseveo · effective 31 December 2026</p>
 
         <p>
           Perseveo (“the app”) helps you finish a goal: you plan it, book time
