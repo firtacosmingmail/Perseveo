@@ -16,6 +16,8 @@ import '../../features/notifications/reminder_check/ui/reminder_check_screen.dar
 import '../../features/onboarding/ui/onboarding_gate.dart';
 import '../../features/onboarding/ui/welcome_screen.dart';
 import '../../features/notifications/inbox/ui/notifications_screen.dart';
+import '../../features/plus/ui/paywall_screen.dart';
+import '../../features/pomodoro/pomodoro_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/projects/ui/project_details_screen.dart';
 import '../../features/projects/ui/projects_screen.dart';
@@ -188,6 +190,22 @@ GoRouter createRouter({
         builder: (_, state) => WelcomeScreen(
           fromNewProject: state.uri.queryParameters['from'] == 'new',
         ),
+      ),
+      // Perseveo Plus, full screen (docs/PLUS.md); deep link perseveo://plus.
+      GoRoute(
+        path: AppRoutes.plus,
+        builder: (_, state) => PaywallScreen(
+          source: paywallSourceFor(
+            state.uri.queryParameters[AppRoutes.plusFromParam],
+          ),
+          lockedWidget: state.uri.queryParameters[AppRoutes.plusWidgetParam],
+        ),
+      ),
+      // The Pomodoro widget's timer, full screen (docs/WIDGETS.md "Pomodoro
+      // widget"); deep link perseveo://pomodoro. Reads the shared state.
+      GoRoute(
+        path: AppRoutes.pomodoro,
+        builder: (_, _) => const PomodoroScreen(),
       ),
       // The focus timer, full screen above the tabs (docs/FOCUS.md). Behind
       // FeatureFlags.focusTimer: the screen shows a placeholder when off.

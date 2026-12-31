@@ -90,6 +90,19 @@ One goal, one block at a time. 🌱
 > Check the recurrence list against README *Recurrence types* and the ad
 > placements against README *Where ads appear* before publishing.
 
+## With Perseveo Plus (use once the subscriptions are live)
+
+Perseveo Plus (docs/PLUS.md) ships behind `FF_PAYWALL`. **Until the
+subscriptions are live in the store and the flag is on, keep the text
+above.** Then replace the last "Perseveo is free…" paragraph of the full
+description with:
+
+```
+Perseveo is free to use for one project, with a few small, clearly labelled banner ads on a few screens, never while a focus session runs. Perseveo Plus adds unlimited projects, no ads, every home-screen widget and the Pomodoro widget: monthly or yearly, with a 2-week free trial. Prices are shown in the app and may vary by country. Plus renews automatically unless cancelled at least 24 hours before the end of the period; manage or cancel any time in your store account.
+```
+
+Also: Play Console → *Monetize → Products → Subscriptions* must list the two subscriptions (docs/PLUS.md checklist), and the store listing's "Contains in-app purchases" label appears on its own once they are active. Don't put prices in the listing text: Play shows the local price.
+
 ## Privacy paragraph
 
 The "🔒 PRIVACY" block of the full description above (issue #60) answers

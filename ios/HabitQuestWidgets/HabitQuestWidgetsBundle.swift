@@ -32,10 +32,12 @@ struct HabitQuestWidgetsBundle: WidgetBundle {
     DailyQuoteWidget()
     WorkSplitWidget()
     FocusWidget()
+    // Plus; interactive Start / Stop buttons and the Edit menu need iOS 17.
+    PomodoroWidget()
   }
 }
 
-/// iOS 15 and 16.
+/// iOS 15 and 16 (no Pomodoro widget: its buttons need iOS 17).
 struct HabitQuestWidgetsLegacyBundle: WidgetBundle {
   var body: some Widget {
     TodayHabitsWidget()

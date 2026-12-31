@@ -298,7 +298,16 @@ jobs:
           ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
         # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
         # secret gives an empty value, which means no analytics (no-op).
-        run: flutter build appbundle --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+        # REVENUECAT_ANDROID_KEY: Perseveo Plus purchases (docs/PLUS.md). A
+        # missing secret means no purchases (everyone on the free plan,
+        # without the project limit). The paywall itself (the limit and the
+        # Plus offers) is a REMOTE flag (#84, README "Feature flags"): never
+        # pass FF_PAYWALL / FF_REWARDED_ADS here, an explicit define would
+        # override the server and defeat its off switch.
+        run: >-
+          flutter build appbundle --release $DART_DEFINES
+          --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+          --dart-define=REVENUECAT_ANDROID_KEY=${{ secrets.REVENUECAT_ANDROID_KEY }}
 
       - name: Check the bundle is not debug-signed
         run: |
@@ -467,7 +476,13 @@ jobs:
       - name: Build IPA
         # POSTHOG_API_KEY: product analytics (docs/ANALYTICS.md). A missing
         # secret gives an empty value, which means no analytics (no-op).
-        run: flutter build ipa --release $DART_DEFINES --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }} --export-options-plist=ios/ExportOptions.plist
+        # REVENUECAT_IOS_KEY: as in the Android build. The paywall is a
+        # remote flag (README "Feature flags"): no FF_PAYWALL define.
+        run: >-
+          flutter build ipa --release $DART_DEFINES
+          --dart-define=POSTHOG_API_KEY=${{ secrets.POSTHOG_API_KEY }}
+          --dart-define=REVENUECAT_IOS_KEY=${{ secrets.REVENUECAT_IOS_KEY }}
+          --export-options-plist=ios/ExportOptions.plist
 
       - name: Upload to TestFlight
         env:

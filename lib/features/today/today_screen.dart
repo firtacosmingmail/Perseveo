@@ -21,6 +21,7 @@ import '../habits/widgets/schedule_summary.dart';
 import '../notifications/inbox/ui/notifications_screen.dart'
     show NotificationBell;
 import '../notifications/reminder_check/ui/reminder_warning_card.dart';
+import '../plus/week_three_offer.dart';
 import '../projects/models/projects_data.dart';
 import '../projects/models/session.dart';
 import '../projects/projects_providers.dart';
@@ -88,7 +89,10 @@ class TodayScreen extends ConsumerWidget {
         data: projects.requireValue,
       );
     }
-    return Scaffold(body: SafeArea(bottom: false, child: body));
+    return Scaffold(
+      // The one-time Plus offer after three weeks of kept blocks.
+      body: WeekThreeOfferHost(child: SafeArea(bottom: false, child: body)),
+    );
   }
 }
 

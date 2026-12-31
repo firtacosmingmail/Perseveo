@@ -56,7 +56,11 @@ class TodayHabitsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
-            TodayHabitsContent(WidgetSnapshot.read(prefs))
+            if (PlusGate.isLocked(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))) {
+                LockedWidget(PlusGate.KIND_TODAY_HABITS) { TodayHabitsContent(SAMPLE) }
+            } else {
+                TodayHabitsContent(WidgetSnapshot.read(prefs))
+            }
         }
     }
 

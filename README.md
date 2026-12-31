@@ -470,10 +470,12 @@ key bypasses all of that and must **never** be put in the app, in
 Features merge into main behind compile-time flags in
 [`lib/core/config/feature_flags.dart`](lib/core/config/feature_flags.dart),
 one per implementation-plan phase. The **Release A** flags are **on by
-default** (release and debug alike, `FeatureFlags.releaseA`); `paywall`,
-`ai` and `rewardedAds` stay **off** unless turned on, so half-built work never reaches
-users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
-`0`, `no` or `off` turns a Release A flag off):
+default** (release and debug alike, `FeatureFlags.releaseA`); `ai` stays
+**off** unless turned on, so half-built work never reaches users.
+`paywall` and `rewardedAds` are **remote** flags (see *Remote flags* below):
+off until the server turns them on, without a new build. Set a flag with
+`--dart-define` (`true`, `1`, `yes` or `on`; `false`, `0`, `no` or `off`
+turns a flag off):
 
 | Define | Flag | Default | Feature |
 |---|---|---|---|
@@ -481,9 +483,9 @@ users. Set a flag with `--dart-define` (`true`, `1`, `yes` or `on`; `false`,
 | `FF_MISSED_BLOCK` | `missedBlock` | on | The missed-block path ("Plans change" sheet) |
 | `FF_ONBOARDING` | `onboarding` | on | The guided setup (`/welcome`) |
 | `FF_GOAL_HABITS` | `goalHabits` | on | Habits linked to goals (docs/PROJECTS.md "Habits for a goal"; with it on, the app runs the one-off consistent actions → habits migration at start) |
-| `FF_PAYWALL` | `paywall` | off | Paywall and paid plans (not built; nothing reads it yet) |
+| `FF_PAYWALL` | `paywall` | **remote** (off) | Perseveo Plus ([docs/PLUS.md](docs/PLUS.md)): the free plan's one-project limit and the Plus entry points. Only applies in builds with a RevenueCat key. Controlled by the server; the define only overrides it locally (the release CI never sets it) |
 | `FF_AI` | `ai` | off | AI breakdown and review (not built; nothing reads it yet) |
-| `FF_REWARDED_ADS` | `rewardedAds` | off | Opt-in rewarded ads that unlock a Plus feature for a day (see *Advertising* > *Rewarded ads and day passes*; no button uses it yet) |
+| `FF_REWARDED_ADS` | `rewardedAds` | **remote** (off) | Opt-in rewarded ads that unlock a Plus feature for a day (see *Advertising* > *Rewarded ads and day passes*; no button uses it yet) |
 | `FF_ALL` | all of the above | off | Every flag on (an explicit `FF_X=false` still wins) |
 
 ```sh
@@ -496,8 +498,37 @@ flutter run --dart-define-from-file=env/local.json
 
 Code reads them through `featureFlagsProvider` (override it in tests, e.g.
 `featureFlagsProvider.overrideWithValue(FeatureFlags.all)`), or
-`FeatureFlags.current` where there is no `ref`. Never turn `FF_PAYWALL` or
-`FF_AI` on in a release build until the feature is finished.
+`FeatureFlags.current` where there is no `ref` (compile-time values only,
+never the remote ones). Never turn `FF_AI` on in a release build until the
+feature is finished.
+
+#### Remote flags (`paywall`, `rewardedAds`)
+
+These two are switched from the Supabase database, without a release
+(#84), through the `feature-flags` Edge Function
+([supabase/API.md](supabase/API.md) "Feature flags"). The other flags
+(`focusTimer`, `missedBlock`, `onboarding`, `goalHabits`, `ai`) stay
+compile-time: the server never changes them (`goalHabits` runs a one-off
+migration at start). Web never fetches them (it can't sell Plus).
+
+**Which value wins**, highest first:
+
+1. An explicit `--dart-define` (`FF_PAYWALL`, `FF_REWARDED_ADS`, or
+   `FF_ALL=true`), true **or** false. For local runs and tests only; the
+   release CI never passes them (a define would defeat the server's off
+   switch).
+2. The last successful server answer for this account on this device
+   (hive box `feature_flags_cache`; another account never sees it).
+3. Off.
+
+**How the server decides** (per flag, for the caller's platform row):
+`the caller is a tester for that flag OR (enabled AND build >= min_build)`.
+No row, an unknown platform or a missing build is off.
+
+The app reads the cached value on the first frame (never waiting for the
+network), then fetches at start, on every sign-in / sign-out / account
+change, and on resume (at most every 5 minutes). Failures keep the cached
+value silently. A new value applies live, with no restart.
 
 **Session storage**: the session (access + refresh token) is kept with
 `flutter_secure_storage`: Keychain on iOS, Keystore-backed encrypted
@@ -507,6 +538,117 @@ refreshed about 60 s before it expires, and once on any `401` response.
 Logging out (Profile) clears the stored session; the habits stored on the
 device are kept (see [Sync](#sync) for what happens when another account
 signs in).
+
+##### How to change a flag
+
+**Where.** In the Supabase dashboard of project `fwikodmrfoorbstmkedx`
+(<https://supabase.com/dashboard/project/fwikodmrfoorbstmkedx>):
+
+- **Table Editor** → table `feature_flags`: one row per flag and platform
+  (`paywall` and `rewardedAds`, each for `ios` and `android`, so 4 rows).
+  Click a cell to edit it, then save.
+- **Table Editor** → table `feature_flag_testers`: the accounts that always
+  get a flag.
+- Or **SQL editor**, with the SQL below (or the rest of
+  [docs/FEATURE_FLAGS_RUNBOOK.md](docs/FEATURE_FLAGS_RUNBOOK.md)).
+
+Nothing needs a deploy or a new build.
+
+**`feature_flags` columns**
+
+| Column | What it does |
+|---|---|
+| `key` | The flag's name: `paywall` or `rewardedAds` |
+| `platform` | `ios` or `android` |
+| `enabled` | `true` turns the flag on for that platform (from `min_build` up) |
+| `min_build` | Lowest app build number that gets the flag (`CFBundleVersion` / `versionCode`, the `+N` of the version). `0` means every build |
+| `description` | Free text: why the flag exists and what it gates. Shown only in the dashboard, never sent to the app |
+| `updated_at` | Set automatically on every change |
+
+**`feature_flag_testers` columns**
+
+| Column | What it does |
+|---|---|
+| `flag_key` | The flag the tester always gets (`paywall` or `rewardedAds`) |
+| `user_id` | The tester's account id. Look it up by email in `auth.users` (the SQL below does it for you) |
+| `created_at` | When the tester was added (set automatically) |
+
+`feature_flag_testers` has no reason or description column. A tester gets
+the flag on every platform and build, even while it is disabled.
+
+**Common changes** (SQL editor; from the runbook). Replace `ios` with
+`android` for the other platform, `123` with the build number and
+`you@example.com` with the real email, typed only into the SQL editor.
+
+Turn `paywall` on for iOS from build 123 up (use `min_build = 0` for every
+build):
+
+```sql
+update public.feature_flags
+set enabled = true, min_build = 123
+where key = 'paywall' and platform = 'ios';
+```
+
+Turn `paywall` off for iOS:
+
+```sql
+update public.feature_flags
+set enabled = false
+where key = 'paywall' and platform = 'ios';
+```
+
+Add yourself as a `paywall` tester by email (the account must exist; one
+returned row means it worked, none means no such account or already a
+tester):
+
+```sql
+insert into public.feature_flag_testers (flag_key, user_id)
+select 'paywall', id
+from auth.users
+where lower(email) = lower('you@example.com')
+on conflict (flag_key, user_id) do nothing
+returning flag_key, user_id;
+```
+
+Check the current state:
+
+```sql
+select key, platform, enabled, min_build, updated_at
+from public.feature_flags
+order by key, platform;
+
+select t.flag_key, u.email, t.created_at
+from public.feature_flag_testers t
+join auth.users u on u.id = t.user_id
+order by t.flag_key, u.email;
+```
+
+Removing a tester, turning off both platforms at once, changing only
+`min_build`, checking what an app gets with `curl` and adding a new flag
+are in the [runbook](docs/FEATURE_FLAGS_RUNBOOK.md).
+
+**Descriptions.** Give a flag (or a new one) its reason by editing the
+`description` cell in the Table Editor, or with SQL (set it on both
+platform rows):
+
+```sql
+update public.feature_flags
+set description = 'Why this flag exists and what it gates'
+where key = 'paywall';
+```
+
+**When it takes effect**
+
+- Open apps pick the change up on their next start, or on resume (at most
+  every 5 minutes).
+- A tester keeps seeing the flag until removed from
+  `feature_flag_testers`, whatever `enabled` says.
+- Turning `paywall` off never removes Plus from a subscriber.
+- `AppEnv.dev` and `AppEnv.prod` use the **same** Supabase project, so a
+  change also affects local debug runs; override it locally with the
+  defines (e.g. `--dart-define=FF_PAYWALL=false`).
+
+Never commit tester ids or emails (the repository is public).
 
 ### Notifications per platform
 
@@ -838,10 +980,10 @@ and unit IDs in `lib/core/config/env.dart`, `ios/Runner/Info.plist` and
 **Who sees ads:** ads show only when `adsVisibleProvider` is true, that is
 when the account's `Entitlements.showAds` is true (free plan) **and** the
 build allows ads (`ADS_ENABLED` is not off). `AdSlot` renders nothing and
-`AdsBootstrap` skips consent/ATT otherwise. Today every account is on the
-free plan (`entitlementsProvider` in `lib/features/entitlements/`), so
-everyone sees ads exactly as before; paid plans (later, behind
-`FF_PAYWALL`) will hide them.
+`AdsBootstrap` skips consent/ATT otherwise. Perseveo Plus subscribers
+(RevenueCat entitlement `plus`, trial included; `entitlementsProvider` in
+`lib/features/entitlements/`, [docs/PLUS.md](docs/PLUS.md)) see no ads;
+everyone else sees them as before.
 
 `lib/features/ads/`: `AdService` (interface), `NoopAdService` (web, tests,
 `ADS_ENABLED=false`, desktop), `GoogleAdService` (consent + banners,
@@ -875,6 +1017,19 @@ No button uses it yet: there is no Plus-only feature (the forecast #66 and
 the printable week #68 come later). Such a feature checks
 `plan != Plan.free || ref.read(dayPassStoreProvider).isUnlocked(key)` and,
 when locked and `rewardedDayPassProvider.available`, may offer the ad.
+
+## Perseveo Plus (subscriptions)
+
+Free = one active project, with ads. Plus = unlimited projects, no ads,
+every home-screen widget and the Pomodoro widget; monthly or yearly
+auto-renewable subscriptions with a 2-week free trial, through RevenueCat
+(`purchases_flutter`). Behind the **remote** `paywall` flag (off until the
+server turns it on; see *Feature flags* > *Remote flags*) and only active
+in builds with `--dart-define=REVENUECAT_IOS_KEY` /
+`REVENUECAT_ANDROID_KEY`. The paywall is `/plus` (deep link
+`perseveo://plus`). Existing users who already have several projects keep
+them all. Plans, rules, code map and Cosmin's store / RevenueCat setup
+checklist: [docs/PLUS.md](docs/PLUS.md).
 
 ## Product analytics (PostHog)
 
@@ -1180,11 +1335,17 @@ widget snapshot's `quote` field (kept for format compatibility).
 
 ## Home-screen widgets
 
-Three widgets on iOS and Android: **Today's habits** (what the Today tab
+Four widgets on iOS and Android: **Today's habits** (what the Today tab
 lists: today's habits of the active goals plus the unlinked ones, with
 check-off), **Work split** (the week's blocks) and **Focus** (the running
 focus session's countdown, frozen while paused, or the next block; tap
-opens `/focus`). The **Daily quote** widget is retired: a placed one shows
+opens `/focus`), and the Plus **Pomodoro** widget (Start a 25 / 50 / 90 /
+custom-minute countdown right on the home screen, default 50; Stop / Reset;
+"Pomodoro done" notification; iOS 17+; tap opens `/pomodoro`). **Plus
+gate:** every widget shows a locked preview ("Unlock with Plus", opens
+`perseveo://plus`) only when the build can sell Plus (the `paywall` flag on and
+purchases available; it follows a remote change live) **and** the account is not on Plus; otherwise they
+render normally (docs/WIDGETS.md "Plus gate"). The **Daily quote** widget is retired: a placed one shows
 "This widget is retired" and opens the app; Android hides it from the
 picker, iOS lists it as "Daily quote (retired)". Release A summary:
 [docs/WIDGETS.md › Release A](docs/WIDGETS.md#release-a-implementation-plan-phase-4).
@@ -2161,6 +2322,8 @@ Never commit any of these files.
 | `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → *Users and Access* → *Integrations* → *App Store Connect API* → *Team Keys* → generate a key with the **App Manager** (or Admin) role. Copy its Key ID |
 | `ASC_ISSUER_ID` | The Issuer ID (a UUID) shown at the top of that page | Copy it from the page |
 | `ASC_PRIVATE_KEY_P8_BASE64` | The downloaded `AuthKey_<KEYID>.p8`, base64. Apple lets you download it **only once** | `base64 -i AuthKey_ABC123DEFG.p8 \| gh secret set ASC_PRIVATE_KEY_P8_BASE64` |
+| `REVENUECAT_IOS_KEY` | *Optional.* RevenueCat's **public** Apple API key (`appl_…`), passed to the iOS build as `--dart-define=REVENUECAT_IOS_KEY=…` ([docs/PLUS.md](docs/PLUS.md)) | RevenueCat → Project settings → API keys. `gh secret set REVENUECAT_IOS_KEY`. Not set: the build succeeds with no purchases (free plan, no project limit) |
+| `REVENUECAT_ANDROID_KEY` | *Optional.* RevenueCat's **public** Google API key (`goog_…`), passed to the Android build as `--dart-define=REVENUECAT_ANDROID_KEY=…` | Same page. `gh secret set REVENUECAT_ANDROID_KEY`. Not set: no purchases |
 | `POSTHOG_API_KEY` | *Optional.* The PostHog project API key (`phc_…`, EU project), passed to both release builds as `--dart-define=POSTHOG_API_KEY=…` ([Product analytics](#product-analytics-posthog)) | PostHog → Project settings → Project API key. `gh secret set POSTHOG_API_KEY`. If it is not set the builds still succeed, with analytics off (no-op) |
 
 The workflow reads each profile's name and UUID itself, and fails with a
@@ -2187,6 +2350,7 @@ set NAME --body VALUE`). None is set today, so the defaults apply:
 |---|---|---|
 | `PLAY_TRACK` | `beta` | Play track to upload to: `beta` (open testing), `alpha` (closed testing), `internal`, or `production`. New *personal* Play accounts get open testing and production only after the 14-day / 12-tester closed test; until then set `alpha`. `production` also needs the *Release to production* permission for the service account. |
 | `PLAY_RELEASE_STATUS` | `completed` | Set it to `draft` while the app is still a draft in Play Console (Play rejects `completed` releases for draft apps), or to review every release in Play Console before rolling it out. `completed` rolls out to the track's testers at once. |
+| ~~`FF_PAYWALL`~~ | (removed) | No longer read by the workflow: the paywall is a remote flag (*Feature flags* > *Remote flags*). Leave it unset; it can be deleted (`gh variable delete FF_PAYWALL`). |
 | `BUILD_NUMBER_OFFSET` | `100` | Added to the run number to get the build number (see *Build numbers*). Raise it if a build was uploaded by hand with a higher number, or if the run fails with "Build numbers must only go up". Never lower it. |
 
 ### One-time setup before the first release
@@ -2341,6 +2505,7 @@ supabase db push                                    # applies supabase/migration
 |---|---|---|
 | `auth-register`, `auth-login`, `auth-refresh`, `auth-oauth` | off | called without a user token |
 | `auth-logout`, `habits`, `check-ins`, `game-state`, `projects`, `goals`, `time-blocks`, `plan-tasks`, `consistent-actions`, `session-marks`, `plan-prompts`, `profile`, `auth-change-password`, `account-delete` | off | the function validates the bearer token itself (`supabase.auth.getUser`) so a bad token gets the contract's `401 {"error":{"code":"unauthorized"}}` body instead of the gateway's own format; data is still only reachable with the user's JWT through RLS |
+| `feature-flags` | off | works signed in (tester check) and signed out (no `Authorization` header), like `quotes`; a present but invalid token gets the contract's `401`. Reads its two tables with the service role, server side only |
 
 ```sh
 supabase functions deploy auth-register --no-verify-jwt
@@ -2353,8 +2518,36 @@ supabase functions deploy check-ins     --no-verify-jwt
 supabase functions deploy game-state    --no-verify-jwt
 supabase functions deploy profile auth-change-password account-delete --no-verify-jwt
 supabase functions deploy projects goals time-blocks plan-tasks consistent-actions session-marks plan-prompts --no-verify-jwt
+supabase functions deploy feature-flags --no-verify-jwt
 # or all at once (uses config.toml): supabase functions deploy
 ```
+
+**Deploy status (remote feature flags, #84): deployed: yes, live since
+2026-12-30** on `fwikodmrfoorbstmkedx`, with Cosmin's approval, before the
+1.0.5 release (older apps never call it). Applied:
+
+- Migration `20261230120000_feature_flags.sql` (additive: the
+  `feature_flags` and `feature_flag_testers` tables, RLS on with no
+  policies, service role only, four seed rows all disabled).
+- Functions: the new `feature-flags` (v1), and `account-delete` (v9; its
+  `USER_TABLES` now also empties `feature_flag_testers`).
+
+Commands used:
+
+```bash
+supabase db push --project-ref fwikodmrfoorbstmkedx --dry-run --skip-vault   # listed ONLY 20261230120000_feature_flags
+supabase db push --project-ref fwikodmrfoorbstmkedx --skip-vault
+supabase migration list --project-ref fwikodmrfoorbstmkedx                   # all 17 local migrations are on the remote
+supabase functions deploy feature-flags account-delete --project-ref fwikodmrfoorbstmkedx --no-verify-jwt
+supabase functions list --project-ref fwikodmrfoorbstmkedx
+```
+
+Checked after the deploy: both functions are ACTIVE with `verify_jwt` false.
+`GET feature-flags?platform=ios&build=1` with only the anon `apikey` answers
+`200` `{"flags":{"paywall":false,"rewardedAds":false}}` (booleans only); with
+`Authorization: Bearer invalid` `401`; a `POST` `405`; `habits` and
+`check-ins` answer `401` without a token. No testers were added and no flag
+was enabled (that is the runbook's step, for Cosmin).
 
 **Deploy status (bad-day kit sync: plan prompts, and project colours):
 deployed: yes, live since 2026-12-25** on `fwikodmrfoorbstmkedx`, deployed

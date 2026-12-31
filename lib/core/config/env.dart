@@ -278,6 +278,29 @@ const posthogApiKey = String.fromEnvironment('POSTHOG_API_KEY');
 /// PostHog ingestion host: the EU cloud (data stays in the EU).
 const posthogHost = 'https://eu.i.posthog.com';
 
+// ---------------------------------------------------------------------------
+// Perseveo Plus subscriptions (RevenueCat). See docs/PLUS.md.
+//
+// The public SDK keys are NOT committed: they come from --dart-defines at
+// build time (the release CI passes the REVENUECAT_IOS_KEY and
+// REVENUECAT_ANDROID_KEY secrets):
+//
+//   flutter run --dart-define=REVENUECAT_ANDROID_KEY=goog_...
+//
+// Without the key for the running platform (tests, local runs, a CI secret
+// not created yet) the app uses a no-op purchases service: everyone is on
+// the free plan and the Plus screen says purchases are not available in
+// this build. The keys are public app keys (they ship in the app), but keep
+// them out of the repo anyway.
+// ---------------------------------------------------------------------------
+
+/// RevenueCat public Apple API key (`appl_...`); empty = no purchases on iOS.
+const revenueCatIosKey = String.fromEnvironment('REVENUECAT_IOS_KEY');
+
+/// RevenueCat public Google API key (`goog_...`); empty = no purchases on
+/// Android.
+const revenueCatAndroidKey = String.fromEnvironment('REVENUECAT_ANDROID_KEY');
+
 /// Picks the environment: an explicit `ENV=dev|prod` define wins (case
 /// insensitive); otherwise prod in release builds and dev in debug/profile.
 AppEnv selectAppEnv({required String envDefine, required bool isRelease}) {

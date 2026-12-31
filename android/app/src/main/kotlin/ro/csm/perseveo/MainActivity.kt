@@ -11,6 +11,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import ro.csm.perseveo.focus.FocusDnd
+import ro.csm.perseveo.widgets.PomodoroAlarm
 
 /**
  * Home-screen widget links (`perseveo://open`, `perseveo://quotes`,
@@ -37,6 +38,20 @@ import ro.csm.perseveo.focus.FocusDnd
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // The in-app Pomodoro view's Stop (lib/features/pomodoro/pomodoro_service.dart):
+        // the app clears the shared state itself; here the "done" alarm and
+        // notification are cancelled.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, POMODORO_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "cancel" -> {
+                        PomodoroAlarm.cancel(applicationContext)
+                        PomodoroAlarm.cancelNotification(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FOCUS_DND_CHANNEL)
             .setMethodCallHandler { call, result ->
                 val dnd = FocusDnd(applicationContext)
@@ -149,6 +164,7 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val FOCUS_DND_CHANNEL = "ro.csm.perseveo/focus_dnd"
         const val REMINDER_SETTINGS_CHANNEL = "ro.csm.perseveo/reminder_settings"
-        val WIDGET_HOSTS = setOf("open", "quotes", "widget", "calendar", "projects", "focus")
+        val WIDGET_HOSTS = setOf("open", "quotes", "widget", "calendar", "projects", "focus", "plus", "pomodoro")
+        const val POMODORO_CHANNEL = "ro.csm.perseveo/pomodoro"
     }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pomodoro widget (Plus; Jetpack Glance + a RemoteViews Chronometer,
+     widgets/PomodoroWidget.kt). 2×2 by default (110×110dp before Android 12),
+     resizable down to a compact 4×1 row (minResizeHeight 40dp) and up. The
+     length is chosen in PomodoroConfigActivity when placed, and again with
+     the launcher's "Reconfigure" on Android 12+ (widgetFeatures). No update
+     period: Start / Stop / Reset, the end alarm and the app redraw it. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_pomodoro_description"
+    android:initialLayout="@layout/glance_default_loading_layout"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:maxResizeWidth="530dp"
+    android:maxResizeHeight="300dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:configure="ro.csm.perseveo.widgets.PomodoroConfigActivity"
+    android:widgetFeatures="reconfigurable"
+    android:previewImage="@drawable/widget_pomodoro_preview_image"
+    android:previewLayout="@layout/widget_pomodoro_preview"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

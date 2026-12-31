@@ -321,6 +321,23 @@ silenced session, and to take Perseveo out of the Scheduled Summary. On
 Android the same guide links the Do Not Disturb settings; the focus channel
 already bypasses the app's own Do Not Disturb.
 
+## Pomodoro widget (2026-12-26)
+
+The Plus **Pomodoro widget** (docs/WIDGETS.md "Pomodoro widget") is a
+separate, simpler timer, **not** a focus session:
+
+| | Focus timer (`/focus`) | Pomodoro widget (`/pomodoro`) |
+|---|---|---|
+| Started from | A time-block session (Today, a reminder's Start focus, the Focus widget) | The widget's Start button, on the home screen |
+| Needs a time block / the app | Yes / yes | No / no |
+| Stored as | `FocusSession` in Hive, synced | Two timestamps in the shared widget storage (`hq_pomodoro_v1`), never synced |
+| Work / break phases, pause | Yes | No: one countdown, Stop / Reset |
+| Attended mark, XP, `focus_*` analytics | Yes (the attended rule above) | **Never**: it creates no session and never counts as attended; `pomodoro_widget_*` analytics only |
+| End notification | The app's "Block done" | Native: Android alarm, iOS `UNNotification` from the intent ("Pomodoro done") |
+
+Both can run at the same time; neither knows about the other. The in-app
+`/pomodoro` view only reads the shared state and offers Stop.
+
 ## Routes
 
 | Route | Screen |

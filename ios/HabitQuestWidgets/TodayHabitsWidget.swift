@@ -12,7 +12,7 @@ struct TodayHabitsWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WidgetConstants.todayHabitsKind, provider: SnapshotProvider()) {
       entry in
-      TodayHabitsView(content: entry.content)
+      TodayHabitsView.gated(entry.content)
     }
     .configurationDisplayName("Today's habits")
     .description("Check off today's habits right from your Home Screen.")
@@ -23,6 +23,16 @@ struct TodayHabitsWidget: Widget {
 struct TodayHabitsView: View {
   @Environment(\.widgetFamily) private var family
   let content: WidgetContent
+  /// Set when the Plus gate locks the widget (docs/WIDGETS.md "Plus gate").
+  var lockedKind: String? = nil
+
+  /// The view for [content], or the locked preview (sample data) when the
+  /// app's snapshot says `widgetsLocked`.
+  static func gated(_ content: WidgetContent) -> TodayHabitsView {
+    PlusGate.isLocked()
+      ? TodayHabitsView(content: .sample, lockedKind: PlusGate.kindTodayHabits)
+      : TodayHabitsView(content: content)
+  }
 
   var body: some View {
     Group {
@@ -35,7 +45,7 @@ struct TodayHabitsView: View {
         habitList
       }
     }
-    .widgetURL(WidgetConstants.openURL)
+    .plusGate(lockedKind: lockedKind, url: WidgetConstants.openURL)
     .widgetBackground(WidgetPalette.background)
   }
 

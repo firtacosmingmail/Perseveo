@@ -273,7 +273,7 @@ struct FocusProvider: TimelineProvider {
 struct FocusWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: FocusWidgetConstants.kind, provider: FocusProvider()) { entry in
-      FocusWidgetView(entry: entry)
+      FocusWidgetView.gated(entry)
     }
     .configurationDisplayName("Focus")
     .description("Your focus timer, or the next time block.")
@@ -329,6 +329,16 @@ private func frozen(_ seconds: Int) -> String {
 struct FocusWidgetView: View {
   @Environment(\.widgetFamily) private var family
   let entry: FocusEntry
+  /// Set when the Plus gate locks the widget (docs/WIDGETS.md "Plus gate").
+  var lockedKind: String? = nil
+
+  /// The view for [entry], or the locked preview (a sample session).
+  static func gated(_ entry: FocusEntry) -> FocusWidgetView {
+    PlusGate.isLocked()
+      ? FocusWidgetView(
+        entry: FocusEntry(date: entry.date, content: .sample), lockedKind: PlusGate.kindFocus)
+      : FocusWidgetView(entry: entry)
+  }
 
   private var small: Bool { family == .systemSmall }
 
@@ -346,11 +356,11 @@ struct FocusWidgetView: View {
   var body: some View {
     if isAccessory {
       lockScreen
-        .widgetURL(url)
+        .plusGate(lockedKind: lockedKind, url: url)
         .workSplitAccessoryBackground()
     } else {
       content
-        .widgetURL(url)
+        .plusGate(lockedKind: lockedKind, url: url)
         .widgetBackground(
           LinearGradient(
             colors: [accent.opacity(0.18), WidgetPalette.background],

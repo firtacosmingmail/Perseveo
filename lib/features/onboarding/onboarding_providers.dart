@@ -103,7 +103,10 @@ enum OnboardingGateState {
 ///   at all) the app is shown; the wizard can still open after a later
 ///   first sync. Never the wizard before the server has answered.
 final onboardingGateProvider = Provider<OnboardingGateState>((ref) {
-  if (!ref.watch(featureFlagsProvider).onboarding) return OnboardingGateState.app;
+  final onboarding = ref.watch(
+    featureFlagsProvider.select((f) => f.onboarding),
+  );
+  if (!onboarding) return OnboardingGateState.app;
   final auth = ref.watch(authControllerProvider);
   if (auth is! SignedIn) return OnboardingGateState.app;
   if (ref.watch(onboardingDismissedProvider)) return OnboardingGateState.app;

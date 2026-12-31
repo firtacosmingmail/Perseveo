@@ -71,7 +71,7 @@ struct WorkSplitWidget: Widget {
       kind: WorkSplitConstants.kind, intent: WorkSplitConfigurationIntent.self,
       provider: WorkSplitIntentProvider()
     ) { entry in
-      WorkSplitView(entry: entry)
+      WorkSplitView.gated(entry)
     }
     .configurationDisplayName("Work split")
     .description("Your project time blocks and deadlines: today, this week or this month.")
@@ -108,7 +108,7 @@ struct WorkSplitStaticWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: WorkSplitConstants.kind, provider: WorkSplitStaticProvider()) {
       entry in
-      WorkSplitView(entry: entry)
+      WorkSplitView.gated(entry)
     }
     .configurationDisplayName("Work split")
     .description("Your project time blocks and deadlines for today (this month when large).")
@@ -129,6 +129,18 @@ struct WorkSplitStaticWidget: Widget {
 struct WorkSplitView: View {
   @Environment(\.widgetFamily) private var family
   let entry: WorkSplitEntry
+  /// Set when the Plus gate locks the widget (docs/WIDGETS.md "Plus gate").
+  var lockedKind: String? = nil
+
+  /// The view for [entry], or the locked preview (sample data).
+  static func gated(_ entry: WorkSplitEntry) -> WorkSplitView {
+    PlusGate.isLocked()
+      ? WorkSplitView(
+        entry: WorkSplitEntry(
+          date: entry.date, display: entry.display, content: .sample(at: entry.date)),
+        lockedKind: PlusGate.kindWorkSplit)
+      : WorkSplitView(entry: entry)
+  }
 
   private var display: WorkSplitDisplay { entry.display.effective(for: family) }
   private var content: WorkSplitContent { entry.content }
@@ -137,7 +149,9 @@ struct WorkSplitView: View {
     let status = content.status(for: display)
     if isAccessory {
       WorkSplitLockScreenView(content: content, status: status)
-        .widgetURL(status == .ok ? WorkSplitConstants.dayURL(content.todayKey) : WidgetConstants.openURL)
+        .plusGate(
+          lockedKind: lockedKind,
+          url: status == .ok ? WorkSplitConstants.dayURL(content.todayKey) : WidgetConstants.openURL)
         .workSplitAccessoryBackground()
     } else {
       Group {
@@ -154,7 +168,9 @@ struct WorkSplitView: View {
           }
         }
       }
-      .widgetURL(status == .ok ? WorkSplitConstants.dayURL(content.todayKey) : WidgetConstants.openURL)
+      .plusGate(
+        lockedKind: lockedKind,
+        url: status == .ok ? WorkSplitConstants.dayURL(content.todayKey) : WidgetConstants.openURL)
       .widgetBackground(WorkSplitPalette.background)
     }
   }

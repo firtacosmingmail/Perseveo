@@ -267,6 +267,14 @@ List<WidgetCountdown> buildWidgetCountdowns(
   ];
 }
 
+/// The Plus gate of the home-screen widgets (docs/WIDGETS.md "Plus gate",
+/// docs/PLUS.md): locked only when this build can sell Plus ([plusOffered]:
+/// the paywall flag on AND purchases available) AND the account is not on
+/// Plus (trial included). Signed out counts as not on Plus. With the flag
+/// off, no RevenueCat key, or on web, nobody is locked.
+bool widgetsLockedFor({required bool plusOffered, required bool plus}) =>
+    plusOffered && !plus;
+
 /// The whole widget payload, stored as one JSON string under
 /// [WidgetConstants.snapshotKey].
 class WidgetSnapshot {
@@ -296,6 +304,22 @@ class WidgetSnapshot {
   /// in older snapshots.
   final List<WidgetCountdown> countdowns;
 
+  /// v5: the account is on Plus (trial included); `null` in older
+  /// snapshots. Informational: the widgets read [widgetsLocked] only.
+  final bool? plus;
+
+  /// v5: this build can sell Plus (paywall flag on and purchases
+  /// available); `null` in older snapshots. Kept so the background refresh
+  /// can apply the gate to a signed-out snapshot without the app.
+  final bool? plusOffered;
+
+  /// v5: the widgets show their locked preview ([widgetsLockedFor]).
+  /// `null` (an older snapshot) means NOT locked.
+  final bool? widgetsLocked;
+
+  /// Whether the widgets are locked; a missing field is not locked.
+  bool get isLocked => widgetsLocked ?? false;
+
   const WidgetSnapshot({
     this.version = WidgetConstants.snapshotSchemaVersion,
     required this.date,
@@ -306,6 +330,9 @@ class WidgetSnapshot {
     this.upcoming = const [],
     this.focus,
     this.countdowns = const [],
+    this.plus,
+    this.plusOffered,
+    this.widgetsLocked,
   });
 
   /// How many coming days the app precomputes (covers a phone left alone
@@ -325,6 +352,9 @@ class WidgetSnapshot {
     WidgetFocus? focus,
     bool clearFocus = false,
     List<WidgetCountdown>? countdowns,
+    bool? plus,
+    bool? plusOffered,
+    bool? widgetsLocked,
   }) => WidgetSnapshot(
     version: version,
     date: date ?? this.date,
@@ -335,6 +365,9 @@ class WidgetSnapshot {
     upcoming: upcoming ?? this.upcoming,
     focus: clearFocus ? null : (focus ?? this.focus),
     countdowns: countdowns ?? this.countdowns,
+    plus: plus ?? this.plus,
+    plusOffered: plusOffered ?? this.plusOffered,
+    widgetsLocked: widgetsLocked ?? this.widgetsLocked,
   );
 
   /// This snapshot moved to the local day [todayKey] (`yyyy-MM-dd`) from
@@ -384,6 +417,9 @@ class WidgetSnapshot {
     'upcoming': [for (final u in upcoming) u.toJson()],
     'focus': focus?.toJson(),
     'countdowns': [for (final c in countdowns) c.toJson()],
+    'plus': ?plus,
+    'plusOffered': ?plusOffered,
+    'widgetsLocked': ?widgetsLocked,
   };
 
   String encode() => jsonEncode(toJson());
@@ -413,6 +449,13 @@ class WidgetSnapshot {
       for (final c in (json['countdowns'] as List? ?? const []))
         if (c is Map) ?WidgetCountdown.fromJson(Map<String, dynamic>.from(c)),
     ],
+    plus: json['plus'] is bool ? json['plus'] as bool : null,
+    plusOffered: json['plusOffered'] is bool
+        ? json['plusOffered'] as bool
+        : null,
+    widgetsLocked: json['widgetsLocked'] is bool
+        ? json['widgetsLocked'] as bool
+        : null,
   );
 
   /// Parses [raw]; `null` if it is missing or unreadable.
@@ -430,6 +473,10 @@ class WidgetSnapshot {
   /// The same content ignoring [generatedAt] (to skip needless refreshes).
   bool sameContentAs(WidgetSnapshot other) =>
       _contentKey() == other._contentKey();
+
+  /// Whether the Plus gate ([widgetsLocked]) is the same: when it changes,
+  /// every widget is refreshed.
+  bool sameGateAs(WidgetSnapshot other) => isLocked == other.isLocked;
 
   /// Whether everything but [focus] and [countdowns] (and [generatedAt])
   /// is the same: the habit and quote widgets need no refresh.
@@ -464,7 +511,9 @@ class WidgetSnapshot {
 /// [WidgetSnapshot.upcomingDayCount] days are precomputed from it and [log]
 /// (`upcoming`), so the snapshot can roll over without the app. [focus]
 /// (see `buildWidgetFocus`) and [countdowns] (see [buildWidgetCountdowns])
-/// are only written when signed in.
+/// are only written when signed in. [plus] (the account is on Plus, trial
+/// included) and [plusOffered] (this build can sell Plus) give the v5 plan
+/// fields and the gate `widgetsLocked` ([widgetsLockedFor]).
 WidgetSnapshot buildWidgetSnapshot({
   required bool signedIn,
   required DateTime today,
@@ -475,9 +524,14 @@ WidgetSnapshot buildWidgetSnapshot({
   Iterable<Habit>? allHabits,
   WidgetFocus? focus,
   List<WidgetCountdown> countdowns = const [],
+  bool plus = false,
+  bool plusOffered = false,
   required DateTime now,
 }) {
   final day = dateOnly(today);
+  // Signed out counts as not on Plus.
+  final onPlus = signedIn && plus;
+  final locked = widgetsLockedFor(plusOffered: plusOffered, plus: onPlus);
   final widgetQuote = quote == null
       ? null
       : WidgetQuote.fromQuote(quote, day: quoteDay);
@@ -487,6 +541,9 @@ WidgetSnapshot buildWidgetSnapshot({
       generatedAt: now.toUtc(),
       state: WidgetSnapshotState.signedOut,
       quote: widgetQuote,
+      plus: false,
+      plusOffered: plusOffered,
+      widgetsLocked: locked,
     );
   }
   List<WidgetHabit> widgetHabits(Iterable<Habit> due, DateTime on) => [
@@ -512,6 +569,9 @@ WidgetSnapshot buildWidgetSnapshot({
     quote: widgetQuote,
     focus: focus,
     countdowns: countdowns,
+    plus: onPlus,
+    plusOffered: plusOffered,
+    widgetsLocked: locked,
     upcoming: all == null
         ? const []
         : [
