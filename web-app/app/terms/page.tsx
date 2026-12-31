@@ -6,7 +6,7 @@ export const metadata: Metadata = pageMetadata({
   title: "Terms of Service",
   socialTitle: "Perseveo Terms of Service",
   description:
-    "The terms for using Perseveo, the free goal, focus and habit app by VV Software: accounts, acceptable use, ads, your data and your rights.",
+    "The terms for using Perseveo, the goal, focus and habit app by VV Software: accounts, plans and subscriptions, ads, your data and your rights.",
   path: "/terms",
 });
 
@@ -57,7 +57,8 @@ export default function TermsPage() {
           available on your other devices.
         </p>
         <p>
-          The app is <strong>free</strong>. We improve it over time, so
+          The app has a <strong>Free</strong> plan and a paid subscription,{" "}
+          <strong>Perseveo Plus</strong> (section 6). We improve it over time, so
           features may be added, changed or removed. We try to keep the app
           available and your data safe, but we can&apos;t promise it will
           always be available, uninterrupted or free of errors (for example
@@ -129,23 +130,79 @@ export default function TermsPage() {
           but we can&apos;t guarantee that data can never be lost.
         </p>
 
-        <h2 id="ads-purchases">6. Ads, and future purchases</h2>
+        <h2 id="subscriptions">6. Plans, ads and subscriptions</h2>
+        <h3 id="plans">The Free plan and Perseveo Plus</h3>
         <p>
-          The free version of the iOS and Android apps shows a few small
-          banner ads from <strong>Google AdMob</strong>; the web version has
-          no ads. Where the law requires it, you choose how ads may use your
-          data before any ad is shown. Ads come from Google and its partners;
-          we don&apos;t control or endorse what an ad offers.
+          The <strong>Free</strong> plan includes one active project and the
+          app&apos;s core features (guided setup, reminders, the focus timer,
+          the week view and habits). On iOS and Android it shows a few small
+          banner ads from <strong>Google AdMob</strong>, never on the focus
+          timer; the web version has no ads. Where the law requires it, you
+          choose how ads may use your data before any ad is shown. Ads come
+          from Google and its partners; we don&apos;t control or endorse what
+          an ad offers.
         </p>
         <p>
-          <strong>Nothing is sold in Perseveo today.</strong> If we add
-          in-app purchases or subscriptions later (for example a “Pro”
-          version), we will show the price and what you get before you buy.
-          They will be sold and billed by the <strong>App Store</strong> or{" "}
-          <strong>Google Play</strong> under their terms, and refunds and
-          subscription cancellations are handled by them, under their refund
-          policies. Your legal rights as a consumer (see section 14) are not
-          affected. Everything you set up in the free version stays free.
+          <strong>Perseveo Plus</strong> is an auto-renewing subscription,
+          monthly or yearly, sold in the iOS and Android apps. It adds
+          unlimited projects, no ads, all home-screen widgets and the Pomodoro
+          widget. The app and the store show the price in your currency and
+          what you get before you buy; prices vary by country or region.
+        </p>
+        <h3 id="billing">Billing, renewal and the free trial</h3>
+        <ul>
+          <li>
+            Plus is sold and billed by the <strong>App Store</strong> or{" "}
+            <strong>Google Play</strong>, under their terms. Payment is
+            charged to your Apple ID or Google account when you confirm the
+            purchase, or when a free trial ends. We never see your payment
+            card details.
+          </li>
+          <li>
+            <strong>Auto-renewal:</strong> the subscription renews
+            automatically for the same period (a month or a year) at the then
+            current price, unless you cancel at least 24 hours before the end
+            of the current period. The store charges the renewal within the 24
+            hours before the period ends.
+          </li>
+          <li>
+            <strong>Free trial:</strong> both Plus plans may start with a
+            2-week free trial, where your store account is eligible (usually
+            once). The trial converts into the paid plan you chose unless you
+            cancel at least <strong>24 hours before the trial ends</strong>.
+            If you buy a subscription during a trial, any unused part of the
+            trial ends.
+          </li>
+          <li>
+            <strong>Cancelling and managing:</strong> you can cancel or change
+            your plan any time in your store account (iOS: Settings → your name
+            → Subscriptions; Android: Play Store → Payments &amp; subscriptions
+            → Subscriptions). After you cancel, Plus stays active until the end
+            of the period you paid for. Deleting your Perseveo account or the
+            app does <strong>not</strong> cancel a subscription.
+          </li>
+          <li>
+            <strong>Refunds:</strong> refunds are handled by Apple or Google
+            under their refund policies; we can&apos;t issue them ourselves.
+            Your legal rights as a consumer (see section 14) are not affected.
+          </li>
+          <li>
+            <strong>Price changes:</strong> we may change the price of Plus.
+            A new price applies from your next renewal, never to a period you
+            have already paid for. Apple or Google tell you in advance, and
+            where their rules or the law require it, ask you to agree; if you
+            don&apos;t want to pay the new price, you can cancel before it
+            applies.
+          </li>
+        </ul>
+        <h3 id="plus-ends">When Plus ends</h3>
+        <p>
+          If your subscription ends, you go back to the Free plan. Nothing is
+          deleted or hidden: you keep all your projects and can still view
+          and edit them, but you can&apos;t add a new project beyond one, ads
+          return, and the home-screen widgets show a locked preview. Restore
+          a subscription on a new device with <strong>Restore
+          purchases</strong> in the app.
         </p>
 
         <h2 id="apple">7. Additional terms for the iOS app (Apple)</h2>
@@ -246,7 +303,11 @@ export default function TermsPage() {
           </li>
           <li>
             <strong>Apple</strong> provides Sign in with Apple and the App
-            Store.
+            Store;
+          </li>
+          <li>
+            <strong>RevenueCat</strong> checks the status of your Perseveo
+            Plus purchase for us (it doesn&apos;t handle payment).
           </li>
         </ul>
         <p>
@@ -276,9 +337,9 @@ export default function TermsPage() {
         </p>
         <p>
           To the extent the law allows, we are not liable for indirect or
-          unforeseeable losses, or for loss of profit or business. Because the
-          app is free, our total liability to you for any claim about it is
-          limited to the higher of the amount you paid us in the 12 months
+          unforeseeable losses, or for loss of profit or business. Our total
+          liability to you for any claim about the app is limited to the
+          higher of the amount you paid for Perseveo Plus in the 12 months
           before the claim (if any) and EUR 50.
         </p>
         <p>
@@ -311,7 +372,8 @@ export default function TermsPage() {
           Deleting your account permanently deletes your account and synced
           data from our backend, as described in the{" "}
           <Link href="/privacy#delete-account">privacy policy</Link>. Export
-          your plan first if you want to keep it.
+          your plan first if you want to keep it. If you have Perseveo Plus,
+          cancel it in the App Store or Google Play as well (section 6).
         </p>
         <p>
           <strong>We</strong> may suspend or close an account that seriously

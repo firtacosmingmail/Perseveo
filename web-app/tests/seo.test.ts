@@ -81,14 +81,26 @@ describe("JSON-LD", () => {
   const graph = homeJsonLd()["@graph"] as Record<string, unknown>[];
   const byType = (t: string) => graph.find((n) => n["@type"] === t)!;
 
-  it("describes the app as free, published by VV Software, with no rating", () => {
+  it("describes the app with the Free and Plus offers, published by VV Software, with no rating", () => {
     const app = byType("MobileApplication");
     expect(app).toMatchObject({
       name: "Perseveo",
       operatingSystem: "iOS, iPadOS, Android",
       applicationCategory: "BusinessApplication",
-      offers: { "@type": "Offer", price: 0 },
     });
+    const offers = app.offers as { "@type": string; price: number; priceCurrency: string; priceSpecification?: { billingDuration: string } }[];
+    for (const o of offers) {
+      expect(o["@type"]).toBe("Offer");
+      expect(typeof o.price).toBe("number");
+      expect(o.priceCurrency).toMatch(/^(USD|EUR)$/);
+    }
+    expect(offers.map((o) => [o.price, o.priceCurrency, o.priceSpecification?.billingDuration ?? null])).toEqual([
+      [0, "USD", null],
+      [2.99, "USD", "P1M"],
+      [2.99, "EUR", "P1M"],
+      [29.99, "USD", "P1Y"],
+      [29.99, "EUR", "P1Y"],
+    ]);
     expect(app.aggregateRating).toBeUndefined();
     expect(app.review).toBeUndefined();
     expect(byType("Organization")).toMatchObject({ name: "VV Software", logo: "https://perseveo.csmf.ro/icon-512.png" });

@@ -32,7 +32,7 @@ export function StickyInstallBar({ stores }: { stores: Stores }) {
       <Image src="/logo-96.png" alt="" width={40} height={40} className="sticky-icon" />
       <div className="sticky-text">
         <strong>Perseveo</strong>
-        <span>Free · iOS &amp; Android</span>
+        <span>Free plan · iOS &amp; Android</span>
       </div>
       <a href={href} rel="noopener" tabIndex={visible ? 0 : -1}>
         Get the app

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Pricing } from "@/components/Pricing";
 import { StickyInstallBar } from "@/components/StickyInstallBar";
 import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
 import { homeJsonLd, jsonLdString } from "@/lib/jsonld";
@@ -39,7 +40,7 @@ export default function Home() {
             </p>
             <HeroStoreCta />
             <ul className="hero-ticks">
-              <li>Free, with a few small ads</li>
+              <li>Free plan, or Plus with no ads</li>
               <li>iPhone, iPad &amp; Android</li>
               <li>Works offline</li>
             </ul>
@@ -142,6 +143,9 @@ export default function Home() {
           </div>
         </section>
 
+        {/* PLANS */}
+        <Pricing />
+
         {/* FAQ */}
         <section id="faq" className="faq" aria-labelledby="faq-title">
           <h2 id="faq-title">Questions</h2>
@@ -159,7 +163,7 @@ export default function Home() {
         <section className="final-cta" aria-labelledby="final-title">
           <div className="final-card">
             <h2 id="final-title">Pick one goal. Book the first week tonight.</h2>
-            <p>Free on iPhone, iPad and Android. Setup takes a few minutes.</p>
+            <p>Start free on iPhone, iPad and Android. Setup takes a few minutes.</p>
             <BandStoreCta />
           </div>
         </section>

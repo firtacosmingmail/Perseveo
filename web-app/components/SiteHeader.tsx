@@ -4,6 +4,7 @@ import Link from "next/link";
 const NAV = [
   { href: "/#how", label: "How it works" },
   { href: "/#features", label: "Features" },
+  { href: "/#plans", label: "Plans" },
   { href: "/#faq", label: "FAQ" },
 ];
 
