@@ -9,7 +9,7 @@ project, deployed from `main`; see [Deploy](#deploy-vercel)).
 | `/` | Landing page (App Store **Marketing URL**), built from the design (see [Landing page](#landing-page)): hero "Finish the goal you keep putting off.", How it works, four feature rows with store screenshots, trust row, FAQ, closing call to action. |
 | `/support` | Support page (App Store **Support URL**): contact (vvsoftware2022@gmail.com, reply within a few days) and a short FAQ: sign-in, reminders (and Android's Alarms & reminders), export, deleting the account (app and web), Hide My Email, synced data → privacy |
 | `/privacy` | The privacy policy (ported from `confirm-pages/privacy.html`, same text; section 11 names the web deletion page, section 6 RevenueCat) |
-| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (change it with every revision, to the day it goes live; the plans revision says 26 December 2026, set it to the deploy day on merge) |
+| `/terms` | Terms of Service (a template written for Perseveo, not legal advice; have it reviewed). The effective date is `TERMS_EFFECTIVE_DATE` in `lib/site.ts` (change it with every revision, to the day it goes live) |
 | `/delete-account` | Step 1: enter the account's email, get a sign-in link |
 | `/delete-account/callback` | Steps 2 and 3: the link lands here, the user types DELETE, the account is deleted |
 | `/app-ads.txt` | AdMob seller declaration, a static file (see [app-ads.txt](#app-adstxt-admob)) |

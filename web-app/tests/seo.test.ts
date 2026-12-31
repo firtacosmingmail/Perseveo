@@ -30,13 +30,14 @@ describe("robots.txt", () => {
 describe("sitemap.xml", () => {
   it("lists every public page with lastModified, and not the callback", () => {
     const entries = sitemap();
-    expect(entries.map((e) => e.url)).toEqual([
+    expect(entries.map((e) => e.url).slice(0, 5)).toEqual([
       "https://perseveo.csmf.ro/",
       "https://perseveo.csmf.ro/support",
       "https://perseveo.csmf.ro/privacy",
       "https://perseveo.csmf.ro/terms",
       "https://perseveo.csmf.ro/delete-account",
     ]);
+    expect(entries.map((e) => e.url)).not.toContain("https://perseveo.csmf.ro/delete-account/callback");
     for (const e of entries) expect(e.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

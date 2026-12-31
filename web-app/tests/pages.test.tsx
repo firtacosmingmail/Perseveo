@@ -174,6 +174,15 @@ describe("SiteHeader", () => {
     expect(link(/get the app/i, main)).toHaveAttribute("href", "/#get");
     expect(screen.getByLabelText("Open menu").tagName).toBe("SUMMARY");
   });
+
+  it("links to the 'Who it's for' section and the comparison page, on desktop and in the phone menu", () => {
+    render(<SiteHeader />);
+    for (const name of ["Main", "Menu"]) {
+      const nav = screen.getByRole("navigation", { name });
+      expect(link(/who it.s for/i, nav)).toHaveAttribute("href", "/#who-its-for");
+      expect(link(/^compare$/i, nav)).toHaveAttribute("href", "/compare/perseveo-vs-ticktick-vs-timealign");
+    }
+  });
 });
 
 describe("Support page", () => {

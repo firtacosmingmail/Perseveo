@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Pricing } from "@/components/Pricing";
 import { StickyInstallBar } from "@/components/StickyInstallBar";
 import { BandStoreCta, HeroStoreCta } from "@/components/StoreCta";
+import { WhoItsFor } from "@/components/WhoItsFor";
 import { homeJsonLd, jsonLdString } from "@/lib/jsonld";
 import { FAQ, FEATURES, SCREEN, STEPS, TRUST } from "@/lib/landing";
 import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from "@/lib/site";
@@ -100,6 +101,9 @@ export default function Home() {
             ))}
           </ol>
         </section>
+
+        {/* WHO IT'S FOR (lib/content/for.ts, lib/content/compare.ts) */}
+        <WhoItsFor />
 
         {/* FEATURES */}
         <section id="features" className="features-band" aria-labelledby="features-title">
