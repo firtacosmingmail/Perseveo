@@ -65,7 +65,14 @@ class FocusWidget : GlanceAppWidget() {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
             val raw = prefs.getString(WidgetContract.SNAPSHOT_KEY, null)
             if (PlusGate.isLocked(raw)) {
-                LockedWidget(PlusGate.KIND_FOCUS) { FocusContentView(sample(), null) }
+                // Never the running sample: its Chronometer would count down
+                // under the lock (docs/WIDGETS.md › Plus gate › Timer widgets).
+                LockedTimerWidget(
+                    kind = PlusGate.KIND_FOCUS,
+                    title = context.getString(R.string.widget_focus_title),
+                    render = TimerRenderPlan.focusLocked(),
+                    compact = LocalSize.current.height < SMALL.height,
+                )
             } else {
                 val snapshot = FocusSnapshot.parse(raw)
                 FocusContentView(

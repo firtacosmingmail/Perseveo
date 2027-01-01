@@ -354,7 +354,15 @@ struct FocusWidgetView: View {
   }
 
   var body: some View {
-    if isAccessory {
+    if let lockedKind, !isAccessory {
+      // Never the running sample: its `Text(timerInterval:)` would count
+      // down under the lock (docs/WIDGETS.md "Plus gate" > "Timer widgets").
+      LockedTimerView(
+        kind: lockedKind, title: "Focus",
+        sampleTime: LockedTimerView.sampleTime(minutes: LockedTimerView.focusSampleMinutes)
+      )
+      .widgetBackground(WidgetPalette.background)
+    } else if isAccessory {
       lockScreen
         .plusGate(lockedKind: lockedKind, url: url)
         .workSplitAccessoryBackground()

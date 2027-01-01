@@ -37,10 +37,82 @@ enum PlusGate {
   }
 }
 
+/// "Unlock with Plus" with a lock, in a soft capsule.
+struct PlusLockLine: View {
+  var body: some View {
+    HStack(spacing: 6) {
+      Image(systemName: "lock.fill")
+      Text("Unlock with Plus").lineLimit(1)
+    }
+    .font(.footnote.weight(.semibold))
+    .foregroundStyle(WidgetPalette.brand)
+    .padding(.horizontal, 12)
+    .padding(.vertical, 4)
+    .background(Capsule().fill(WidgetPalette.card))
+  }
+}
+
+/// The timer widgets' locked face (Pomodoro, Focus; docs/WIDGETS.md "Plus
+/// gate" > "Timer widgets"): the title, the lock line and, BENEATH it, a
+/// static dimmed sample time. No `Text(timerInterval:)`, no buttons:
+/// nothing counts, nothing starts. Every tap opens the Plus screen.
+struct LockedTimerView: View {
+  @Environment(\.widgetFamily) private var family
+  let kind: String
+  let title: String
+  let sampleTime: String
+
+  /// [minutes] as a timer face: "50:00", "5:00", or "1:30:00" from an hour.
+  static func sampleTime(minutes: Int) -> String {
+    let m = max(0, minutes)
+    return m >= 60 ? String(format: "%d:%02d:00", m / 60, m % 60) : String(format: "%d:00", m)
+  }
+
+  /// The Focus widget's locked sample (a classic 25-minute session).
+  static let focusSampleMinutes = 25
+
+  var body: some View {
+    Group {
+      if family == .systemMedium {
+        HStack(spacing: 12) {
+          RoundedRectangle(cornerRadius: 3).fill(Color.secondary.opacity(0.4)).frame(width: 6)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            PlusLockLine()
+            time.font(.system(size: 34, weight: .bold, design: .rounded))
+          }
+          Spacer(minLength: 0)
+        }
+      } else {
+        VStack(spacing: 6) {
+          Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+          PlusLockLine()
+          time.font(.system(size: 30, weight: .bold, design: .rounded))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Locked. Unlock with Perseveo Plus.")
+    .widgetURL(PlusGate.lockedURL(kind))
+  }
+
+  private var time: some View {
+    Text(sampleTime)
+      .monospacedDigit()
+      .foregroundStyle(.secondary)
+      .opacity(0.6)
+      .lineLimit(1)
+      .minimumScaleFactor(0.6)
+  }
+}
+
 /// Replaces a widget's `widgetURL`: unlocked, [url]; locked, the calm
-/// preview (the sample content dimmed and disabled, a lock and "Unlock with
-/// Plus", every tap opening `perseveo://plus?widget=<kind>`). Apply it
-/// INSTEAD of `.widgetURL` (two `widgetURL`s are undefined behaviour).
+/// preview: the lock line at the top and, BENEATH it, the sample content
+/// dimmed and disabled (nothing is drawn over the sample's text), every tap
+/// opening `perseveo://plus?widget=<kind>`. The timer widgets use
+/// [LockedTimerView] instead (a sample must never count). Apply it INSTEAD
+/// of `.widgetURL` (two `widgetURL`s are undefined behaviour).
 struct PlusGateModifier: ViewModifier {
   @Environment(\.widgetFamily) private var family
   /// The widget kind when locked, `nil` when not.
@@ -61,22 +133,18 @@ struct PlusGateModifier: ViewModifier {
           .font(.caption)
           .widgetURL(PlusGate.lockedURL(kind))
       } else {
-        content
-          .disabled(true)
-          .opacity(0.35)
-          .overlay(
-            HStack(spacing: 6) {
-              Image(systemName: "lock.fill")
-              Text("Unlock with Plus").lineLimit(1)
-            }
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(WidgetPalette.brand)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(WidgetPalette.card))
-          )
-          .accessibilityLabel("Locked. Unlock with Perseveo Plus.")
-          .widgetURL(PlusGate.lockedURL(kind))
+        VStack(spacing: 6) {
+          PlusLockLine()
+          content
+            .disabled(true)
+            .opacity(0.35)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Locked. Unlock with Perseveo Plus.")
+        .widgetURL(PlusGate.lockedURL(kind))
       }
     } else {
       content.widgetURL(url)
