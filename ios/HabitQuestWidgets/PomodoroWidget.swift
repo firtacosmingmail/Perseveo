@@ -128,7 +128,8 @@ struct StartPomodoroIntent: AppIntent {
   init(minutes: Int) { self.minutes = minutes }
 
   func perform() async throws -> some IntentResult {
-    // A locked widget never shows the button; keep it locked anyway.
+    // A locked widget never shows the button (LockedTimerView); if an old
+    // timeline still has it, starting does nothing.
     if PlusGate.isLocked() { return .result() }
     let now = Date()
     PomodoroStore.countFinishedIfNeeded(PomodoroStore.load(), at: now)
@@ -223,7 +224,8 @@ struct PomodoroProvider: AppIntentTimelineProvider {
     var entries = [
       PomodoroEntry(date: now, minutes: configuration.minutes, state: state, locked: locked)
     ]
-    if let state, !state.isDone(at: now) {
+    // Locked: one static entry; a stored timer is ignored visually.
+    if !locked, let state, !state.isDone(at: now) {
       entries.append(
         PomodoroEntry(
           date: state.endsAt, minutes: configuration.minutes, state: state, locked: locked))
@@ -257,7 +259,7 @@ struct PomodoroView: View {
   private enum Status { case idle, running(PomodoroState), done }
 
   private var status: Status {
-    // Locked: the idle sample.
+    // Locked is drawn by LockedTimerView and never gets here.
     guard !entry.locked, let state = entry.state else { return .idle }
     return state.isDone(at: entry.date) ? .done : .running(state)
   }
@@ -271,6 +273,21 @@ struct PomodoroView: View {
   }
 
   var body: some View {
+    if entry.locked {
+      // Locked never counts and has no Start/Stop: a static sample time
+      // beneath the lock line, whatever timer is stored (docs/WIDGETS.md
+      // "Plus gate" > "Timer widgets").
+      LockedTimerView(
+        kind: PlusGate.kindPomodoro, title: "Pomodoro",
+        sampleTime: LockedTimerView.sampleTime(minutes: entry.minutes)
+      )
+      .widgetBackground(WidgetPalette.background)
+    } else {
+      unlocked
+    }
+  }
+
+  private var unlocked: some View {
     Group {
       if family == .systemMedium {
         HStack(spacing: 12) {
@@ -294,7 +311,7 @@ struct PomodoroView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .plusGate(lockedKind: entry.locked ? PlusGate.kindPomodoro : nil, url: PomodoroConstants.url)
+    .widgetURL(PomodoroConstants.url)
     .widgetBackground(WidgetPalette.background)
   }
 

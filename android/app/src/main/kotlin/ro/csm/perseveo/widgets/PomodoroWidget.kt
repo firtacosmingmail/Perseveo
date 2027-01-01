@@ -72,19 +72,27 @@ class PomodoroWidget : GlanceAppWidget() {
         }
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
-            val minutes = PomodoroStore.minutes(LocalContext.current, appWidgetId)
-            if (PlusGate.isLocked(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))) {
-                LockedWidget(PlusGate.KIND_POMODORO) { PomodoroContent(null, minutes, interactive = false) }
-            } else {
-                val state = PomodoroState.parse(prefs.getString(PomodoroContract.STATE_KEY, null))
-                PomodoroContent(state, minutes, interactive = true)
+            val context = LocalContext.current
+            val minutes = PomodoroStore.minutes(context, appWidgetId)
+            val locked = PlusGate.isLocked(prefs.getString(WidgetContract.SNAPSHOT_KEY, null))
+            val state = PomodoroState.parse(prefs.getString(PomodoroContract.STATE_KEY, null))
+            // Locked never counts: a static sample time beneath the lock line,
+            // even when a timer started before the account became free is stored.
+            when (val render = TimerRenderPlan.pomodoro(locked, state, minutes, System.currentTimeMillis())) {
+                is TimerRender.Locked -> LockedTimerWidget(
+                    kind = PlusGate.KIND_POMODORO,
+                    title = context.getString(R.string.widget_pomodoro_title),
+                    render = render,
+                    compact = LocalSize.current.height < SMALL.height,
+                )
+                else -> PomodoroContent(render, interactive = true)
             }
         }
     }
 
     /** Generated gallery preview on Android 15+ (the idle widget, 50 min). */
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
-        provideContent { PomodoroContent(null, PomodoroConfig.DEFAULT_MINUTES, interactive = false) }
+        provideContent { PomodoroContent(TimerRender.Idle(PomodoroConfig.DEFAULT_MINUTES), interactive = false) }
     }
 
     companion object {
@@ -97,11 +105,15 @@ class PomodoroWidget : GlanceAppWidget() {
 }
 
 @Composable
-private fun PomodoroContent(state: PomodoroState?, minutes: Int, interactive: Boolean) {
+private fun PomodoroContent(render: TimerRender, interactive: Boolean) {
     val context = LocalContext.current
     val compact = LocalSize.current.height < PomodoroWidget.SMALL.height
-    val now = System.currentTimeMillis()
-    val status = state?.statusAt(now) ?: PomodoroStatus.IDLE
+    val status = when (render) {
+        is TimerRender.Running -> PomodoroStatus.RUNNING
+        TimerRender.Done -> PomodoroStatus.DONE
+        // Locked never reaches here (LockedTimerWidget); Idle.
+        else -> PomodoroStatus.IDLE
+    }
     val body = GlanceModifier
         .fillMaxSize()
         .appWidgetBackground()
@@ -116,11 +128,14 @@ private fun PomodoroContent(state: PomodoroState?, minutes: Int, interactive: Bo
         PomodoroStatus.DONE -> context.getString(R.string.widget_pomodoro_reset) to
             actionRunCallback<StopPomodoroAction>()
     }
-    // The preview and the locked sample show a (non-clickable) Start.
+    // The gallery preview shows a (non-clickable) Start.
     val label = button?.first ?: context.getString(R.string.widget_pomodoro_start)
     val title = when (status) {
         PomodoroStatus.IDLE -> context.getString(R.string.widget_pomodoro_title)
-        PomodoroStatus.RUNNING -> context.getString(R.string.widget_pomodoro_running, state!!.minutes)
+        PomodoroStatus.RUNNING -> context.getString(
+            R.string.widget_pomodoro_running,
+            (render as TimerRender.Running).minutes,
+        )
         PomodoroStatus.DONE -> context.getString(R.string.widget_pomodoro_done)
     }
 
@@ -132,7 +147,7 @@ private fun PomodoroContent(state: PomodoroState?, minutes: Int, interactive: Bo
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(title, maxLines = 1, style = TextStyle(color = WidgetColors.secondaryText, fontSize = 12.sp))
-                TimeText(state, status, minutes, 22.sp)
+                TimeText(render, 22.sp)
             }
             PillButton(label, button?.second, GlanceModifier.padding(end = 8.dp))
         }
@@ -157,7 +172,7 @@ private fun PomodoroContent(state: PomodoroState?, minutes: Int, interactive: Bo
                     ),
                 )
                 Spacer(GlanceModifier.height(2.dp))
-                TimeText(state, status, minutes, 30.sp)
+                TimeText(render, 30.sp)
                 if (status == PomodoroStatus.DONE) {
                     Text(
                         context.getString(R.string.widget_pomodoro_done_hint),
@@ -171,20 +186,29 @@ private fun PomodoroContent(state: PomodoroState?, minutes: Int, interactive: Bo
     }
 }
 
-/** The countdown (running), "00:00" (done) or the configured minutes (idle). */
+/**
+ * The countdown (running; the only Chronometer, see
+ * [TimerRender.startsChronometer]), "00:00" (done) or the configured minutes
+ * (idle). Never called for [TimerRender.Locked].
+ */
 @Composable
-private fun TimeText(state: PomodoroState?, status: PomodoroStatus, minutes: Int, size: TextUnit) {
+private fun TimeText(render: TimerRender, size: TextUnit) {
     val context = LocalContext.current
-    when (status) {
-        PomodoroStatus.RUNNING -> AndroidRemoteViews(pomodoroChronometer(context, state!!.endMs, size))
-        PomodoroStatus.DONE -> Text(
+    when (render) {
+        is TimerRender.Running -> AndroidRemoteViews(pomodoroChronometer(context, render.endMs, size))
+        TimerRender.Done -> Text(
             "00:00",
             style = TextStyle(color = WidgetColors.primary, fontSize = size, fontWeight = FontWeight.Bold),
         )
-        PomodoroStatus.IDLE -> Text(
-            context.getString(R.string.widget_pomodoro_minutes, minutes),
+        is TimerRender.Idle -> Text(
+            context.getString(R.string.widget_pomodoro_minutes, render.minutes),
             maxLines = 1,
             style = TextStyle(color = WidgetColors.onSurface, fontSize = size, fontWeight = FontWeight.Bold),
+        )
+        is TimerRender.Locked -> Text(
+            render.sampleTime,
+            maxLines = 1,
+            style = TextStyle(color = WidgetColors.outline, fontSize = size, fontWeight = FontWeight.Bold),
         )
     }
 }

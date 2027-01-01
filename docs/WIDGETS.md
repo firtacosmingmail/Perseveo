@@ -73,18 +73,47 @@ Pure rule: `widgetsLockedFor(plusOffered:, plus:)` in `widget_snapshot.dart`
   between an app update and the next app open (the old snapshot has no
   field, so the widget stays unlocked), which is harmless.
 - **Locked preview** (the OSes don't let an app hide a widget, so free
-  accounts can still place them): the widget's own content with **sample
-  data** (never the user's), dimmed under a calm veil, a lock and **"Unlock
-  with Plus"**. A tap anywhere opens `perseveo://plus?widget=<kind>`
+  accounts can still place them): a lock and **"Unlock with Plus"** at the
+  top and, **beneath it**, the widget's own content with **sample data**
+  (never the user's), dimmed. **Nothing is drawn on top of the sample's
+  text** (until 2027-01-01 the lock pill sat in the middle of the sample,
+  over its text). A tap anywhere opens `perseveo://plus?widget=<kind>`
   (`today_habits`, `work_split`, `focus`, `pomodoro`) → `/plus`, which sends
   `widget_locked_tap` (docs/ANALYTICS.md). The sample's buttons are never
-  reachable (Android: a clickable veil covers the widget; iOS: the sample
+  reachable (Android: a clickable veil covers the sample; iOS: the sample
   is `.disabled`, and the `widgetURL` is the Plus link). Light and dark.
   - Android: `PlusGate.isLocked` (`PomodoroTimer.kt`, unit-tested in
-    `PomodoroTimerTest`) and `LockedWidget` (`LockedWidget.kt`).
+    `PomodoroTimerTest`) and `LockedWidget` (`LockedWidget.kt`: a 30dp lock
+    line, then the sample laid out for the space left, `LocalSize` reduced
+    to it). Used by Today habits and Work split.
   - iOS: `PlusGate` and the `.plusGate(lockedKind:url:)` modifier
-    (`PlusGate.swift`), used instead of `.widgetURL`; the lock screen
-    (accessory) families show "Unlock with Plus" with a lock.
+    (`PlusGate.swift`: `PlusLockLine` in a `VStack` above the clipped
+    sample), used instead of `.widgetURL`; the lock screen (accessory)
+    families show only "Unlock with Plus" with a lock.
+- **Timer widgets (Pomodoro, Focus): a locked widget never counts.** No
+  sample session, no `Chronometer`, no `Text(timerInterval:)`, no
+  Start/Stop. They draw a dedicated locked face instead of the sample: the
+  title, the lock line and, beneath it, a **static dimmed sample time**
+  (Pomodoro: the widget's configured length, e.g. `50:00`; Focus: `25:00`).
+  Android `LockedTimerWidget` (stacked 2×2+: title, lock line, big time;
+  compact 4×1: lock line, then "Pomodoro · 50:00"); iOS `LockedTimerView`
+  (`systemSmall` stacked, `systemMedium` left-aligned). The decision is
+  the pure `TimerRenderPlan` (`TimerRenderPlan.kt`, tested in
+  `TimerRenderPlanTest`): locked wins over any stored timer, and only the
+  unlocked running state builds a Chronometer.
+  - *Why (bug 2027-01-01, free account on Android):* the locked **Focus**
+    widget used its running sample session (`FocusWidget.sample()`,
+    `plannedEnd = now + 25 min`) as the preview, so a live Chronometer
+    counted down from 25:00 under "Unlock with Plus"; iOS did the same with
+    `FocusContent.sample` and `Text(timerInterval:)`. The locked Pomodoro
+    showed a static "50 min" but had the lock pill drawn over it.
+  - *A timer started before the account became free* (stored
+    `hq_pomodoro_v1`) is ignored visually and **left as it is**: it was
+    started legitimately, its one-shot end alarm / notification fires at
+    most once (`finishedRecorded` stops repeats), and nothing is written
+    from a render. On iOS the locked timeline is a single static entry.
+    Start does nothing while locked (`StartPomodoroAction` and
+    `StartPomodoroIntent` check the gate); Plus accounts are unchanged.
 - **Tests:** `test/features/widgets_bridge/widget_plus_gate_test.dart`:
   missing field → unlocked; flag off (and no purchases) → unlocked; can sell
   + free → locked; can sell + Plus or trial → unlocked; signed out; an
@@ -974,8 +1003,8 @@ conditional import) and on desktop (`widgetStoreProvider` is `null`).
 | `platform_widget_bridge*.dart` | The home_widget calls (io) and the web stub. |
 | `lib/features/pomodoro/` | The Pomodoro widget's shared state (`pomodoro_timer.dart`), the in-app view (`pomodoro_screen.dart`, `/pomodoro`), Stop (`pomodoro_service.dart`) and the widget analytics drain (`widget_events.dart`). |
 | `android/.../widgets/PomodoroTimer.kt` | Pure helpers: timer state, length config, the events queue, `PlusGate`. |
-| `android/.../widgets/PomodoroWidget.kt`, `PomodoroAlarm.kt`, `PomodoroConfigActivity.kt`, `LockedWidget.kt` | The Pomodoro widget, its alarm / notification, its configuration screen; the locked preview. |
-| `ios/HabitQuestWidgets/PomodoroWidget.swift`, `PlusGate.swift` | The iOS Pomodoro widget and intents; the gate and the locked preview modifier. |
+| `android/.../widgets/PomodoroWidget.kt`, `PomodoroAlarm.kt`, `PomodoroConfigActivity.kt`, `LockedWidget.kt`, `TimerRenderPlan.kt` | The Pomodoro widget, its alarm / notification, its configuration screen; the locked preview (`LockedWidget`, `LockedTimerWidget`); the locked/unlocked timer render decision. |
+| `ios/HabitQuestWidgets/PomodoroWidget.swift`, `PlusGate.swift` | The iOS Pomodoro widget and intents; the gate, the locked preview modifier and `LockedTimerView`. |
 
 Tests are in `test/features/widgets_bridge/` (Focus widget:
 `widget_focus_test.dart` and the "focus widget" group of
